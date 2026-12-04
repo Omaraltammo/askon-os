@@ -659,7 +659,7 @@ function renderTeam() {
   byId('teamGrid').innerHTML = S.team.map(m => {
     const act = S.tasks.filter(t => t.assigneeIds.includes(m.id) && t.status !== 'completed').length, pct = Math.min(Math.round(act / 10 * 100), 100);
     const col = pct > 85 ? 'var(--err)' : pct > 60 ? 'var(--gold)' : 'var(--pos)', id = esc(m.id);
-    return `<div class="member"><div class="m-top">${avatar(m.name, m.id)}<div><div class="m-name">${esc(m.name)}${m.isAdmin ? `<span class="tag-admin">${esc(tr('مدير'))}</span>` : ''}</div><div class="t-sub">${esc(m.role || uName(m.unit))}</div></div>
+    return `<div class="member"><div class="m-top">${avatar(m.name, m.id)}<div class="m-info"><div class="m-name"><span class="nm">${esc(m.name)}</span>${m.isAdmin ? `<span class="tag-admin">${esc(tr('مدير'))}</span>` : ''}</div><div class="t-sub">${esc(m.role || uName(m.unit))}</div></div>
       <div class="m-acts"><button type="button" class="icon-btn admin-only" data-action="editMember" data-id="${id}" aria-label="${esc(tr('تعديل العضو'))}"><i data-lucide="pencil"></i></button><button type="button" class="icon-btn admin-only" data-action="deleteMember" data-id="${id}" aria-label="${esc(tr('حذف العضو'))}"><i data-lucide="trash-2"></i></button></div></div>
       <div><div class="bar-meta"><span>${esc(tr('ضغط العمل ({n} مهام)', {n: act}))}</span><span class="ltr">${pct}%</span></div><div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div></div>`;
   }).join('');

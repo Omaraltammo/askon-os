@@ -305,13 +305,17 @@ body:not(.auth-pending) .app{display:block}
 .unit-row i.ud{width:10px;height:10px;border-radius:3px;background:var(--u)}
 .unit-row b{margin-inline-start:auto;font:700 12px/1 "Archivo",sans-serif;opacity:.75}
 .team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px}
-.member{background:var(--surface);border-radius:var(--r);border:1px solid var(--line-2);padding:16px;display:grid;gap:14px}
-.m-top{display:flex;align-items:center;gap:12px}
+.member{background:var(--surface);border-radius:var(--r);border:1px solid var(--line-2);padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;overflow:hidden}
+.m-top{display:flex;align-items:center;gap:12px;min-width:0}
+.m-info{flex:1;min-width:0}
+.m-info .t-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m-top .av{width:42px;height:42px;font-size:16px}
-.m-name{font-weight:700;display:flex;align-items:center;gap:6px}
+.m-name{font-weight:700;display:flex;align-items:center;gap:6px;min-width:0}
+.m-name .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-name .tag-admin{flex:none}
 .tag-admin{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--fuchsia);color:#fff}
-.m-acts{margin-inline-start:auto;display:flex}
-.bar-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-bottom:6px}
+.m-acts{margin-inline-start:auto;display:flex;flex:none}
+.bar-meta{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--text-2);margin-bottom:6px}
 .bar{height:6px;border-radius:6px;background:var(--surface-2);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:6px}
 
