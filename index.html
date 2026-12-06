@@ -51,7 +51,9 @@
       <button type="button" class="icon-btn sb-close" data-action="closeSidebar" aria-label="إغلاق القائمة"><i data-lucide="x"></i></button></div>
     <nav class="sb-nav">
       <p class="sb-label">مساحة العمل</p>
-      <button type="button" class="nav-item active" data-action="view" data-view="board"><i data-lucide="columns-3"></i><span>لوح التخطيط</span><em id="badgeKanban">0</em></button>
+      <button type="button" class="nav-item active" data-action="view" data-view="today"><i data-lucide="sunrise"></i><span>الصبحية</span><em id="badgeMorning" class="hot" hidden>0</em></button>
+      <button type="button" class="nav-item" data-action="view" data-view="board"><i data-lucide="columns-3"></i><span>لوح التخطيط</span><em id="badgeKanban">0</em></button>
+      <button type="button" class="nav-item" data-action="view" data-view="projects"><i data-lucide="film"></i><span>المشاريع</span><em id="badgeProjects">0</em></button>
       <button type="button" class="nav-item" data-action="view" data-view="table"><i data-lucide="rows-3"></i><span>جدول المهام</span></button>
       <button type="button" class="nav-item" data-action="view" data-view="calendar"><i data-lucide="calendar-days"></i><span>التقويم والتسليمات</span><em id="badgeToday" class="hot" hidden>0</em></button>
       <button type="button" class="nav-item" data-action="view" data-view="notes"><i data-lucide="sticky-note"></i><span>لوح الأفكار</span><em id="badgeNotes">0</em></button>
@@ -74,7 +76,7 @@
   <main class="main">
     <header class="top">
       <button type="button" class="icon-btn menu-btn" data-action="openSidebar" aria-label="القائمة"><i data-lucide="menu"></i></button>
-      <div class="top-title"><h1 id="viewTitle">لوح التخطيط</h1><span class="rec sm"><i class="rec-dot"></i><b class="ltr" data-tc>00:00:00:00</b></span></div>
+      <div class="top-title"><h1 id="viewTitle">الصبحية</h1><span class="rec sm"><i class="rec-dot"></i><b class="ltr" data-tc>00:00:00:00</b></span></div>
       <label class="search"><i data-lucide="search"></i><input type="search" id="taskSearchInput" data-input="search" placeholder="ابحث في المهام…" aria-label="ابحث في المهام" maxlength="120"><kbd class="ltr">/</kbd></label>
       <div class="top-actions">
         <div class="notif" id="notifWrap">
@@ -105,8 +107,14 @@
       <button type="button" class="chip ghost" data-action="resetFilters"><i data-lucide="rotate-ccw"></i><span>إعادة الضبط</span></button>
     </div>
 
+    <!-- TODAY -->
+    <section class="view active" id="view-today" aria-label="الصبحية"><div id="todayBox"></div></section>
+
+    <!-- PROJECTS -->
+    <section class="view" id="view-projects" aria-label="المشاريع"><div id="projBox"></div></section>
+
     <!-- BOARD -->
-    <section class="view active" id="view-board" aria-label="لوح التخطيط">
+    <section class="view" id="view-board" aria-label="لوح التخطيط">
       <div class="board">
         <div class="col" data-status="backlog"><div class="col-h"><i class="st st-backlog"></i><b>جديدة</b><em id="count-backlog">0</em><button type="button" class="icon-btn sm" data-action="newTask" data-status="backlog" aria-label="إضافة مهمة"><i data-lucide="plus"></i></button></div><div class="col-body" id="col-backlog"></div></div>
         <div class="col" data-status="in_progress"><div class="col-h"><i class="st st-in_progress"></i><b>قيد التنفيذ</b><em id="count-in_progress">0</em><button type="button" class="icon-btn sm" data-action="newTask" data-status="in_progress" aria-label="إضافة مهمة"><i data-lucide="plus"></i></button></div><div class="col-body" id="col-in_progress"></div></div>
@@ -185,12 +193,26 @@
         <label class="field"><span>الوحدة</span><select class="input" id="dwUnit"></select></label>
         <label class="field"><span>تاريخ التسليم</span><input type="date" class="input" id="dwDue"></label>
       </div>
-      <label class="field"><span>المشروع / العميل</span><input type="text" class="input" id="dwProject" maxlength="120" placeholder="مثال: كنف في سوريا"></label>
+      <label class="field"><span>المشروع / العميل</span><input type="text" class="input" id="dwProject" list="projList" maxlength="120" placeholder="مثال: كنف في سوريا" autocomplete="off"></label>
+      <div class="grid2" id="dwV4" hidden>
+        <label class="field"><span>المرحلة على التايملاين</span><select class="input" id="dwPhase"><option value="">بدون مرحلة</option><option value="prep">تحضير</option><option value="shoot">تصوير</option><option value="edit">مونتاج</option><option value="deliver">تسليم</option></select></label>
+        <label class="field"><span>تاريخ البداية</span><input type="date" class="input" id="dwStart"></label>
+      </div>
       <div class="field"><span>المسؤولون</span><div class="asg" id="dwAssignees"></div></div>
       <div class="field"><span>الوصف والمخرجات</span><div id="dwEditor"></div></div>
     </div>
     <div class="dw-sec" id="dwSop"></div>
     <div class="dw-sec" id="dwAtt"></div>
+    <div class="dw-sec talk" id="dwTalkSec" hidden>
+      <h4><i data-lucide="messages-square"></i><span>الحكي والسجل</span><em id="dwTalkCount"></em></h4>
+      <div class="thread" id="dwTalkList"></div>
+      <div class="composer" id="dwComposer">
+        <div class="mention-pop" id="mentionPop" hidden></div>
+        <textarea id="dwComment" class="input" rows="2" maxlength="2000" placeholder="اكتب تعليقاً… استخدم @ لتذكر زميلاً" aria-label="تعليق"></textarea>
+        <button type="button" class="btn btn-primary sm" id="dwSend" data-action="sendComment"><i data-lucide="send" class="flip"></i><span>إرسال</span></button>
+      </div>
+      <p class="hint-k"><kbd class="ltr">Ctrl</kbd> + <kbd class="ltr">Enter</kbd> للإرسال · <b>@</b> لذكر زميل</p>
+    </div>
   </div>
   <footer class="dw-foot" id="dwFootView"><button type="button" class="btn btn-primary" data-action="startEdit"><i data-lucide="pencil"></i><span>تعديل المهمة</span></button><button type="button" class="btn btn-ghost" data-action="closeDrawer">إغلاق</button></footer>
   <footer class="dw-foot" id="dwFootEdit" hidden><button type="button" class="btn btn-rec" id="dwSave" data-action="saveTask"><span class="rb" aria-hidden="true"></span><span>حفظ</span></button><button type="button" class="btn btn-ghost" data-action="cancelEdit">إلغاء</button></footer>
@@ -227,6 +249,43 @@
       <label class="field check"><input type="checkbox" id="mAdmin"><span>صلاحية مدير نظام</span></label>
     </div>
     <footer class="m-foot"><button type="button" class="btn btn-primary" data-action="saveMember">حفظ</button><button type="button" class="btn btn-ghost" data-action="closeMember">إلغاء</button></footer>
+  </div>
+</div>
+
+<datalist id="projList"></datalist>
+
+<div class="modal" id="projModal" data-modal>
+  <div class="modal-card sm">
+    <header class="m-head"><h3 id="pmTitle">مشروع جديد</h3><button type="button" class="icon-btn" data-action="closeProj" aria-label="إغلاق"><i data-lucide="x"></i></button></header>
+    <div class="m-body">
+      <input type="hidden" id="pId">
+      <label class="field"><span>اسم المشروع</span><input type="text" class="input lg" id="pName" maxlength="120" placeholder="مثال: كنف في سوريا"></label>
+      <label class="field"><span>العميل</span><input type="text" class="input" id="pClient" maxlength="120"></label>
+      <div class="grid2">
+        <label class="field"><span>التسليم النهائي</span><input type="date" class="input" id="pDeadline"></label>
+        <label class="field"><span>الحالة</span><select class="input" id="pStatus"><option value="active">نشط</option><option value="done">منتهي</option><option value="archived">مؤرشف</option></select></label>
+      </div>
+    </div>
+    <footer class="m-foot"><button type="button" class="btn btn-primary" data-action="saveProject">حفظ</button><button type="button" class="btn btn-ghost" data-action="closeProj">إلغاء</button><span class="grow"></span><button type="button" class="btn btn-ghost danger-txt" id="pDelete" data-action="deleteProject" hidden><i data-lucide="trash-2"></i><span>حذف</span></button></footer>
+  </div>
+</div>
+
+<div class="modal" id="covModal" data-modal>
+  <div class="modal-card lg">
+    <header class="m-head"><h3><span class="cov-clap" aria-hidden="true"></span>تغطية جديدة</h3><button type="button" class="icon-btn" data-action="closeCov" aria-label="إغلاق"><i data-lucide="x"></i></button></header>
+    <div class="m-body">
+      <p class="cov-intro">اكتب أساسيات التغطية، والنظام بيجهّز خطة المهام كاملة من التصاريح للتسليم. فيك تعدّل أو تشيل أي سطر قبل الإنشاء.</p>
+      <div class="grid3">
+        <label class="field"><span>المشروع</span><input type="text" class="input" id="cvProject" list="projList" maxlength="120" autocomplete="off" placeholder="مثال: كنف في سوريا"></label>
+        <label class="field"><span>الموقع</span><input type="text" class="input" id="cvLoc" maxlength="80" placeholder="مثال: ريف السويداء"></label>
+        <label class="field"><span>يوم التصوير</span><input type="date" class="input" id="cvDate"></label>
+        <label class="field"><span>المنتج</span><select class="input" id="cvProducer"></select></label>
+        <label class="field"><span>مدير التصوير</span><select class="input" id="cvDp"></select></label>
+        <label class="field"><span>المونتير</span><select class="input" id="cvEditor"></select></label>
+      </div>
+      <div class="cov-plan" id="cvPlan"></div>
+    </div>
+    <footer class="m-foot"><button type="button" class="btn btn-rec" id="cvGo" data-action="createCoverage"><span class="rb" aria-hidden="true"></span><span class="bl">إنشاء المهام</span></button><button type="button" class="btn btn-ghost" data-action="closeCov">إلغاء</button></footer>
   </div>
 </div>
 
