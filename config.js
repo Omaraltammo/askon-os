@@ -2,5 +2,5 @@
 window.ASKON_CONFIG = {
 SUPABASE_URL: 'https://yiwtqwnsxghzmcbhggvr.supabase.co',
   SUPABASE_ANON_KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlpd3Rxd25zeGdoem1jYmhnZ3ZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MTE0NzYsImV4cCI6MjExMDQ4NzQ3Nn0.FpcRcyWWkCXN4JpGQkTldTG5ZcjnUjzJuNwcny_QXJc'
-  ,FINANCE_API: ''
+  ,FINANCE_API: 'https://askon-finance.omaraltammoo.workers.dev'
 };
