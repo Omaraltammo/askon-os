@@ -67,6 +67,21 @@ async function readRanges(env, ranges) {
   const d = await sheets(env, '/values:batchGet?' + q + '&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER');
   return d.valueRanges.map(v => v.values || []);
 }
+const SHEET_IDS = { Cashbox: 944460876, Projects: 0, Jobs: 500100, Executive_Work: 1656821255 };
+async function deleteRow(env, tab, row) {
+  const id = SHEET_IDS[tab];
+  // Cashbox: A (code) and I (balance) are single whole-column formulas living in row 2, so shift only the data columns up
+  const requests = tab === 'Cashbox'
+    ? [[1, 8], [9, 11]].map(([c0, c1]) => ({ deleteRange: { range: { sheetId: id, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: c0, endColumnIndex: c1 }, shiftDimension: 'ROWS' } }))
+    : [{ deleteDimension: { range: { sheetId: id, dimension: 'ROWS', startIndex: row - 1, endIndex: row } } }];
+  return sheets(env, ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests }) });
+}
+// a row number from the browser may be stale (someone added or removed rows since): check it still holds the same record
+function sameRecord(list, row, key, val) {
+  const rec = list.find(x => x.row === +row);
+  if (!rec || rec[key] !== val) throw new Error('السطر تغيّر بالشيت من وقت ما فتحت الصفحة. حدّث الصفحة وجرّب مرة تانية');
+  return rec;
+}
 async function writeRanges(env, data) {
   return sheets(env, '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data }) });
 }
@@ -117,8 +132,8 @@ function build(raw) {
   const byType = outTypes.map(t => ({ type: t, amount: sum(c => c.dir === 'خارج' && c.type.trim() === t) })).sort((a, b) => b.amount - a.amount);
   const inTypes = [...new Set(cash.filter(c => c.dir === 'داخل').map(c => c.type.trim()))];
   const incomeByType = inTypes.map(t => ({ type: t, amount: sum(c => c.dir === 'داخل' && c.type.trim() === t) })).sort((a, b) => b.amount - a.amount);
-  const work = exR.filter(r => str(r[0])).map((r, i) => ({ row: i + 2, id: str(r[0]), partner: str(r[1]), project: str(r[2]), service: str(r[3]), amount: num(r[4]), date: serialToIso(r[5]), note: str(r[6]) }));
-  const projects = prR.filter(r => str(r[0])).map(r => {
+  const work = exR.map((r, i) => [r, i + 2]).filter(([r]) => str(r[0])).map(([r, row]) => ({ row, id: str(r[0]), partner: str(r[1]), project: str(r[2]), service: str(r[3]), amount: num(r[4]), date: serialToIso(r[5]), note: str(r[6]) }));
+  const projects = prR.map((r, i) => [r, i + 2]).filter(([r]) => str(r[0])).map(([r, row]) => {
     const code = str(r[0]), contract = num(r[5]);
     const collected = sum(c => c.project === code && c.dir === 'داخل' && startsType(c.type, 'تحصيل مشروع'));
     const cashExp = sum(c => c.project === code && startsType(c.type, 'مصروف مشروع'));
@@ -130,12 +145,12 @@ function build(raw) {
     const perPartner = distributable > 0 ? r2(distributable / settings.partnersCount) : 0;
     const expByDetail = {};
     cash.filter(c => c.project === code && startsType(c.type, 'مصروف مشروع')).forEach(c => { const k = c.detail || 'متفرقات'; expByDetail[k] = r2((expByDetail[k] || 0) + c.amount); });
-    return { code, name: str(r[1]), client: str(r[2]), start: serialToIso(r[3]), service: str(r[4]), contract, status: str(r[6]), collected, due: r2(contract - collected), cashExp, execCost, execPaid, net, fund, distributable, perPartner, expByDetail };
+    return { row, code, name: str(r[1]), client: str(r[2]), start: serialToIso(r[3]), service: str(r[4]), contract, status: str(r[6]), collected, due: r2(contract - collected), cashExp, execCost, execPaid, net, fund, distributable, perPartner, expByDetail };
   });
-  const jobs = jbR.filter(r => str(r[0])).map((r, i) => {
+  const jobs = jbR.map((r, i) => [r, i + 2]).filter(([r]) => str(r[0])).map(([r, row]) => {
     const code = str(r[0]);
     const inn = sum(c => c.project === code && c.dir === 'داخل'), out = sum(c => c.project === code && c.dir === 'خارج');
-    return { row: i + 2, code, desc: str(r[1]), client: str(r[2]), date: serialToIso(r[3]), in: inn, out, fund: r2(inn - out), note: str(r[7]) };
+    return { row, code, desc: str(r[1]), client: str(r[2]), date: serialToIso(r[3]), in: inn, out, fund: r2(inn - out), note: str(r[7]) };
   });
   const profitShare = r2(projects.reduce((a, p) => a + p.perPartner, 0));
   const partnerRows = partners.map(p => {
@@ -267,6 +282,73 @@ export default {
         await writeRanges(env, [{ range: 'Executive_Work!A' + row + ':G' + row, values: [[id, partner, project, str(body.service).slice(0, 80), amount, serial, str(body.note).slice(0, 300)]] }]);
         await log(env, me.email, 'work.add', { id, partner, project, amount });
         return json({ ok: true, id }, 200, cors);
+      }
+
+      /* ---- edit / delete ---- */
+      if (req.method === 'POST' && (path === '/cashbox/update' || path === '/cashbox/delete')) {
+        if (!can(a, 'cashbox', 'edit')) return fail('لا تملك صلاحية التعديل على الصندوق', 403, cors);
+        const rec = sameRecord(books.cash, body.row, 'id', str(body.id));
+        if (path === '/cashbox/delete') {
+          await deleteRow(env, 'Cashbox', rec.row);
+          await log(env, me.email, 'cashbox.delete', rec);
+          return json({ ok: true }, 200, cors);
+        }
+        const m = cleanMove(body, lists);
+        await writeRanges(env, [
+          { range: 'Cashbox!B' + rec.row + ':H' + rec.row, values: [[m.serial, m.partner, m.project, m.dir, m.type, m.amount, m.note]] },
+          { range: 'Cashbox!K' + rec.row, values: [[m.detail]] }
+        ]);
+        await log(env, me.email, 'cashbox.update', { before: rec, after: m });
+        return json({ ok: true }, 200, cors);
+      }
+      if (req.method === 'POST' && (path === '/jobs/update' || path === '/jobs/delete')) {
+        if (!can(a, 'jobs', 'edit')) return fail('لا تملك صلاحية التعديل على الطلعات', 403, cors);
+        const rec = sameRecord(books.jobs, body.row, 'code', str(body.code));
+        if (path === '/jobs/delete') {
+          if (books.cash.some(c => c.project === rec.code)) throw new Error('ما فيك تحذف طلعة عليها حركات بالصندوق. احذف أو عدّل حركاتها أولاً');
+          await deleteRow(env, 'Jobs', rec.row);
+          await log(env, me.email, 'jobs.delete', rec);
+          return json({ ok: true }, 200, cors);
+        }
+        const desc = str(body.desc).slice(0, 120); if (!desc) throw new Error('اكتب وصف الطلعة');
+        const serial = isoToSerial(str(body.date)); if (serial === null) throw new Error('التاريخ غير صحيح');
+        await writeRanges(env, [{ range: 'Jobs!B' + rec.row + ':D' + rec.row, values: [[desc, str(body.client).slice(0, 80), serial]] }, { range: 'Jobs!H' + rec.row, values: [[str(body.note).slice(0, 300)]] }]);
+        await log(env, me.email, 'jobs.update', { code: rec.code, desc });
+        return json({ ok: true }, 200, cors);
+      }
+      if (req.method === 'POST' && (path === '/projects/update' || path === '/projects/delete')) {
+        if (!can(a, 'projects', 'edit')) return fail('لا تملك صلاحية التعديل على المشاريع', 403, cors);
+        const rec = sameRecord(books.projects, body.row, 'code', str(body.code));
+        if (path === '/projects/delete') {
+          if (books.cash.some(c => c.project === rec.code) || books.work.some(w => w.project === rec.code)) throw new Error('ما فيك تحذف مشروع عليه حركات أو أجور تنفيذ. غيّر حالته لـ "ملغي" بدل الحذف');
+          await deleteRow(env, 'Projects', rec.row);
+          await log(env, me.email, 'projects.delete', { code: rec.code, name: rec.name });
+          return json({ ok: true }, 200, cors);
+        }
+        const name = str(body.name).slice(0, 120); if (!name) throw new Error('اكتب اسم المشروع');
+        const contract = r2(num(body.contract)); if (!(contract > 0)) throw new Error('قيمة العقد غير صحيحة');
+        const status = PROJECT_STATUS.includes(str(body.status)) ? str(body.status) : rec.status;
+        const serial = isoToSerial(str(body.date)); if (serial === null) throw new Error('التاريخ غير صحيح');
+        await writeRanges(env, [{ range: 'Projects!B' + rec.row + ':G' + rec.row, values: [[name, str(body.client).slice(0, 80), serial, str(body.service).slice(0, 60), contract, status]] }]);
+        await log(env, me.email, 'projects.update', { code: rec.code, name, contract, status });
+        return json({ ok: true }, 200, cors);
+      }
+      if (req.method === 'POST' && (path === '/work/update' || path === '/work/delete')) {
+        if (!can(a, 'projects', 'edit')) return fail('لا تملك صلاحية التعديل على المشاريع', 403, cors);
+        const rec = sameRecord(books.work, body.row, 'id', str(body.id));
+        if (path === '/work/delete') {
+          await deleteRow(env, 'Executive_Work', rec.row);
+          await log(env, me.email, 'work.delete', rec);
+          return json({ ok: true }, 200, cors);
+        }
+        const partner = str(body.partner), project = str(body.project);
+        if (partner && !lists.partners.some(p => p.code === partner)) throw new Error('اختر الشريك');
+        if (!lists.projects.some(p => p.code === project)) throw new Error('اختر المشروع');
+        const amount = r2(num(body.amount)); if (!(amount > 0)) throw new Error('القيمة غير صحيحة');
+        const serial = str(body.date) ? isoToSerial(str(body.date)) : ''; if (serial === null) throw new Error('التاريخ غير صحيح');
+        await writeRanges(env, [{ range: 'Executive_Work!B' + rec.row + ':G' + rec.row, values: [[partner, project, str(body.service).slice(0, 80), amount, serial, str(body.note).slice(0, 300)]] }]);
+        await log(env, me.email, 'work.update', { before: rec, partner, project, amount });
+        return json({ ok: true }, 200, cors);
       }
 
       /* ---- admin only ---- */

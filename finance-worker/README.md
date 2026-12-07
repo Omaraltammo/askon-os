@@ -15,6 +15,8 @@
 | `SUPABASE_ANON_KEY` | var (اختياري) | المفتاح العام؛ إن لم يُضبط يرسله التطبيق |
 | `OWNER_EMAIL` | var | بريد صاحب الحساب |
 | `ALLOWED_ORIGINS` | var | `https://os.askonltd.com` |
+
+العنوان: `https://finance-api.askonltd.com` (Custom Domain على Cloudflare).
 | `SA_EMAIL` | var | بريد حساب الخدمة في Google Cloud |
 | `SA_PRIVATE_KEY` | **secret** | المفتاح الخاص لحساب الخدمة (يُلصق في Cloudflare فقط) |
 
