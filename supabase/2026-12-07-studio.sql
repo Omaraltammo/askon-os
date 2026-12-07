@@ -68,7 +68,8 @@ create policy "edit" on public.projects for update to authenticated
   using (askon_admin() or (askon_can('projects_write') and status in ('active','done','archived')) or (proposed_by = auth.uid() and status = 'proposed'))
   with check (askon_admin() or (askon_can('projects_write') and status in ('active','done','archived')) or (proposed_by = auth.uid() and status = 'proposed'));
 
--- 4) التعليقات والنشاط على الأفكار كمان
+-- 4) الأفكار: صاحب الفكرة + التعليقات والنشاط عليها
+alter table public.notes add column if not exists created_by uuid default auth.uid();
 alter table public.comments alter column task_id drop not null;
 alter table public.comments add column if not exists note_id uuid references public.notes(id) on delete cascade;
 alter table public.activity add column if not exists note_id uuid references public.notes(id) on delete cascade;
