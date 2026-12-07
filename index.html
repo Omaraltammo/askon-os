@@ -14,16 +14,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261207m">
+<link rel="stylesheet" href="styles.css?v=20261207s">
 <link rel="stylesheet" href="finance.css?v=20261207b">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="i18n.js"></script>
-<script src="app.js?v=20261207m" defer></script>
-<script src="finance.js?v=20261207b" defer></script>
+<script src="app.js?v=20261207s" defer></script>
+<script src="finance.js?v=20261207s" defer></script>
 </head>
-<body class="auth-pending role-member">
+<body class="auth-pending role-member studio5">
 <noscript><p class="noscript">يتطلب هذا النظام تفعيل JavaScript.</p></noscript>
 
 <!-- ================= LOGIN: a camera viewfinder ================= -->
@@ -47,134 +47,45 @@
 </div>
 
 <!-- ================= APP ================= -->
-<div class="app" id="app">
-  <aside class="sb" id="sidebar" aria-label="القائمة الرئيسية">
-    <div class="sb-brand"><svg class="logo" width="112" height="39" role="img" aria-label="Askon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 494.56 171.14"><g><g><circle fill="#ad2074" cx="128.27" cy="97.08" r="23.03"/><polygon fill="#F7F4F5" points="0 171.14 197.61 171.14 174.59 131.25 69.08 131.25 121.83 39.88 98.81 0 0 171.14"/></g><g><g><polygon fill="#F7F4F5" points="206.61 99 222.05 99 238.28 68.01 254.06 99 270.04 99 238.33 38.87 206.61 99"/><path fill="#F7F4F5" d="M305.31,62.42h-12.73c-1.39,0-2.58-.49-3.57-1.48-.99-.99-1.48-2.19-1.48-3.62s.49-2.63,1.48-3.62c.99-.99,2.18-1.48,3.57-1.48h28.61v-13.16l-28.56-.05c-5.08,0-9.41,1.78-12.97,5.34-3.56,3.56-5.34,7.89-5.34,12.97s1.79,9.36,5.37,12.92c3.58,3.56,7.89,5.34,12.94,5.34h12.87c1.39,0,2.59.49,3.59,1.48,1,.99,1.51,2.19,1.51,3.62s-.5,2.63-1.51,3.62c-1,.99-2.2,1.48-3.59,1.48h-28.61v13.16l28.56.05h.05c5.05,0,9.36-1.78,12.92-5.34,3.56-3.56,5.34-7.89,5.34-12.97s-1.8-9.36-5.39-12.92c-3.59-3.56-7.95-5.34-13.07-5.34Z"/><polygon fill="#F7F4F5" points="379.34 39.01 362.14 39.01 341.3 63.78 341.3 39.01 328.09 39.01 328.09 99.24 350.92 73.45 362.48 99.05 377.73 99 360.88 61.45 379.34 39.01"/><path fill="#ad2074" d="M420.77,43.09c-4.6-2.69-9.62-4.03-15.06-4.03s-10.46,1.34-15.06,4.03-8.24,6.33-10.93,10.93c-2.69,4.6-4.03,9.62-4.03,15.06s1.34,10.46,4.03,15.06c2.69,4.6,6.33,8.24,10.93,10.93,4.6,2.69,9.62,4.03,15.06,4.03s10.46-1.34,15.06-4.03c4.6-2.69,8.24-6.33,10.93-10.93,2.69-4.6,4.03-9.62,4.03-15.06s-1.34-10.46-4.03-15.06c-2.69-4.6-6.33-8.24-10.93-10.93Z"/><polygon fill="#ad2074" points="475.8 39.01 475.8 69.03 440.05 39.01 440.05 99 453.26 99 453.26 69.57 489.01 98.66 489.01 39.01 475.8 39.01"/></g><g><path fill="#F7F4F5" d="M220.79,115.72c-1.22,0-2.26.43-3.13,1.28s-1.31,1.89-1.32,3.1c0,1.18.43,2.19,1.3,3.03.87.84,1.92,1.26,3.15,1.26.98,0,1.86-.28,2.65-.85l.24-.18,2.43,2.44-.3.24c-1.45,1.16-3.12,1.74-5.01,1.74-1.07,0-2.09-.2-3.06-.61-.97-.41-1.81-.95-2.52-1.64-.71-.69-1.27-1.51-1.69-2.45-.42-.94-.64-1.94-.65-2.98v-.05h.08s-.06-.01-.06-.01h-.01c0-1.4.35-2.69,1.07-3.87.71-1.19,1.67-2.12,2.89-2.81s2.54-1.03,3.97-1.03c1.9,0,3.57.58,5.01,1.74l.3.24-2.43,2.44-.24-.18c-.79-.57-1.67-.85-2.65-.85Z"/><path fill="#F7F4F5" d="M245.61,117.04c0,.79-.19,1.54-.56,2.24-.37.7-.89,1.26-1.55,1.7l2.48,6.82h-3.45l-2.21-6.04h-4.22v6.04h-3.41v-15.48h8.2c1.3,0,2.42.46,3.33,1.38.92.92,1.38,2.03,1.38,3.35ZM241.82,117.97c.26-.26.39-.57.39-.93s-.13-.67-.39-.93c-.26-.26-.57-.39-.93-.39h-4.79v2.63h4.79c.36,0,.67-.13.93-.39Z"/><path fill="#F7F4F5" d="M252.58,127.79v-15.48h12.28v3.41h-8.88v2.63h8.88v3.4h-8.88v2.64h8.88v3.4h-12.28Z"/><path fill="#F7F4F5" d="M271.47,127.79l8.19-15.52,8.19,15.52h-4.12l-4.07-8-4.19,8h-3.99Z"/><path fill="#F7F4F5" d="M289.28,115.72v-3.4h14.62v3.4h-5.6v12.07h-3.41v-12.07h-5.6Z"/><path fill="#F7F4F5" d="M313.88,127.79h-3.41v-15.48h3.41v15.48Z"/><path fill="#F7F4F5" d="M328.64,120.31l4.2-8h3.97l-8.19,15.73-8.17-15.73h4.11l4.07,8Z"/><path fill="#F7F4F5" d="M343.4,127.79v-15.48h12.28v3.41h-8.88v2.63h8.88v3.4h-8.88v2.64h8.88v3.4h-12.28Z"/><path fill="#F7F4F5" d="M376.68,127.79l8.19-15.52,8.19,15.52h-4.12l-4.07-8-4.19,8h-3.99Z"/><path fill="#F7F4F5" d="M411.37,121.74h-4.34v-3.31h8.08v1.63c0,1.4-.35,2.7-1.04,3.89-.69,1.19-1.63,2.13-2.82,2.82-1.19.69-2.48,1.04-3.89,1.04s-2.69-.34-3.87-1.03-2.13-1.63-2.82-2.81c-.69-1.18-1.04-2.47-1.05-3.87v-.02h.24s-.24,0-.24,0h.28s-.28-.01-.28-.01c0-1.04.21-2.04.63-3s.99-1.78,1.69-2.47c.71-.69,1.55-1.24,2.53-1.65.98-.41,2-.61,3.07-.61,1.9,0,3.57.58,5.01,1.74l.3.24-2.43,2.43-.24-.16c-.79-.57-1.67-.85-2.65-.85-1.23,0-2.28.42-3.15,1.27-.87.85-1.3,1.87-1.3,3.06s.42,2.22,1.25,3.06c.84.85,1.84,1.27,3.02,1.27.87,0,1.67-.24,2.39-.73.73-.49,1.26-1.13,1.6-1.92Z"/><path fill="#F7F4F5" d="M421.7,127.79v-15.48h12.28v3.41h-8.88v2.63h8.88v3.4h-8.88v2.64h8.88v3.4h-12.28Z"/><path fill="#F7F4F5" d="M449.82,120.06v-7.75h3.41v15.39l-9.23-7.51v7.6h-3.41v-15.48l9.23,7.75Z"/><path fill="#F7F4F5" d="M467.71,115.72c-1.22,0-2.26.43-3.13,1.28s-1.31,1.89-1.32,3.1c0,1.18.43,2.19,1.3,3.03.87.84,1.92,1.26,3.15,1.26.98,0,1.86-.28,2.65-.85l.24-.18,2.43,2.44-.3.24c-1.45,1.16-3.12,1.74-5.01,1.74-1.07,0-2.09-.2-3.06-.61-.97-.41-1.81-.95-2.52-1.64-.71-.69-1.27-1.51-1.69-2.45-.42-.94-.64-1.94-.65-2.98v-.05h.08s-.06-.01-.06-.01h-.01c0-1.4.35-2.69,1.07-3.87.71-1.19,1.67-2.12,2.89-2.81s2.54-1.03,3.97-1.03c1.9,0,3.57.58,5.01,1.74l.3.24-2.43,2.44-.24-.18c-.79-.57-1.67-.85-2.65-.85Z"/><path fill="#F7F4F5" d="M487.11,117.62l3.43-5.29h4.01l-5.77,9.19v6.28h-3.41v-6.28l-5.77-9.19h4.19l3.31,5.29Z"/></g></g></g></svg><span class="os-tag ltr">OS</span>
-      <button type="button" class="icon-btn sb-close" data-action="closeSidebar" aria-label="إغلاق القائمة"><i data-lucide="x"></i></button></div>
-    <nav class="sb-nav">
-      <p class="sb-label">مساحة العمل</p>
-      <button type="button" class="nav-item active" data-action="view" data-view="today"><i data-lucide="sunrise"></i><span>الصبحية</span><em id="badgeMorning" class="hot" hidden>0</em></button>
-      <button type="button" class="nav-item" data-action="view" data-view="board"><i data-lucide="columns-3"></i><span>لوح التخطيط</span><em id="badgeKanban">0</em></button>
-      <button type="button" class="nav-item" data-action="view" data-view="projects"><i data-lucide="film"></i><span>المشاريع</span><em id="badgeProjects">0</em></button>
-      <button type="button" class="nav-item" data-action="view" data-view="table"><i data-lucide="rows-3"></i><span>جدول المهام</span></button>
-      <button type="button" class="nav-item" data-action="view" data-view="calendar"><i data-lucide="calendar-days"></i><span>التقويم والتسليمات</span><em id="badgeToday" class="hot" hidden>0</em></button>
-      <button type="button" class="nav-item" data-action="view" data-view="notes"><i data-lucide="sticky-note"></i><span>لوح الأفكار</span><em id="badgeNotes">0</em></button>
-      <button type="button" class="nav-item" data-action="view" data-view="team"><i data-lucide="users"></i><span>الفريق والوحدات</span></button>
+<div class="app5" id="app">
+  <header class="topbar">
+    <div class="tb-brand"><svg class="logo" width="112" height="39" role="img" aria-label="Askon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 494.56 171.14"><g><g><circle fill="#ad2074" cx="128.27" cy="97.08" r="23.03"/><polygon fill="#F7F4F5" points="0 171.14 197.61 171.14 174.59 131.25 69.08 131.25 121.83 39.88 98.81 0 0 171.14"/></g><g><g><polygon fill="#F7F4F5" points="206.61 99 222.05 99 238.28 68.01 254.06 99 270.04 99 238.33 38.87 206.61 99"/><path fill="#F7F4F5" d="M305.31,62.42h-12.73c-1.39,0-2.58-.49-3.57-1.48-.99-.99-1.48-2.19-1.48-3.62s.49-2.63,1.48-3.62c.99-.99,2.18-1.48,3.57-1.48h28.61v-13.16l-28.56-.05c-5.08,0-9.41,1.78-12.97,5.34-3.56,3.56-5.34,7.89-5.34,12.97s1.79,9.36,5.37,12.92c3.58,3.56,7.89,5.34,12.94,5.34h12.87c1.39,0,2.59.49,3.59,1.48,1,.99,1.51,2.19,1.51,3.62s-.5,2.63-1.51,3.62c-1,.99-2.2,1.48-3.59,1.48h-28.61v13.16l28.56.05h.05c5.05,0,9.36-1.78,12.92-5.34,3.56-3.56,5.34-7.89,5.34-12.97s-1.8-9.36-5.39-12.92c-3.59-3.56-7.95-5.34-13.07-5.34Z"/><polygon fill="#F7F4F5" points="379.34 39.01 362.14 39.01 341.3 63.78 341.3 39.01 328.09 39.01 328.09 99.24 350.92 73.45 362.48 99.05 377.73 99 360.88 61.45 379.34 39.01"/><path fill="#ad2074" d="M420.77,43.09c-4.6-2.69-9.62-4.03-15.06-4.03s-10.46,1.34-15.06,4.03-8.24,6.33-10.93,10.93c-2.69,4.6-4.03,9.62-4.03,15.06s1.34,10.46,4.03,15.06c2.69,4.6,6.33,8.24,10.93,10.93,4.6,2.69,9.62,4.03,15.06,4.03s10.46-1.34,15.06-4.03c4.6-2.69,8.24-6.33,10.93-10.93,2.69-4.6,4.03-9.62,4.03-15.06s-1.34-10.46-4.03-15.06c-2.69-4.6-6.33-8.24-10.93-10.93Z"/><polygon fill="#ad2074" points="475.8 39.01 475.8 69.03 440.05 39.01 440.05 99 453.26 99 453.26 69.57 489.01 98.66 489.01 39.01 475.8 39.01"/></g><g><path fill="#F7F4F5" d="M220.79,115.72c-1.22,0-2.26.43-3.13,1.28s-1.31,1.89-1.32,3.1c0,1.18.43,2.19,1.3,3.03.87.84,1.92,1.26,3.15,1.26.98,0,1.86-.28,2.65-.85l.24-.18,2.43,2.44-.3.24c-1.45,1.16-3.12,1.74-5.01,1.74-1.07,0-2.09-.2-3.06-.61-.97-.41-1.81-.95-2.52-1.64-.71-.69-1.27-1.51-1.69-2.45-.42-.94-.64-1.94-.65-2.98v-.05h.08s-.06-.01-.06-.01h-.01c0-1.4.35-2.69,1.07-3.87.71-1.19,1.67-2.12,2.89-2.81s2.54-1.03,3.97-1.03c1.9,0,3.57.58,5.01,1.74l.3.24-2.43,2.44-.24-.18c-.79-.57-1.67-.85-2.65-.85Z"/><path fill="#F7F4F5" d="M245.61,117.04c0,.79-.19,1.54-.56,2.24-.37.7-.89,1.26-1.55,1.7l2.48,6.82h-3.45l-2.21-6.04h-4.22v6.04h-3.41v-15.48h8.2c1.3,0,2.42.46,3.33,1.38.92.92,1.38,2.03,1.38,3.35ZM241.82,117.97c.26-.26.39-.57.39-.93s-.13-.67-.39-.93c-.26-.26-.57-.39-.93-.39h-4.79v2.63h4.79c.36,0,.67-.13.93-.39Z"/><path fill="#F7F4F5" d="M252.58,127.79v-15.48h12.28v3.41h-8.88v2.63h8.88v3.4h-8.88v2.64h8.88v3.4h-12.28Z"/><path fill="#F7F4F5" d="M271.47,127.79l8.19-15.52,8.19,15.52h-4.12l-4.07-8-4.19,8h-3.99Z"/><path fill="#F7F4F5" d="M289.28,115.72v-3.4h14.62v3.4h-5.6v12.07h-3.41v-12.07h-5.6Z"/><path fill="#F7F4F5" d="M313.88,127.79h-3.41v-15.48h3.41v15.48Z"/><path fill="#F7F4F5" d="M328.64,120.31l4.2-8h3.97l-8.19,15.73-8.17-15.73h4.11l4.07,8Z"/><path fill="#F7F4F5" d="M343.4,127.79v-15.48h12.28v3.41h-8.88v2.63h8.88v3.4h-8.88v2.64h8.88v3.4h-12.28Z"/><path fill="#F7F4F5" d="M376.68,127.79l8.19-15.52,8.19,15.52h-4.12l-4.07-8-4.19,8h-3.99Z"/><path fill="#F7F4F5" d="M411.37,121.74h-4.34v-3.31h8.08v1.63c0,1.4-.35,2.7-1.04,3.89-.69,1.19-1.63,2.13-2.82,2.82-1.19.69-2.48,1.04-3.89,1.04s-2.69-.34-3.87-1.03-2.13-1.63-2.82-2.81c-.69-1.18-1.04-2.47-1.05-3.87v-.02h.24s-.24,0-.24,0h.28s-.28-.01-.28-.01c0-1.04.21-2.04.63-3s.99-1.78,1.69-2.47c.71-.69,1.55-1.24,2.53-1.65.98-.41,2-.61,3.07-.61,1.9,0,3.57.58,5.01,1.74l.3.24-2.43,2.43-.24-.16c-.79-.57-1.67-.85-2.65-.85-1.23,0-2.28.42-3.15,1.27-.87.85-1.3,1.87-1.3,3.06s.42,2.22,1.25,3.06c.84.85,1.84,1.27,3.02,1.27.87,0,1.67-.24,2.39-.73.73-.49,1.26-1.13,1.6-1.92Z"/><path fill="#F7F4F5" d="M421.7,127.79v-15.48h12.28v3.41h-8.88v2.63h8.88v3.4h-8.88v2.64h8.88v3.4h-12.28Z"/><path fill="#F7F4F5" d="M449.82,120.06v-7.75h3.41v15.39l-9.23-7.51v7.6h-3.41v-15.48l9.23,7.75Z"/><path fill="#F7F4F5" d="M467.71,115.72c-1.22,0-2.26.43-3.13,1.28s-1.31,1.89-1.32,3.1c0,1.18.43,2.19,1.3,3.03.87.84,1.92,1.26,3.15,1.26.98,0,1.86-.28,2.65-.85l.24-.18,2.43,2.44-.3.24c-1.45,1.16-3.12,1.74-5.01,1.74-1.07,0-2.09-.2-3.06-.61-.97-.41-1.81-.95-2.52-1.64-.71-.69-1.27-1.51-1.69-2.45-.42-.94-.64-1.94-.65-2.98v-.05h.08s-.06-.01-.06-.01h-.01c0-1.4.35-2.69,1.07-3.87.71-1.19,1.67-2.12,2.89-2.81s2.54-1.03,3.97-1.03c1.9,0,3.57.58,5.01,1.74l.3.24-2.43,2.44-.24-.18c-.79-.57-1.67-.85-2.65-.85Z"/><path fill="#F7F4F5" d="M487.11,117.62l3.43-5.29h4.01l-5.77,9.19v6.28h-3.41v-6.28l-5.77-9.19h4.19l3.31,5.29Z"/></g></g></g></svg><span class="os-tag ltr">OS</span></div>
+    <nav class="tb-nav" aria-label="مساحات العمل">
+      <button type="button" class="nav-item active" data-action="view" data-view="studio"><i data-lucide="clapperboard"></i><span>الاستوديو</span><em id="badgeStudio" class="hot" hidden>0</em></button>
+      <button type="button" class="nav-item" data-action="view" data-view="projects"><i data-lucide="film"></i><span>المشاريع</span></button>
+      <button type="button" class="nav-item" data-action="view" data-view="ideas"><i data-lucide="lightbulb"></i><span>الأفكار</span><em id="badgeIdeas" hidden>0</em></button>
+      <button type="button" class="nav-item" data-action="view" data-view="agenda"><i data-lucide="calendar-days"></i><span>الأجندة</span></button>
       <button type="button" class="nav-item" id="navFinance" data-action="view" data-view="finance" hidden><i data-lucide="wallet"></i><span>المالية</span></button>
-      <p class="sb-label">الوحدات</p>
-      <div id="sbUnits"></div>
+      <button type="button" class="nav-item nav-admin" data-action="view" data-view="admin" hidden><i data-lucide="shield"></i><span>الإدارة</span><em id="badgeAdmin" class="hot" hidden>0</em></button>
     </nav>
-    <div class="sb-me">
-      <span class="av" id="meAvatar">؟</span>
-      <div class="me-txt"><b id="meName">—</b><span id="meRole">—</span></div>
-      <div class="me-actions">
-        <button type="button" class="icon-btn" data-action="toggleTheme" aria-label="الوضع الليلي" title="الوضع الليلي"><i data-lucide="moon"></i></button>
-        <button type="button" class="icon-btn admin-only" data-action="exportData" aria-label="نسخة احتياطية" title="نسخة احتياطية"><i data-lucide="download"></i></button>
-        <button type="button" class="icon-btn" data-action="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج"><i data-lucide="log-out"></i></button>
+    <div class="tb-right">
+      <label class="search"><i data-lucide="search"></i><input type="search" id="taskSearchInput" data-input="search" placeholder="دوّر بكل شي…" aria-label="بحث شامل" maxlength="120" autocomplete="off"><kbd class="ltr">/</kbd></label>
+      <div class="search-pop" id="searchPop" hidden></div>
+      <div class="notif" id="notifWrap">
+        <button type="button" class="icon-btn" data-action="toggleNotif" aria-label="التنبيهات"><i data-lucide="bell"></i><span class="dot-badge" id="notifBadge" hidden>0</span></button>
+        <div class="notif-pop" id="notifDropdown"><div class="np-head">تنبيهات</div><div id="notifList"></div></div>
       </div>
-    </div>
-  </aside>
-  <div class="scrim" id="scrim" data-action="closeSidebar"></div>
-
-  <main class="main">
-    <header class="top">
-      <button type="button" class="icon-btn menu-btn" data-action="openSidebar" aria-label="القائمة"><i data-lucide="menu"></i></button>
-      <div class="top-title"><h1 id="viewTitle">الصبحية</h1><span class="rec sm"><i class="rec-dot"></i><b class="ltr" data-tc>00:00:00:00</b></span></div>
-      <label class="search"><i data-lucide="search"></i><input type="search" id="taskSearchInput" data-input="search" placeholder="ابحث في المهام…" aria-label="ابحث في المهام" maxlength="120"><kbd class="ltr">/</kbd></label>
-      <div class="top-actions">
-        <div class="notif" id="notifWrap">
-          <button type="button" class="icon-btn" data-action="toggleNotif" aria-label="التنبيهات"><i data-lucide="bell"></i><span class="dot-badge" id="notifBadge" hidden>0</span></button>
-          <div class="notif-pop" id="notifDropdown"><div class="np-head">تنبيهات</div><div id="notifList"></div></div>
+      <div class="me-menu" id="meWrap">
+        <button type="button" class="me-btn" data-action="toggleMe" aria-label="حسابي"><span class="av" id="meAvatar">؟</span></button>
+        <div class="me-pop">
+          <div class="me-txt"><b id="meName">—</b><span id="meRole">—</span></div>
+          <button type="button" class="me-i" data-action="toggleTheme"><i data-lucide="moon"></i><span>الوضع الليلي / النهاري</span></button>
+          <button type="button" class="me-i" data-action="toggleLang"><i data-lucide="globe"></i><span data-lang-label>EN</span></button>
+          <button type="button" class="me-i admin-only" data-action="exportData"><i data-lucide="download"></i><span>نسخة احتياطية</span></button>
+          <button type="button" class="me-i" data-action="logout"><i data-lucide="log-out"></i><span>تسجيل الخروج</span></button>
         </div>
-        <button type="button" class="icon-btn lang-btn" data-action="toggleLang" aria-label="English / عربي"><span data-lang-label>EN</span></button>
-        <button type="button" class="btn btn-primary" data-action="newTask"><i data-lucide="plus"></i><span>مهمة جديدة</span><kbd class="ltr">N</kbd></button>
       </div>
-    </header>
-
-    <!-- KPI ruler -->
-    <section class="kpis" id="kpis" aria-label="ملخص">
-      <div class="kpi"><span>كل المهام</span><b id="kpiTotalTasks">0</b></div>
-      <div class="kpi"><span>قيد التنفيذ</span><b id="kpiInProgressTasks">0</b></div>
-      <div class="kpi"><span>مراجعة الجودة</span><b id="kpiReviewTasks">0</b></div>
-      <div class="kpi hot"><span>عاجلة أو متأخرة</span><b id="kpiUrgentTasks">0</b></div>
-      <div class="kpi"><span>أعضاء الفريق</span><b id="kpiTeamCount">0</b></div>
-    </section>
-
-    <div class="filters" id="tasksFilterBar">
-      <button type="button" class="chip" data-action="filterMine"><i data-lucide="user-check"></i><span>مهامي</span></button>
-      <select class="input sm" id="filterAssignee" data-change="filters" aria-label="المسؤول"></select>
-      <select class="input sm" id="filterPriority" data-change="filters" aria-label="الأولوية">
-        <option value="ALL">كل الأولويات</option><option value="urgent">عاجل جدًا</option><option value="high">مرتفع</option><option value="medium">متوسط</option><option value="low">عادي</option>
-      </select>
-      <button type="button" class="chip unit-chip" id="unitChip" data-action="clearUnit" hidden></button>
-      <button type="button" class="chip ghost" data-action="resetFilters"><i data-lucide="rotate-ccw"></i><span>إعادة الضبط</span></button>
     </div>
+  </header>
 
-    <!-- TODAY -->
-    <section class="view active" id="view-today" aria-label="الصبحية"><div id="todayBox"></div></section>
-
-    <!-- PROJECTS -->
+  <main class="main5">
+    <section class="view active" id="view-studio" aria-label="الاستوديو"><div id="studioBox"></div></section>
     <section class="view" id="view-projects" aria-label="المشاريع"><div id="projBox"></div></section>
-
-    <!-- BOARD -->
-    <section class="view" id="view-board" aria-label="لوح التخطيط">
-      <div class="board">
-        <div class="col" data-status="backlog"><div class="col-h"><i class="st st-backlog"></i><b>جديدة</b><em id="count-backlog">0</em><button type="button" class="icon-btn sm" data-action="newTask" data-status="backlog" aria-label="إضافة مهمة"><i data-lucide="plus"></i></button></div><div class="col-body" id="col-backlog"></div></div>
-        <div class="col" data-status="in_progress"><div class="col-h"><i class="st st-in_progress"></i><b>قيد التنفيذ</b><em id="count-in_progress">0</em><button type="button" class="icon-btn sm" data-action="newTask" data-status="in_progress" aria-label="إضافة مهمة"><i data-lucide="plus"></i></button></div><div class="col-body" id="col-in_progress"></div></div>
-        <div class="col" data-status="review"><div class="col-h"><i class="st st-review"></i><b>مراجعة الجودة</b><em id="count-review">0</em><button type="button" class="icon-btn sm" data-action="newTask" data-status="review" aria-label="إضافة مهمة"><i data-lucide="plus"></i></button></div><div class="col-body" id="col-review"></div></div>
-        <div class="col" data-status="completed"><div class="col-h"><i class="st st-completed"></i><b>مكتملة</b><em id="count-completed">0</em><button type="button" class="icon-btn sm" data-action="newTask" data-status="completed" aria-label="إضافة مهمة"><i data-lucide="plus"></i></button></div><div class="col-body" id="col-completed"></div></div>
-      </div>
-    </section>
-
-    <!-- TABLE -->
-    <section class="view" id="view-table" aria-label="جدول المهام">
-      <div class="table-wrap"><table class="tbl">
-        <thead><tr><th>المهمة</th><th>الوحدة</th><th>المسؤولون</th><th>الأولوية</th><th>التسليم</th><th>الحالة</th></tr></thead>
-        <tbody id="tableBody"></tbody></table></div>
-    </section>
-
-    <!-- CALENDAR -->
-    <section class="view" id="view-calendar" aria-label="التقويم">
-      <div class="cal-layout">
-        <div class="cal">
-          <div class="cal-head">
-            <button type="button" class="icon-btn" data-action="prevMonth" aria-label="الشهر السابق"><i data-lucide="chevron-right" class="flip"></i></button>
-            <h2 id="calTitle">—</h2>
-            <button type="button" class="icon-btn" data-action="nextMonth" aria-label="الشهر التالي"><i data-lucide="chevron-left" class="flip"></i></button>
-            <button type="button" class="chip" data-action="today">اليوم</button>
-          </div>
-          <div class="cal-dow" id="calDow"></div>
-          <div class="cal-grid" id="calGrid"></div>
-        </div>
-        <aside class="day-panel">
-          <h3 id="dayTitle">—</h3>
-          <div id="dayList"></div>
-          <button type="button" class="btn btn-ghost btn-block" data-action="newTaskOnDay"><i data-lucide="plus"></i><span>مهمة بهذا اليوم</span></button>
-        </aside>
-      </div>
-    </section>
-
-    <!-- NOTES -->
-    <section class="view" id="view-notes" aria-label="لوح الأفكار">
-      <div class="notes-top">
-        <label class="quick"><i data-lucide="lightbulb"></i><input type="text" id="quickNote" maxlength="200" placeholder="فكرة سريعة… اضغط Enter للإضافة" aria-label="فكرة سريعة"></label>
-        <button type="button" class="btn btn-primary" data-action="newNote"><i data-lucide="plus"></i><span>ملاحظة مفصّلة</span></button>
-      </div>
-      <div class="note-filters" id="noteFilters"></div>
-      <div class="notes" id="notesGrid"></div>
-    </section>
-
-    <!-- TEAM -->
+    <section class="view" id="view-ideas" aria-label="الأفكار"><div id="ideasBox"></div></section>
+    <section class="view" id="view-agenda" aria-label="الأجندة"><div id="agendaBox"></div></section>
+    <section class="view" id="view-admin" aria-label="الإدارة"><div id="adminBox"></div></section>
     <!-- FINANCE (finance.js) -->
     <section class="view" id="view-finance" aria-label="المالية"><div id="finBox"></div></section>
-
-    <section class="view" id="view-team" aria-label="الفريق">
-      <div class="no-access-msg"><i data-lucide="lock"></i><b>ما في لوحات مفتوحة لحسابك بعد</b><span>تواصل مع المدير ليحدد صلاحياتك.</span></div>
-      <div class="team-layout">
-        <div class="units-card"><h3>الوحدات</h3><div id="unitList"></div><button type="button" class="btn btn-primary admin-only add-member" id="addMemberBtn" data-action="addMember" hidden><i data-lucide="user-plus"></i><span>إضافة عضو</span></button></div>
-        <div class="team-grid" id="teamGrid"></div>
-      </div>
-    </section>
   </main>
 </div>
 
@@ -193,16 +104,25 @@
     <div id="dwEditPane" hidden>
       <div class="field" id="dwTemplateWrap"><span>قالب إجراء (اختياري)</span>
         <select class="input" id="dwTemplate" data-change="template"><option value="">بدون قالب</option><option value="SOP-002">SOP-002 · جلسة اكتشاف احتياجات العميل</option><option value="SOP-003">SOP-003 · إعداد العرض الفني والمالي</option><option value="MP-005">MP-005 · قائمة اللقطات وأمر العمل</option></select></div>
-      <label class="field"><span>عنوان المهمة</span><input type="text" class="input lg" id="dwTitle" maxlength="200" placeholder="مثال: تصوير مقابلات الحملة"></label>
+      <label class="field"><span>العنوان</span><input type="text" class="input lg" id="dwTitle" maxlength="200" placeholder="مثال: موعد مع المحامي، مونتاج الريل، اجتماع عميل…"></label>
       <div class="grid2">
         <label class="field"><span>الحالة</span><select class="input" id="dwStatus"><option value="backlog">جديدة</option><option value="in_progress">قيد التنفيذ</option><option value="review">مراجعة الجودة</option><option value="completed">مكتملة</option></select></label>
         <label class="field"><span>الأولوية</span><select class="input" id="dwPriority"><option value="urgent">عاجل جدًا</option><option value="high">مرتفع</option><option value="medium">متوسط</option><option value="low">عادي</option></select></label>
         <label class="field"><span>الوحدة</span><select class="input" id="dwUnit"></select></label>
-        <label class="field"><span>تاريخ التسليم</span><input type="date" class="input" id="dwDue"></label>
+        <label class="field"><span>التاريخ (اختياري)</span><input type="date" class="input" id="dwDue"></label>
+      </div>
+      <div id="dwV5">
+        <div class="grid2">
+          <label class="field"><span>الوقت (اختياري)</span><input type="time" class="input ltr" id="dwTime"></label>
+          <label class="field check"><input type="checkbox" id="dwAllDay"><span>طول اليوم</span></label>
+        </div>
+        <label class="field"><span>المكان (اختياري)</span><input type="text" class="input" id="dwLoc" maxlength="160" placeholder="مثال: مكتب المحامي، أونلاين، موقع التصوير"></label>
+        <label class="field"><span>الوسوم (اختياري)</span><input type="text" class="input" id="dwTags" maxlength="300" list="tagList" placeholder="#قانوني #اجتماعات — أي وسم بدك ياه"></label>
       </div>
       <label class="field"><span>المشروع / العميل</span><input type="text" class="input" id="dwProject" list="projList" maxlength="120" placeholder="مثال: كنف في سوريا" autocomplete="off"></label>
       <div class="grid2" id="dwV4" hidden>
-        <label class="field"><span>المرحلة على التايملاين</span><select class="input" id="dwPhase"><option value="">بدون مرحلة</option><option value="prep">تحضير</option><option value="shoot">تصوير</option><option value="edit">مونتاج</option><option value="deliver">تسليم</option></select></label>
+        <label class="field" id="dwStageWrap" hidden><span>مرحلة المشروع</span><select class="input" id="dwStage"></select></label>
+        <label class="field" id="dwPhaseWrap" hidden><span>المرحلة على التايملاين</span><select class="input" id="dwPhase"><option value="">بدون مرحلة</option><option value="prep">تحضير</option><option value="shoot">تصوير</option><option value="edit">مونتاج</option><option value="deliver">تسليم</option></select></label>
         <label class="field"><span>تاريخ البداية</span><input type="date" class="input" id="dwStart"></label>
       </div>
       <div class="field"><span>المسؤولون</span><div class="asg" id="dwAssignees"></div></div>
@@ -264,9 +184,9 @@
       <div id="mAccessBox">
         <div class="acc-head"><b>اللوحات المسموحة</b><div id="mPresets" class="acc-presets"></div></div>
         <div id="mAccess" class="acc-list"></div>
-        <div class="acc-head"><b>الوحدات يلي بيشوف مهامها وأفكارها</b></div>
+        <div class="acc-head"><b>الوحدات يلي بيشوف بنودها وأفكارها</b></div>
         <div id="mUnits" class="acc-units"></div>
-        <p class="acc-note">المهام المسندة إله بيشوفها دائماً حتى لو من وحدة تانية. المالية لها صلاحيات منفصلة من لوحة التحكم بالمالية.</p>
+        <p class="acc-note">البنود المسندة إله بيشوفها دائماً حتى لو من وحدة تانية. الإدارة للمدير بس، والمالية إلها صلاحيات منفصلة من لوحة المالية.</p>
       </div>
     </div>
     <footer class="m-foot"><button type="button" class="btn btn-primary" id="mSave" data-action="saveMember">حفظ</button><button type="button" class="btn btn-ghost" data-action="closeMember">إلغاء</button></footer>
@@ -274,20 +194,44 @@
 </div>
 
 <datalist id="projList"></datalist>
+<datalist id="tagList"></datalist>
 
 <div class="modal" id="projModal" data-modal>
-  <div class="modal-card sm">
+  <div class="modal-card">
     <header class="m-head"><h3 id="pmTitle">مشروع جديد</h3><button type="button" class="icon-btn" data-action="closeProj" aria-label="إغلاق"><i data-lucide="x"></i></button></header>
     <div class="m-body">
-      <input type="hidden" id="pId">
+      <input type="hidden" id="pId"><input type="hidden" id="pIdea">
+      <p class="notice" id="pProposeNote" hidden>المشروع بيوصل للمدير كـ«مقترح»، وبيتفعّل لما يوافق عليه.</p>
       <label class="field"><span>اسم المشروع</span><input type="text" class="input lg" id="pName" maxlength="120" placeholder="مثال: كنف في سوريا"></label>
-      <label class="field"><span>العميل</span><input type="text" class="input" id="pClient" maxlength="120"></label>
       <div class="grid2">
-        <label class="field"><span>التسليم النهائي</span><input type="date" class="input" id="pDeadline"></label>
-        <label class="field"><span>الحالة</span><select class="input" id="pStatus"><option value="active">نشط</option><option value="done">منتهي</option><option value="archived">مؤرشف</option></select></label>
+        <label class="field"><span>العميل (اختياري)</span><input type="text" class="input" id="pClient" maxlength="120"></label>
+        <label class="field"><span>التسليم النهائي (اختياري)</span><input type="date" class="input" id="pDeadline"></label>
       </div>
+      <label class="field" id="pDescWrap"><span>شو المشروع؟ (اختياري)</span><textarea class="input" id="pDesc" rows="2" maxlength="2000"></textarea></label>
+      <div class="field" id="pStagesWrap"><span>المراحل — كل مرحلة بسطر (أو فاضي بلا مراحل)</span>
+        <select class="input sm" id="pTpl" data-change="stageTpl" aria-label="قالب مراحل"></select>
+        <textarea class="input" id="pStages" rows="5" maxlength="900" placeholder="تحضير&#10;تصوير&#10;مونتاج&#10;تسليم"></textarea></div>
+      <label class="field" id="pStatusWrap"><span>الحالة</span><select class="input" id="pStatus"><option value="active">شغّال</option><option value="done">منتهي</option><option value="archived">مؤرشف</option></select></label>
     </div>
-    <footer class="m-foot"><button type="button" class="btn btn-primary" data-action="saveProject">حفظ</button><button type="button" class="btn btn-ghost" data-action="closeProj">إلغاء</button><span class="grow"></span><button type="button" class="btn btn-ghost danger-txt" id="pDelete" data-action="deleteProject" hidden><i data-lucide="trash-2"></i><span>حذف</span></button></footer>
+    <footer class="m-foot"><button type="button" class="btn btn-primary" data-action="saveProject"><span id="pSaveLbl">حفظ</span></button><button type="button" class="btn btn-ghost" data-action="closeProj">إلغاء</button><span class="grow"></span><button type="button" class="btn btn-ghost danger-txt" id="pDelete" data-action="deleteProject" hidden><i data-lucide="trash-2"></i><span>حذف</span></button></footer>
+  </div>
+</div>
+
+<div class="modal" id="reviewModal" data-modal>
+  <div class="modal-card sm">
+    <header class="m-head"><h3>رفض الاقتراح</h3><button type="button" class="icon-btn" data-action="closeReview" aria-label="إغلاق"><i data-lucide="x"></i></button></header>
+    <div class="m-body"><input type="hidden" id="rvId"><p><b id="rvName"></b></p>
+      <label class="field"><span>ملاحظة لصاحب الاقتراح (اختياري)</span><textarea class="input" id="rvNote" rows="3" maxlength="400"></textarea></label></div>
+    <footer class="m-foot"><button type="button" class="btn btn-danger" data-action="confirmReject">رفض</button><button type="button" class="btn btn-ghost" data-action="closeReview">إلغاء</button></footer>
+  </div>
+</div>
+
+<div class="modal" id="tagModal" data-modal>
+  <div class="modal-card xs">
+    <header class="m-head"><h3>وسم جديد</h3><button type="button" class="icon-btn" data-action="closeTag" aria-label="إغلاق"><i data-lucide="x"></i></button></header>
+    <div class="m-body"><label class="field"><span>اسم الوسم</span><input type="text" class="input" id="tgName" maxlength="40" placeholder="مثال: قانوني"></label>
+      <div class="field"><span>اللون</span><div class="tgc-row" id="tgColors"></div></div></div>
+    <footer class="m-foot"><button type="button" class="btn btn-primary" data-action="saveTag">احفظ</button><button type="button" class="btn btn-ghost" data-action="closeTag">إلغاء</button></footer>
   </div>
 </div>
 
