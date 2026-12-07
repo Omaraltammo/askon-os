@@ -662,3 +662,38 @@ body.role-admin .btn.admin-only{display:inline-flex!important}
  .filters .input.sm{flex:1;min-width:0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- إدارة الأعضاء والصلاحيات ---------- */
+.tag-off{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--line-2);color:var(--muted,#888);flex:none}
+.add-member{width:100%;justify-content:center;margin-top:14px}
+.m-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.m-grid2{grid-template-columns:1fr}}
+.acc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 10px}
+.acc-head b{font-size:13.5px}
+.acc-presets{display:flex;gap:6px;flex-wrap:wrap}
+.acc-presets .btn{padding:5px 10px;font-size:12px}
+.acc-list{display:grid;gap:6px}
+.acc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px}
+.acc-row>span{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.acc-row>span svg{width:16px;height:16px;opacity:.7}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;flex:none}
+.seg-b{padding:5px 10px;font-size:12px;background:transparent;color:inherit;border:0;cursor:pointer;font-family:inherit}
+.seg-b+.seg-b{border-inline-start:1px solid var(--line-2)}
+.seg-b.on[data-l="none"]{background:var(--err);color:#fff}
+.seg-b.on[data-l="view"]{background:var(--gold);color:#111}
+.seg-b.on[data-l="edit"]{background:var(--pos);color:#fff}
+.acc-units{display:flex;flex-wrap:wrap;gap:8px}
+.chip-check{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line-2);border-radius:999px;font-size:12.5px;cursor:pointer}
+.chip-check input{accent-color:var(--fuchsia)}
+.acc-note{font-size:12px;opacity:.65;margin-top:12px;line-height:1.7}
+.m-access{display:flex;gap:4px;flex-wrap:wrap}
+.m-access .lv{width:26px;height:26px;border-radius:7px;display:inline-grid;place-items:center;border:1px solid var(--line-2)}
+.m-access .lv svg{width:13px;height:13px}
+.m-access .lv-none{opacity:.28}
+.m-access .lv-view{border-color:var(--gold);color:var(--gold)}
+.m-access .lv-edit{border-color:var(--pos);color:var(--pos)}
+/* وضع المشاهدة: نخفي أزرار الإنشاء والتعديل (والحماية الفعلية بالداتابيس) */
+body.ro [data-action="newTask"],body.ro [data-action="newNote"],body.ro [data-action="newProject"],body.ro [data-action="newTaskOnDay"],body.ro [data-action="newTaskInProject"],body.ro #quickNote,body.ro .quick,body.ro .col-h .icon-btn{display:none!important}
+.no-access-msg{display:none}
+body.no-access .view.active .no-access-msg,body.no-access #view-team .no-access-msg{display:grid;place-items:center;gap:8px;padding:60px 20px;text-align:center;opacity:.8}
+body.no-access .team-layout{display:none}

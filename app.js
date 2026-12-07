@@ -155,6 +155,14 @@ const UNITS = {
   events:{name:'تنظيم الفعاليات والتجارب',cls:'u-events',icon:'sparkles'},
   language:{name:'الخدمات اللغوية والتواصل',cls:'u-language',icon:'languages'}
 };
+const BOARDS = [['today','الصبحية','sunrise'],['board','لوح التخطيط','columns-3'],['projects','المشاريع','film'],['table','جدول المهام','rows-3'],['calendar','التقويم والتسليمات','calendar-days'],['notes','لوح الأفكار','sticky-note'],['team','الفريق والوحدات','users']];
+const LEVELS = {none:'ممنوع', view:'مشاهدة', edit:'عمل وتعديل'};
+const PRESETS = {
+  full:{label:'وصول كامل', access:{today:'edit',board:'edit',projects:'edit',table:'edit',calendar:'edit',notes:'edit',team:'view'}},
+  exec:{label:'منفّذ', access:{today:'edit',board:'edit',projects:'view',table:'edit',calendar:'view',notes:'view',team:'none'}},
+  viewer:{label:'مشاهد فقط', access:{today:'view',board:'view',projects:'view',table:'view',calendar:'view',notes:'view',team:'none'}},
+  none:{label:'بدون وصول', access:{today:'none',board:'none',projects:'none',table:'none',calendar:'none',notes:'none',team:'none'}}
+};
 const PRI = {urgent:'عاجل جدًا',high:'مرتفع',medium:'متوسط',low:'عادي'};
 const STATUS = {backlog:'جديدة',in_progress:'قيد التنفيذ',review:'مراجعة الجودة',completed:'مكتملة'};
 const PHASES = {prep:'تحضير',shoot:'تصوير',edit:'مونتاج',deliver:'تسليم'};
@@ -396,7 +404,7 @@ let NE = null;          // محرر الملاحظات
 let sb = null, realtimeCh = null, reloadT = null, lastActive = Date.now(), failCount = 0, lockUntil = 0, confirmCb = null;
 const urlCache = new Map();
 
-const fromProfile = r => ({id:safeId(r.id), name:String(r.name||'بدون اسم').slice(0,80), role:String(r.role||'').slice(0,80), unit:UNITS[r.unit]?r.unit:'operations', isAdmin:r.is_admin===true});
+const fromProfile = r => ({id:safeId(r.id), name:String(r.name||'بدون اسم').slice(0,80), role:String(r.role||'').slice(0,80), unit:UNITS[r.unit]?r.unit:'operations', isAdmin:r.is_admin===true, active:r.active!==false, access:(r.access&&typeof r.access==='object')?r.access:null, units:Array.isArray(r.units)?r.units.filter(u=>UNITS[u]):[]});
 const fromTask = r => {
   const description = String(r.description || '').slice(0, 60000);
   return {
@@ -421,6 +429,15 @@ const fromComment = r => ({id:safeId(r.id), taskId:safeId(r.task_id), author:saf
 const fromAct = r => ({id:safeId(r.id), taskId:r.task_id?safeId(r.task_id):'', actor:safeId(r.actor), kind:String(r.kind||''), detail:String(r.detail||'').slice(0,300), targets:Array.isArray(r.targets)?r.targets.map(safeId):[], at:String(r.created_at||'')});
 const me = () => S.team.find(m => m.id === S.me);
 const isAdmin = () => !!(me() && me().isAdmin);
+/* مستوى وصول العضو الحالي للوحة: none | view | edit. access غير موجود = النظام القديم (وصول كامل) */
+function level(v) {
+  const m = me(); if (!m) return 'none'; if (m.isAdmin) return 'edit'; if (!m.active) return 'none';
+  if (v === 'finance') return 'edit';
+  if (!m.access) return v === 'team' ? 'view' : 'edit';
+  return LEVELS[m.access[v]] ? m.access[v] : 'none';
+}
+const canSee = v => level(v) !== 'none';
+const firstView = () => (BOARDS.find(b => canSee(b[0])) || ['team'])[0];
 const mem = id => S.team.find(m => m.id === id);
 const isLate = t => t.status !== 'completed' && t.dueDate && t.dueDate < TODAY;
 const isUrgentOrLate = t => t.status !== 'completed' && (t.priority === 'urgent' || (t.dueDate && t.dueDate <= TODAY));
@@ -473,6 +490,7 @@ async function startSession(user) {
       const ins = await sb.from('profiles').insert({id:user.id, name:(user.email||'عضو').split('@')[0], role:'', unit:'operations', is_admin:false}).select().maybeSingle();
       if (ins.error || !ins.data) { await sb.auth.signOut(); return showLogin('حسابك غير مفعّل بعد. تواصل مع المدير.'); }
     }
+    if (prof && prof.active === false) { await sb.auth.signOut(); return showLogin('حسابك موقوف. تواصل مع المدير.'); }
     S.me = user.id; initSeen();
     await loadAll();
     applyRole(); populateAssignees(); renderAll(); subscribeRealtime();
@@ -487,6 +505,11 @@ function applyRole() {
   const m = me();
   document.body.classList.toggle('role-member', !(m && m.isAdmin));
   document.body.classList.toggle('role-admin', !!(m && m.isAdmin));
+  $$('.nav-item[data-view]').forEach(n => { if (n.dataset.view !== 'finance') n.hidden = !canSee(n.dataset.view); });
+  const none = m && !BOARDS.some(b => canSee(b[0]));
+  document.body.classList.toggle('no-access', !!none);
+  if (m && !canSee(S.view) && S.view !== 'finance') setView(firstView());
+  syncReadOnly();
   if (m) { const a = byId('meAvatar'); a.className = 'av av-' + avIdx(m.id); a.textContent = initial(m.name); byId('meName').textContent = m.name; byId('meRole').textContent = m.isAdmin ? tr('مدير نظام') : (m.role || tr('عضو')); }
 }
 
@@ -709,11 +732,13 @@ function renderNoteStyle() {
 }
 function renderTeam() {
   byId('unitList').innerHTML = Object.entries(UNITS).map(([k, u]) => `<div class="unit-row"><i class="ud ${u.cls}"></i><span>${esc(uName(k))}</span><b>${esc(tr('{n} مهام', {n: S.tasks.filter(t => t.unit === k && t.status !== 'completed').length}))}</b></div>`).join('');
+  const add = byId('addMemberBtn'); if (add) add.hidden = !isAdmin();
   byId('teamGrid').innerHTML = S.team.map(m => {
     const act = S.tasks.filter(t => t.assigneeIds.includes(m.id) && t.status !== 'completed').length, pct = Math.min(Math.round(act / 10 * 100), 100);
     const col = pct > 85 ? 'var(--err)' : pct > 60 ? 'var(--gold)' : 'var(--pos)', id = esc(m.id);
-    return `<div class="member"><div class="m-top">${avatar(m.name, m.id)}<div class="m-info"><div class="m-name"><span class="nm">${esc(m.name)}</span>${m.isAdmin ? `<span class="tag-admin">${esc(tr('مدير'))}</span>` : ''}</div><div class="t-sub">${esc(m.role || uName(m.unit))}</div></div>
-      <div class="m-acts"><button type="button" class="icon-btn admin-only" data-action="editMember" data-id="${id}" aria-label="${esc(tr('تعديل العضو'))}"><i data-lucide="pencil"></i></button><button type="button" class="icon-btn admin-only" data-action="deleteMember" data-id="${id}" aria-label="${esc(tr('حذف العضو'))}"><i data-lucide="trash-2"></i></button></div></div>
+    return `<div class="member"><div class="m-top">${avatar(m.name, m.id)}<div class="m-info"><div class="m-name"><span class="nm">${esc(m.name)}</span>${m.isAdmin ? `<span class="tag-admin">${esc(tr('مدير'))}</span>` : ''}${!m.active ? `<span class="tag-off">${esc(tr('موقوف'))}</span>` : ''}</div><div class="t-sub">${esc(m.role || uName(m.unit))}</div></div>
+      <div class="m-acts"><button type="button" class="icon-btn admin-only" data-action="editMember" data-id="${id}" aria-label="${esc(tr('تعديل العضو'))}"><i data-lucide="pencil"></i></button><button type="button" class="icon-btn admin-only" data-action="deleteMember" data-id="${id}" aria-label="${esc(tr('إيقاف العضو'))}" ${m.active ? '' : 'hidden'}><i data-lucide="user-x"></i></button></div></div>
+      ${isAdmin() && !m.isAdmin ? `<div class="m-access">${BOARDS.map(b => { const l = m.access ? (m.access[b[0]] || 'none') : (b[0] === 'team' ? 'view' : 'edit'); return `<span class="lv lv-${l}" title="${esc(tr(b[1]) + ' · ' + tr(LEVELS[l]))}"><i data-lucide="${b[2]}"></i></span>`; }).join('')}</div>` : ''}
       <div><div class="bar-meta"><span>${esc(tr('ضغط العمل ({n} مهام)', {n: act}))}</span><span class="ltr">${pct}%</span></div><div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div></div>`;
   }).join('');
 }
@@ -723,6 +748,7 @@ function renderTeam() {
    ========================================================================== */
 function setView(v) {
   if (!VIEW_TITLES[v]) v = 'today';
+  if (S.me && v !== 'finance' && !canSee(v) && !(v === 'team' && document.body.classList.contains('no-access'))) { toast('ما عندك صلاحية على هذه اللوحة', 'err'); return; }
   if (v === 'projects' && S.view === 'projects') S.projKey = null;
   S.view = v; if (S.me) { if (v === 'projects') renderProjects(); if (v === 'today') renderToday(); }
   $$('.view').forEach(x => { const on = x.id === 'view-' + v; x.classList.toggle('active', on); if (on) { x.classList.remove('enter'); void x.offsetWidth; x.classList.add('enter'); } });
@@ -733,7 +759,9 @@ function setView(v) {
   setSidebar(false); window.scrollTo({top: 0, behavior: 'smooth'}); icons();
   if (v === 'calendar') renderCalendar();
   if (v === 'finance' && window.AskonFinance) window.AskonFinance.show();
+  syncReadOnly();
 }
+function syncReadOnly() { document.body.classList.toggle('ro', !!S.me && S.view !== 'finance' && level(S.view) === 'view'); }
 function setSidebar(on) { document.body.classList.toggle('sb-open', !!on); }
 const syncScroll = () => document.body.classList.toggle('no-scroll', drawerOpen() || !!$('.modal.open'));
 function openModal(id) { byId(id).classList.add('open'); syncScroll(); icons(); }
@@ -1018,27 +1046,73 @@ function convertNote(id) {
   openDrawer(null, {}); byId('dwTitle').value = n.title; D.editor.setHTML(n.content); byId('dwUnit').value = n.unit; byId('dwStatus').value = 'backlog'; D.dirty = true;
   toast('تم نقل الفكرة إلى مهمة جديدة');
 }
+/* ---------- إدارة الأعضاء (للمدير فقط؛ الحماية الفعلية في RLS) ---------- */
+function renderAccessForm(access, units) {
+  byId('mAccess').innerHTML = BOARDS.map(([k, label, ic]) => `<div class="acc-row"><span><i data-lucide="${ic}"></i>${esc(tr(label))}</span><div class="seg" role="radiogroup" aria-label="${esc(tr(label))}">${Object.keys(LEVELS).filter(l => k !== 'team' || l !== 'edit').map(l => `<button type="button" class="seg-b ${access[k] === l ? 'on' : ''}" data-action="setLevel" data-k="${k}" data-l="${l}" aria-pressed="${access[k] === l}">${esc(tr(LEVELS[l]))}</button>`).join('')}</div></div>`).join('');
+  byId('mUnits').innerHTML = Object.keys(UNITS).map(u => `<label class="chip-check"><input type="checkbox" value="${u}" ${units.includes(u) ? 'checked' : ''}><i class="ud ${UNITS[u].cls}"></i><span>${esc(uName(u))}</span></label>`).join('');
+  byId('mPresets').innerHTML = Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="btn btn-ghost sm" data-action="preset" data-k="${k}">${esc(tr(p.label))}</button>`).join('');
+  icons();
+}
+let MA = {};   // مسودة صلاحيات العضو المفتوح
 function openMember(id) {
-  const m = mem(id); if (!m || !isAdmin()) return;
-  byId('mId').value = m.id; byId('mName').value = m.name; byId('mRole').value = m.role; byId('mUnit').value = m.unit; byId('mAdmin').checked = m.isAdmin;
-  openModal('memberModal'); setTimeout(() => byId('mName').focus(), 250);
+  if (!isAdmin()) return;
+  const m = id ? mem(id) : null; if (id && !m) return;
+  const isNew = !m;
+  byId('mTitle').textContent = tr(isNew ? 'إضافة عضو' : 'بيانات العضو');
+  byId('mId').value = m ? m.id : ''; byId('mName').value = m ? m.name : ''; byId('mRole').value = m ? m.role : '';
+  byId('mUnit').value = m ? m.unit : 'creative'; byId('mAdmin').checked = !!(m && m.isAdmin); byId('mActive').checked = !m || m.active;
+  byId('mEmail').value = ''; byId('mPass').value = '';
+  byId('mNewBox').hidden = !isNew; byId('mActiveBox').hidden = isNew;
+  MA = Object.assign({}, PRESETS[isNew ? 'exec' : 'full'].access, m && m.access ? m.access : {});
+  const units = m ? (m.access ? m.units : Object.keys(UNITS)) : ['creative'];
+  renderAccessForm(MA, units); syncAdminBox();
+  openModal('memberModal'); setTimeout(() => byId(isNew ? 'mEmail' : 'mName').focus(), 250);
+}
+function syncAdminBox() { byId('mAccessBox').hidden = byId('mAdmin').checked; }
+function setLevel(el) { MA[el.dataset.k] = el.dataset.l; $$('#mAccess .seg-b[data-k="' + el.dataset.k + '"]').forEach(b => { const on = b.dataset.l === el.dataset.l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+function applyPreset(el) { MA = Object.assign({}, PRESETS[el.dataset.k].access); renderAccessForm(MA, $$('#mUnits input:checked').map(i => i.value)); }
+function memberPayload() {
+  const units = $$('#mUnits input:checked').map(i => i.value).filter(u => UNITS[u]);
+  const access = {}; BOARDS.forEach(([k]) => { access[k] = LEVELS[MA[k]] ? MA[k] : 'none'; if (k === 'team' && access[k] === 'edit') access[k] = 'view'; });
+  return {name: byId('mName').value.trim().slice(0, 80), role: byId('mRole').value.trim().slice(0, 80), unit: UNITS[byId('mUnit').value] ? byId('mUnit').value : 'operations', is_admin: byId('mAdmin').checked, access, units};
 }
 async function saveMember() {
-  const name = byId('mName').value.trim(); if (!name) { toast('الرجاء إدخال الاسم', 'err'); return; }
-  const m = mem(byId('mId').value); if (!m) return;
-  const adm = byId('mAdmin').checked;
-  if (m.isAdmin && !adm && S.team.filter(x => x.isAdmin).length === 1) { toast('لا يمكن إزالة صلاحية آخر مدير', 'err'); return; }
-  if (await run(sb.from('profiles').update({name: name.slice(0, 80), role: byId('mRole').value.trim().slice(0, 80), unit: UNITS[byId('mUnit').value] ? byId('mUnit').value : 'operations', is_admin: adm}).eq('id', m.id))) {
-    closeModal('memberModal'); toast('تم تحديث بيانات العضو', 'ok'); await refresh();
-  }
+  const P = memberPayload(); if (!P.name) { toast('الرجاء إدخال الاسم', 'err'); return; }
+  const id = byId('mId').value;
+  if (!id) return createMember(P);
+  const m = mem(id); if (!m) return;
+  P.active = byId('mActive').checked;
+  if (m.isAdmin && (!P.is_admin || !P.active) && S.team.filter(x => x.isAdmin && x.active).length === 1) { toast('لا يمكن إزالة صلاحية آخر مدير', 'err'); return; }
+  if (id === S.me && (!P.is_admin || !P.active)) { toast('لا يمكنك سحب صلاحياتك من حسابك', 'err'); return; }
+  if (await run(sb.from('profiles').update(P).eq('id', m.id))) { closeModal('memberModal'); toast('تم تحديث بيانات العضو', 'ok'); await refresh(); }
+}
+/* إنشاء حساب: عميل منفصل بدون حفظ جلسة حتى لا يخرج المدير من حسابه، ثم ملف العضو بصلاحياته */
+async function createMember(P) {
+  const email = byId('mEmail').value.trim().toLowerCase(), pass = byId('mPass').value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('البريد الإلكتروني غير صحيح', 'err'); return; }
+  if (pass.length < 8) { toast('كلمة المرور 8 أحرف على الأقل', 'err'); return; }
+  const btn = byId('mSave'); btn.disabled = true;
+  try {
+    const tmp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth: {persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'askon-invite'}});
+    const {data, error} = await tmp.auth.signUp({email, password: pass, options: {emailRedirectTo: location.origin + location.pathname}});
+    if (error) throw error;
+    const u = data && data.user;
+    if (!u || (Array.isArray(u.identities) && u.identities.length === 0)) throw new Error(tr('هذا البريد مسجّل مسبقاً'));
+    try { await tmp.auth.signOut(); } catch(e){}
+    const {error: e2} = await sb.from('profiles').upsert(Object.assign({id: u.id, active: true}, P));
+    if (e2) throw e2;
+    closeModal('memberModal'); await refresh();
+    toast(data.session ? 'تمت إضافة العضو، يقدر يدخل هلأ' : 'تمت إضافة العضو. لازم يأكّد بريده من الرسالة يلي وصلته', 'ok');
+  } catch (err) { toast(tr('تعذّرت الإضافة: ') + (err.message || ''), 'err'); }
+  finally { btn.disabled = false; }
 }
 function deleteMember(id) {
   const m = mem(id); if (!m) return;
   if (id === S.me) { toast('لا يمكنك حذف حسابك أثناء استخدامه', 'err'); return; }
   if (m.isAdmin && S.team.filter(x => x.isAdmin).length === 1) { toast('لا يمكن حذف آخر مدير', 'err'); return; }
-  confirmBox('حذف العضو', 'سيُحذف ملف العضو ويُزال من المهام المسندة إليه. حسابه يبقى في Supabase Authentication.', async () => {
-    if (await run(sb.from('profiles').delete().eq('id', id))) { toast('تم حذف العضو'); await refresh(); }
-  }, 'حذف');
+  confirmBox('إيقاف العضو', 'سيُوقف حساب العضو وتُسحب كل صلاحياته فوراً. يبقى بالقائمة كموقوف، وبتقدر ترجّعه من زر التعديل.', async () => {
+    if (await run(sb.from('profiles').update({active: false, is_admin: false}).eq('id', id))) { toast('تم إيقاف العضو'); await refresh(); }
+  }, 'إيقاف');
 }
 function exportData() {
   const blob = new Blob([JSON.stringify({exportedAt: new Date().toISOString(), team: S.team, tasks: S.tasks.map(({descText, ...t}) => t), notes: S.notes, projects: S.projects, comments: S.comments}, null, 2)], {type: 'application/json'});
@@ -1497,7 +1571,7 @@ const A = {
   noteFilter: el => { S.noteFilter = el.dataset.f; renderNotes(); icons(); }, quickNote,
   pickColor: el => { N.color = el.dataset.c; renderNoteStyle(); }, pickSticker: el => { N.sticker = el.dataset.s; renderNoteStyle(); },
   deleteNote: el => confirmBox('حذف الملاحظة', 'هل تريد حذف هذه الملاحظة نهائياً؟', async () => { if (await run(sb.from('notes').delete().eq('id', el.dataset.id))) { toast('تم الحذف'); await refresh(); } }, 'حذف'),
-  editMember: el => openMember(el.dataset.id), saveMember, closeMember: () => closeModal('memberModal'), deleteMember: el => deleteMember(el.dataset.id),
+  editMember: el => openMember(el.dataset.id), addMember: () => openMember(null), setLevel, preset: applyPreset, saveMember, closeMember: () => closeModal('memberModal'), deleteMember: el => deleteMember(el.dataset.id),
   cfOk: () => { const f = confirmCb; confirmCb = null; closeModal('confirmModal'); if (f) f(); },
   cfCancel: () => { confirmCb = null; closeModal('confirmModal'); },
   logout: () => logout(), toggleTheme: () => { toggleTheme(); themeIcon(); }, exportData, toggleLang: () => setLang(LANG === 'ar' ? 'en' : 'ar'),
@@ -1533,6 +1607,7 @@ byId('drawer').addEventListener('input', () => { D.dirty = true; });
 byId('drawer').addEventListener('change', e => { if (!e.target.matches('[data-change]')) D.dirty = true; });
 byId('dwComment').addEventListener('input', mentionScan);
 byId('dwComment').addEventListener('click', mentionScan);
+byId('mAdmin').addEventListener('change', syncAdminBox);
 byId('dwComment').addEventListener('keydown', e => {
   const pop = byId('mentionPop');
   if (!pop.hidden && M.list.length) {
