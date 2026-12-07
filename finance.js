@@ -72,24 +72,67 @@ function render() {
 function kpi(label, val, cls, sub) { return `<div class="fin-kpi ${cls || ''}"><span>${label}</span><b class="ltr">${val}</b>${sub ? `<em>${sub}</em>` : ''}</div>`; }
 function bars(rows, key, max) { return rows.map(r => `<div class="fin-bar"><div class="fin-bar-l"><span>${esc(r.type)}</span><b class="ltr">${money(r.amount)}</b></div><div class="bar"><i style="width:${max ? Math.max(2, r.amount / max * 100) : 0}%"></i></div></div>`).join(''); }
 
+/* ---------------- charts: "edit suite" (ink, slate stripes, REC dot, timecode digits) ---------------- */
+const kfmt = v => v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : '$' + Math.round(v);
+const svgEsc = s => esc(s);
+function suite(title, tag, tcLabel, tcValue, body) {
+  return `<section class="fin-suite"><div class="fin-suite-stripes" aria-hidden="true"></div><div class="fin-suite-body">
+    <div class="fin-suite-head"><span class="fin-rec" aria-hidden="true"></span><b>${title}</b><span class="fin-suite-tag ltr">${tag}</span>
+    <span class="fin-tc ltr"><small>${tcLabel}</small>${tcValue}</span></div>${body}</div></section>`;
+}
+function timelineSvg(m, year) {
+  const W = 760, H = 300, L = 8, R = 8, mid = 148, amp = 112, n = 12, step = (W - L - R) / n;
+  const mx = Math.max(1, ...m.map(x => Math.max(x.in, x.out)));
+  const x = i => W - R - step * (i + .5); // RTL: January on the right
+  const now = new Date(), cur = now.getFullYear() === +year ? now.getMonth() : -1;
+  const cw = Math.min(34, step * .5);
+  let g = `<line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" class="tl-axis"/>`;
+  m.forEach((v, i) => {
+    const ha = v.in / mx * amp, hb = v.out / mx * amp, xi = x(i), net = v.in - v.out;
+    g += `<g class="tl-col"><title>${MONTHS[i]}: داخل ${money(v.in)} · خارج ${money(v.out)} · الصافي ${money(net)}</title>
+      <rect class="tl-frame" x="${xi - step / 2 + 2}" y="${mid - amp - 12}" width="${step - 4}" height="${amp * 2 + 24}" rx="5"/>
+      ${ha > 0 ? `<rect class="tl-in" x="${xi - cw / 2}" y="${mid - 2 - ha}" width="${cw}" height="${ha}" rx="3"/>` : ''}
+      ${hb > 0 ? `<rect class="tl-out" x="${xi - cw / 2}" y="${mid + 2}" width="${cw}" height="${hb}" rx="3"/>` : ''}
+      ${v.in >= mx * .25 ? `<text class="tl-val" x="${xi}" y="${mid - 8 - ha}">${kfmt(v.in)}</text>` : ''}
+      ${v.out >= mx * .25 ? `<text class="tl-val out" x="${xi}" y="${mid + 16 + hb}">${kfmt(v.out)}</text>` : ''}
+      <text class="tl-m${i === cur ? ' now' : ''}" x="${xi}" y="${H - 4}">${String(i + 1).padStart(2, '0')}</text></g>`;
+  });
+  if (cur >= 0) { const px = x(cur); g += `<line class="tl-head" x1="${px}" x2="${px}" y1="16" y2="${H - 20}"/><polygon class="tl-head-cap" points="${px - 8},6 ${px + 8},6 ${px},18"/>`; }
+  g += `<text class="tl-leg in" x="${L + 4}" y="22">▲ IN · داخل</text><text class="tl-leg out" x="${L + 4}" y="${H - 26}">▼ OUT · خارج</text>`;
+  return `<svg class="fin-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="الحركة الشهرية">${g}</svg>`;
+}
+function mixerSvg(rows, mode) {
+  const shown = rows.slice(0, 8), n = Math.max(shown.length, 1), W = 520, H = 300, seg = 18, top = 26, mh = 210, step = Math.min(W / n, 74), off = (W - step * n) / 2;
+  const mx = Math.max(1, ...shown.map(r => r.amount)), sh = mh / seg;
+  let g = '';
+  shown.forEach((r, i) => {
+    const cx = W - off - step * (i + .5), lit = Math.max(1, Math.round(r.amount / mx * seg)), words = String(r.type).split(' ');
+    g += `<g class="mx-ch"><title>${svgEsc(r.type)}: ${money(r.amount)}</title>`;
+    for (let j = 0; j < seg; j++) {
+      const on = j < lit, cls = !on ? 'off' : j >= seg - 3 ? 'hot' : j >= seg - 8 ? 'mid' : 'low';
+      g += `<rect class="mx-led ${mode} ${cls}" x="${cx - 12}" y="${top + mh - (j + 1) * sh + 2}" width="24" height="${sh - 4}" rx="2"/>`;
+    }
+    g += `<text class="mx-val" x="${cx}" y="${top - 9}">${kfmt(r.amount)}</text>
+      <text class="mx-name" x="${cx}" y="${H - 22}">${svgEsc(words[0])}</text><text class="mx-name2" x="${cx}" y="${H - 7}">${svgEsc(words.slice(1).join(' '))}</text></g>`;
+  });
+  return `<svg class="fin-svg" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
+
 function vOverview() {
   const o = F.data.overview;
   if (!o) return vPartners();
-  const m = o.monthly, max = Math.max(1, ...m.map(x => Math.max(x.in, x.out)));
-  const now = today().slice(0, 7), cur = m.find(x => x.month === now) || {in: 0, out: 0};
-  const outMax = Math.max(1, ...o.byType.map(x => x.amount)), inMax = Math.max(1, ...o.incomeByType.map(x => x.amount));
+  const m = o.monthly, now = today().slice(0, 7), cur = m.find(x => x.month === now) || {in: 0, out: 0};
+  const outTot = o.byType.reduce((a, r) => a + r.amount, 0), inTot = o.incomeByType.reduce((a, r) => a + r.amount, 0);
   return `<div class="fin-kpis">
       ${kpi('الرصيد الحالي', money(o.totals.balance), o.totals.balance < 0 ? 'neg' : 'hero', 'الداخل ناقص الخارج')}
       ${kpi('إجمالي الداخل', money(o.totals.in), 'pos')}
       ${kpi('إجمالي الخارج', money(o.totals.out), 'out')}
       ${kpi('هالشهر', money(cur.in - cur.out), (cur.in - cur.out) < 0 ? 'neg' : '', `داخل ${money(cur.in)} · خارج ${money(cur.out)}`)}
     </div>
-    <div class="panel fin-chart"><h3><i data-lucide="bar-chart-3"></i>الحركة الشهرية <span class="muted small">${esc(F.data.settings.fiscalYear)}</span>
-      <span class="fin-legend"><i class="in"></i>داخل <i class="out"></i>خارج</span></h3>
-      <div class="fin-cols">${m.map((x, i) => `<div class="fin-col" title="${MONTHS[i]}: داخل ${money(x.in)} / خارج ${money(x.out)}"><div class="fin-col-bars"><i class="in" style="height:${x.in / max * 100}%"></i><i class="out" style="height:${x.out / max * 100}%"></i></div><span>${i + 1}</span></div>`).join('')}</div></div>
+    ${suite('الحركة الشهرية', 'TIMELINE · ' + esc(F.data.settings.fiscalYear), 'BALANCE', money(o.totals.balance), timelineSvg(m, F.data.settings.fiscalYear))}
     <div class="fin-2">
-      <div class="panel"><h3><i data-lucide="arrow-up-left"></i>وين عم تروح المصاري</h3>${bars(o.byType, 'amount', outMax)}</div>
-      <div class="panel"><h3><i data-lucide="arrow-down-right"></i>من وين عم تجي</h3>${bars(o.incomeByType, 'amount', inMax).replace(/class="bar"/g, 'class="bar in"')}</div>
+      ${suite('وين عم تروح المصاري', 'MIXER · OUT', 'OUT', money(outTot), mixerSvg(o.byType, 'out'))}
+      ${suite('من وين عم تجي', 'MIXER · IN', 'IN', money(inTot), mixerSvg(o.incomeByType, 'in'))}
     </div>
     <p class="muted small">آخر حركة مسجّلة: <span class="ltr">${esc(o.lastDate)}</span></p>`;
 }
