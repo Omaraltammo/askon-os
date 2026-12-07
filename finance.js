@@ -399,5 +399,12 @@ document.addEventListener('submit', async e => {
   } catch (err) { toast(err.message, 'err'); if (btn) btn.disabled = false; }
 });
 
-window.AskonFinance = {boot, reset, show: () => show(false)};
+/* summary for the rest of OS: data the signed-in user is already allowed to see (null when none) */
+async function peek() {
+  if (!API || !F.access) return null;
+  if (!F.data) { try { F.data = await api('/data'); F.access = F.data.access; } catch (e) { return null; } }
+  const o = F.data.overview, P = F.data.projects || [];
+  return {balance: o && o.totals ? o.totals.balance : null, projects: P.map(p => ({code: p.code, name: p.name, contract: p.contract, collected: p.collected, net: p.net, cashExp: p.cashExp, due: p.due})), money};
+}
+window.AskonFinance = {boot, reset, show: () => show(false), peek};
 })();
