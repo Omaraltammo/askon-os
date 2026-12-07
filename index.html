@@ -15,11 +15,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="finance.css">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js" defer></script>
+<script src="finance.js" defer></script>
 </head>
 <body class="auth-pending role-member">
 <noscript><p class="noscript">يتطلب هذا النظام تفعيل JavaScript.</p></noscript>
@@ -58,6 +60,7 @@
       <button type="button" class="nav-item" data-action="view" data-view="calendar"><i data-lucide="calendar-days"></i><span>التقويم والتسليمات</span><em id="badgeToday" class="hot" hidden>0</em></button>
       <button type="button" class="nav-item" data-action="view" data-view="notes"><i data-lucide="sticky-note"></i><span>لوح الأفكار</span><em id="badgeNotes">0</em></button>
       <button type="button" class="nav-item" data-action="view" data-view="team"><i data-lucide="users"></i><span>الفريق والوحدات</span></button>
+      <button type="button" class="nav-item" id="navFinance" data-action="view" data-view="finance" hidden><i data-lucide="wallet"></i><span>المالية</span></button>
       <p class="sb-label">الوحدات</p>
       <div id="sbUnits"></div>
     </nav>
@@ -162,6 +165,9 @@
     </section>
 
     <!-- TEAM -->
+    <!-- FINANCE (finance.js) -->
+    <section class="view" id="view-finance" aria-label="المالية"><div id="finBox"></div></section>
+
     <section class="view" id="view-team" aria-label="الفريق">
       <div class="team-layout">
         <div class="units-card"><h3>الوحدات</h3><div id="unitList"></div></div>

@@ -163,7 +163,7 @@ const NOTE_COLORS = ['note-yellow','note-pink','note-blue','note-green','note-pu
 const NOTE_PICK = ['note-yellow','note-pink','note-blue','note-green','note-purple','note-orange'];
 const STICKERS = ['💡','🎬','📸','🎯','🔥','⭐','❤️','🚀','🎨','✅','⚡','🎤'];
 const REACTS = ['👍','❤️','🔥','💡','👏'];
-const VIEW_TITLES = {today:'الصبحية',projects:'المشاريع',board:'لوح التخطيط',table:'جدول المهام',calendar:'التقويم والتسليمات',notes:'لوح الأفكار',team:'الفريق والوحدات'};
+const VIEW_TITLES = {today:'الصبحية',projects:'المشاريع',board:'لوح التخطيط',table:'جدول المهام',calendar:'التقويم والتسليمات',notes:'لوح الأفكار',team:'الفريق والوحدات',finance:'المالية'};
 const TEMPLATES = {
   'SOP-002':{title:'جلسة اكتشاف احتياجات العميل (Discovery)',desc:'<ul><li>تحديد المشكلة الجوهرية للعميل</li><li>تحليل الفئة المستهدفة</li><li>صياغة المخرجات المتوقعة في وثيقة</li></ul>'},
   'SOP-003':{title:'إعداد العرض الفني والمالي',desc:'<ul><li>إدراج نطاق العمل</li><li>التسعير التفصيلي</li><li>الجدول الزمني</li><li>مراجعة مدير الحسابات</li></ul>'},
@@ -460,6 +460,7 @@ async function logout(msg) {
   if (realtimeCh) { try { await sb.removeChannel(realtimeCh); } catch(e){} realtimeCh = null; }
   try { await sb.auth.signOut(); } catch(e){}
   Object.assign(S, {team:[], tasks:[], notes:[], attachments:[], me:null});
+  if (window.AskonFinance) window.AskonFinance.reset();
   urlCache.clear(); closeDrawer(true); closeAllLayers();
   showLogin(typeof msg === 'string' ? msg : '');
 }
@@ -476,6 +477,7 @@ async function startSession(user) {
     await loadAll();
     applyRole(); populateAssignees(); renderAll(); subscribeRealtime();
     lastActive = Date.now();
+    if (window.AskonFinance && !S.demo) window.AskonFinance.boot();
   } catch (err) {
     try { await sb.auth.signOut(); } catch(e){}
     showLogin('تعذّر تحميل البيانات: ' + (err.message || 'خطأ غير معروف'));
@@ -730,6 +732,7 @@ function setView(v) {
   byId('kpis').hidden = !tasksView; byId('tasksFilterBar').hidden = !tasksView;
   setSidebar(false); window.scrollTo({top: 0, behavior: 'smooth'}); icons();
   if (v === 'calendar') renderCalendar();
+  if (v === 'finance' && window.AskonFinance) window.AskonFinance.show();
 }
 function setSidebar(on) { document.body.classList.toggle('sb-open', !!on); }
 const syncScroll = () => document.body.classList.toggle('no-scroll', drawerOpen() || !!$('.modal.open'));
@@ -1637,5 +1640,10 @@ async function init() {
     if (session) await startSession(session.user); else showLogin();
   } catch (e) { showLogin('تعذّر الاتصال بالسيرفر'); }
 }
+// bridge for the finance module (finance.js): login token and shared UI helpers only
+window.AskonOS = {
+  token: async () => { try { const {data} = await sb.auth.getSession(); return data && data.session ? data.session.access_token : ''; } catch (e) { return ''; } },
+  toast: (m, t) => toast(m, t), icons: () => icons(), esc: s => esc(s), lang: () => LANG, setView: v => setView(v)
+};
 init();
 })();
