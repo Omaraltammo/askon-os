@@ -10,7 +10,7 @@
  *   SA_PRIVATE_KEY    service account private key, PEM (secret)
  *   SHEET_ID          the finance spreadsheet id (var)
  *   SUPABASE_URL      e.g. https://xxxx.supabase.co (var)
- *   SUPABASE_ANON_KEY Supabase publishable/anon key (var)
+ *   SUPABASE_ANON_KEY Supabase publishable/anon key (optional var; otherwise the app sends its public key)
  *   OWNER_EMAIL       always a finance admin, cannot be locked out (var)
  *   ALLOWED_ORIGINS   comma separated, e.g. https://os.askonltd.com (var)
  */
@@ -75,7 +75,7 @@ async function writeRanges(env, data) {
 async function caller(req, env) {
   const auth = req.headers.get('authorization') || '';
   if (!auth.startsWith('Bearer ')) return null;
-  const res = await fetch(env.SUPABASE_URL.replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_ANON_KEY, authorization: auth } });
+  const res = await fetch(env.SUPABASE_URL.replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_ANON_KEY || req.headers.get('apikey') || '', authorization: auth } });
   if (!res.ok) return null;
   const u = await res.json();
   return u && u.email ? { id: u.id, email: lc(u.email) } : null;
@@ -201,7 +201,7 @@ export default {
   async fetch(req, env) {
     const origin = req.headers.get('origin') || '';
     const allowed = str(env.ALLOWED_ORIGINS).split(',').map(s => s.trim()).filter(Boolean);
-    const cors = allowed.includes(origin) ? { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'origin' } : {};
+    const cors = allowed.includes(origin) ? { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type, apikey', 'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'origin' } : {};
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
     try {

@@ -25,7 +25,7 @@ const F = {access: null, data: null, admin: null, tab: 'overview', loading: fals
 
 async function api(path, body) {
   const tok = await OS().token();
-  const res = await fetch(API + path, {method: body ? 'POST' : 'GET', headers: Object.assign({authorization: 'Bearer ' + tok}, body ? {'content-type': 'application/json'} : {}), body: body ? JSON.stringify(body) : undefined});
+  const res = await fetch(API + path, {method: body ? 'POST' : 'GET', headers: Object.assign({authorization: 'Bearer ' + tok, apikey: (window.ASKON_CONFIG || {}).SUPABASE_ANON_KEY || ''}, body ? {'content-type': 'application/json'} : {}), body: body ? JSON.stringify(body) : undefined});
   const out = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error(out.error || 'تعذّر الاتصال'); e.status = res.status; throw e; }
   return out;

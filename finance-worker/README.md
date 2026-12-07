@@ -12,7 +12,7 @@
 |---|---|---|
 | `SHEET_ID` | var | معرّف الشيت الرسمي |
 | `SUPABASE_URL` | var | رابط مشروع Supabase |
-| `SUPABASE_ANON_KEY` | var | المفتاح العام (نفس الموجود في config.js) |
+| `SUPABASE_ANON_KEY` | var (اختياري) | المفتاح العام؛ إن لم يُضبط يرسله التطبيق |
 | `OWNER_EMAIL` | var | بريد صاحب الحساب |
 | `ALLOWED_ORIGINS` | var | `https://os.askonltd.com` |
 | `SA_EMAIL` | var | بريد حساب الخدمة في Google Cloud |
