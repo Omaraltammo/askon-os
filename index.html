@@ -14,13 +14,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261207m">
 <link rel="stylesheet" href="finance.css?v=20261207b">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="i18n.js"></script>
-<script src="app.js" defer></script>
+<script src="app.js?v=20261207m" defer></script>
 <script src="finance.js?v=20261207b" defer></script>
 </head>
 <body class="auth-pending role-member">
@@ -169,8 +169,9 @@
     <section class="view" id="view-finance" aria-label="المالية"><div id="finBox"></div></section>
 
     <section class="view" id="view-team" aria-label="الفريق">
+      <div class="no-access-msg"><i data-lucide="lock"></i><b>ما في لوحات مفتوحة لحسابك بعد</b><span>تواصل مع المدير ليحدد صلاحياتك.</span></div>
       <div class="team-layout">
-        <div class="units-card"><h3>الوحدات</h3><div id="unitList"></div></div>
+        <div class="units-card"><h3>الوحدات</h3><div id="unitList"></div><button type="button" class="btn btn-primary admin-only add-member" id="addMemberBtn" data-action="addMember" hidden><i data-lucide="user-plus"></i><span>إضافة عضو</span></button></div>
         <div class="team-grid" id="teamGrid"></div>
       </div>
     </section>
@@ -245,16 +246,30 @@
 </div>
 
 <div class="modal" id="memberModal" data-modal>
-  <div class="modal-card sm">
-    <header class="m-head"><h3>بيانات العضو</h3><button type="button" class="icon-btn" data-action="closeMember" aria-label="إغلاق"><i data-lucide="x"></i></button></header>
+  <div class="modal-card">
+    <header class="m-head"><h3 id="mTitle">بيانات العضو</h3><button type="button" class="icon-btn" data-action="closeMember" aria-label="إغلاق"><i data-lucide="x"></i></button></header>
     <div class="m-body">
       <input type="hidden" id="mId">
-      <label class="field"><span>الاسم</span><input type="text" class="input" id="mName" maxlength="80"></label>
-      <label class="field"><span>المسمّى الوظيفي</span><input type="text" class="input" id="mRole" maxlength="80"></label>
-      <label class="field"><span>الوحدة</span><select class="input" id="mUnit"></select></label>
-      <label class="field check"><input type="checkbox" id="mAdmin"><span>صلاحية مدير نظام</span></label>
+      <div id="mNewBox" class="m-grid2">
+        <label class="field"><span>البريد الإلكتروني</span><input type="email" class="input ltr" id="mEmail" maxlength="120" autocomplete="off"></label>
+        <label class="field"><span>كلمة مرور مؤقتة</span><input type="text" class="input ltr" id="mPass" maxlength="72" autocomplete="new-password" placeholder="8 أحرف على الأقل"></label>
+      </div>
+      <div class="m-grid2">
+        <label class="field"><span>الاسم</span><input type="text" class="input" id="mName" maxlength="80"></label>
+        <label class="field"><span>المسمّى الوظيفي</span><input type="text" class="input" id="mRole" maxlength="80"></label>
+      </div>
+      <label class="field"><span>الوحدة الأساسية</span><select class="input" id="mUnit"></select></label>
+      <label class="field check"><input type="checkbox" id="mAdmin"><span>صلاحية مدير نظام (وصول كامل لكل شي)</span></label>
+      <label class="field check" id="mActiveBox"><input type="checkbox" id="mActive"><span>الحساب فعّال</span></label>
+      <div id="mAccessBox">
+        <div class="acc-head"><b>اللوحات المسموحة</b><div id="mPresets" class="acc-presets"></div></div>
+        <div id="mAccess" class="acc-list"></div>
+        <div class="acc-head"><b>الوحدات يلي بيشوف مهامها وأفكارها</b></div>
+        <div id="mUnits" class="acc-units"></div>
+        <p class="acc-note">المهام المسندة إله بيشوفها دائماً حتى لو من وحدة تانية. المالية لها صلاحيات منفصلة من لوحة التحكم بالمالية.</p>
+      </div>
     </div>
-    <footer class="m-foot"><button type="button" class="btn btn-primary" data-action="saveMember">حفظ</button><button type="button" class="btn btn-ghost" data-action="closeMember">إلغاء</button></footer>
+    <footer class="m-foot"><button type="button" class="btn btn-primary" id="mSave" data-action="saveMember">حفظ</button><button type="button" class="btn btn-ghost" data-action="closeMember">إلغاء</button></footer>
   </div>
 </div>
 
