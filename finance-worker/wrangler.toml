@@ -1,0 +1,11 @@
+name = "askon-finance"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+SHEET_ID = "1S_36n5VHuVmQDx2uHOQXTEVLrgACbLifHfVcvSIU6zg"
+SUPABASE_URL = "https://yiwtqwnsxghzmcbhggvr.supabase.co"
+OWNER_EMAIL = "omaraltammoo@gmail.com"
+ALLOWED_ORIGINS = "https://os.askonltd.com"
+# SA_EMAIL and SUPABASE_ANON_KEY are set in the Cloudflare dashboard (Settings > Variables).
+# SA_PRIVATE_KEY is a secret: set it only in the Cloudflare dashboard, never here.
