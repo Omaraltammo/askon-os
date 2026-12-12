@@ -1245,3 +1245,9 @@ body.ro .qa,body.ro .iw-compose{display:none}
   body.print-weekly .wk-sheet{border:0;background:#fff;color:#000}
 }
 .lk-url a.btn{color:var(--text);text-decoration:none}
+/* v6.1 — نسخ مؤرشفة وحذف */
+.rr-head .seg button.arch{opacity:.55;text-decoration:line-through;text-decoration-thickness:1px}
+.rr-head .seg button.arch.on{opacity:.9}
+.rr-arch{min-height:260px;border:1px dashed var(--line);border-radius:14px}
+.rr-arch .link{margin-top:6px}
+.link.c-err{color:var(--err)}
