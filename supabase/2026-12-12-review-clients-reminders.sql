@@ -248,7 +248,7 @@ begin
   l := review_link_ok(p_token, p_pass);
   if l is null or l.id is null then raise exception 'link'; end if;
   if not exists (select 1 from review_versions where id = p_version and asset_id = l.asset_id and state = 'ready' and shared) then raise exception 'version'; end if;
-  select count(*) into n from review_comments c join review_versions v on v.id = c.version_id where v.asset_id = l.asset_id and c.source = 'client' and c.created_at > now() - interval '1 day';
+  select count(*) into n from review_comments rc join review_versions rv on rv.id = rc.version_id where rv.asset_id = l.asset_id and rc.source = 'client' and rc.created_at > now() - interval '1 day';
   if n >= 300 then raise exception 'limit'; end if;
   select * into a from review_assets where id = l.asset_id;
   insert into review_comments (version_id, t, body, source, author, client_name)
