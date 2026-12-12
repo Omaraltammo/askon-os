@@ -88,6 +88,14 @@
   E('دفع إيجار المكتب', 1, null, [], [ME]);
   E('تصوير إعلان المطعم', 5, '09:00', ['تصوير'], ['u-samer', ME], 'باب توما');
   DB.projects.push({ id: uid(), created_at: ago(5), name: 'باقة تصوير منتجات للمطاعم', client: '', deadline: null, status: 'proposed', stages: [], proposed_by: 'u-rahaf', description: 'باقة شهرية بسعر ثابت: ٢٠ صورة منتج وريل واحد.' });
+  DB.clients = [{ id: uid(), name: 'منظمة شريكة', contact: 'أ. سلمى', phone: '+963 9xx xxx xxx' }];
+  (function () { var pr = DB.projects[0], aid = uid(), v1 = uid(), v2 = uid();
+    DB.review_assets = [{ id: aid, project_id: pr.id, title: 'ريل الإطلاق — 9:16', owner_id: 'u-majd', status: 'client', created_by: ME, created_at: ago(30) }];
+    DB.review_versions = [{ id: v1, asset_id: aid, n: 1, state: 'ready', shared: false, file_key: 'x', file_name: 'reel_v1.mp4', duration: 58, created_at: ago(30) }, { id: v2, asset_id: aid, n: 2, state: 'ready', shared: true, file_key: 'y', file_name: 'reel_v2.mp4', duration: 61, orig_key: 'z', orig_size: 734003200, created_at: ago(5) }];
+    DB.review_comments = [{ id: uid(), version_id: v2, t: 12.4, body: 'الافتتاحية طويلة شوي', source: 'client', client_name: 'سلمى', resolved: false, created_at: ago(2) }, { id: uid(), version_id: v2, t: 40, body: 'غيّر لون العنوان', source: 'team', author: ME, resolved: true, created_at: ago(3) }];
+    DB.review_links = [{ id: uid(), asset_id: aid, token: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6', active: true, allow_download: true, created_at: ago(4) }];
+  })();
+  DB.tasks.forEach(function (t, i) { if (t.due_time) t.remind_before = 30; });
   DB.notes.forEach(function (n, i) { n.created_by = ['u-leen', 'u-nour', 'u-rahaf', 'u-samer', 'u-leen', 'u-rahaf'][i] || ME; });
 
   var blobs = {};
@@ -435,7 +443,7 @@ const fromTask = r => {
     sop:Array.isArray(r.sop_checklist)&&r.sop_checklist.length===4?r.sop_checklist.map(Boolean):[false,false,false,false],
     projectId:r.project_id?safeId(r.project_id):'', startDate:isDateStr(r.start_date)?String(r.start_date).slice(0,10):'', phase:PHASES[r.phase]?r.phase:'',
     startTime:/^\d{2}:\d{2}/.test(r.start_time||'')?String(r.start_time).slice(0,5):'', dueTime:/^\d{2}:\d{2}/.test(r.due_time||'')?String(r.due_time).slice(0,5):'', allDay:r.all_day===true,
-    location:String(r.location||'').slice(0,160), tags:Array.isArray(r.tags)?r.tags.map(x=>String(x).slice(0,40)).filter(Boolean).slice(0,12):[], stage:String(r.stage||'').slice(0,60), createdBy:r.created_by?safeId(r.created_by):''
+    location:String(r.location||'').slice(0,160), tags:Array.isArray(r.tags)?r.tags.map(x=>String(x).slice(0,40)).filter(Boolean).slice(0,12):[], stage:String(r.stage||'').slice(0,60), createdBy:r.created_by?safeId(r.created_by):'', remindBefore:Number.isInteger(r.remind_before)?r.remind_before:null
   };
 };
 function cleanReactions(o) {
@@ -447,9 +455,9 @@ const fromNote = r => ({id:safeId(r.id), title:String(r.title||'بدون عنو�
 const fromAtt = r => ({id:safeId(r.id), taskId:safeId(r.task_id), name:String(r.name||'ملف').slice(0,160), path:String(r.path||''), size:+r.size||0, mime:String(r.mime||''), by:r.uploaded_by?safeId(r.uploaded_by):''});
 
 const fromProject = r => ({id:safeId(r.id), name:String(r.name||'').slice(0,120), client:String(r.client||'').slice(0,120), deadline:isDateStr(r.deadline)?String(r.deadline).slice(0,10):'', status:['proposed','active','done','archived','rejected'].includes(r.status)?r.status:'active', createdAt:String(r.created_at||''),
-  stages:Array.isArray(r.stages)?r.stages.map(x=>String(typeof x==='object'&&x?x.name:x).slice(0,60)).filter(Boolean).slice(0,12):[], proposedBy:r.proposed_by?safeId(r.proposed_by):'', reviewNote:String(r.review_note||'').slice(0,400), ideaId:r.idea_id?safeId(r.idea_id):'', description:String(r.description||'').slice(0,2000)});
+  stages:Array.isArray(r.stages)?r.stages.map(x=>String(typeof x==='object'&&x?x.name:x).slice(0,60)).filter(Boolean).slice(0,12):[], proposedBy:r.proposed_by?safeId(r.proposed_by):'', reviewNote:String(r.review_note||'').slice(0,400), ideaId:r.idea_id?safeId(r.idea_id):'', description:String(r.description||'').slice(0,2000), clientId:r.client_id?safeId(r.client_id):''});
 const fromComment = r => ({id:safeId(r.id), taskId:r.task_id?safeId(r.task_id):'', noteId:r.note_id?safeId(r.note_id):'', author:safeId(r.author), body:String(r.body||'').slice(0,2000), mentions:Array.isArray(r.mentions)?r.mentions.map(safeId):[], at:String(r.created_at||'')});
-const fromAct = r => ({id:safeId(r.id), taskId:r.task_id?safeId(r.task_id):'', actor:safeId(r.actor), kind:String(r.kind||''), detail:String(r.detail||'').slice(0,300), targets:Array.isArray(r.targets)?r.targets.map(safeId):[], at:String(r.created_at||'')});
+const fromAct = r => ({id:safeId(r.id), taskId:r.task_id?safeId(r.task_id):'', actor:safeId(r.actor), kind:String(r.kind||''), detail:String(r.detail||'').slice(0,300), targets:Array.isArray(r.targets)?r.targets.map(safeId):[], at:String(r.created_at||''), projectId:r.project_id?safeId(r.project_id):'', noteId:r.note_id?safeId(r.note_id):'', meta:r.meta&&typeof r.meta==='object'?r.meta:null});
 const me = () => S.team.find(m => m.id === S.me);
 const isAdmin = () => !!(me() && me().isAdmin);
 /* مستوى وصول العضو الحالي للوحة: none | view | edit. access غير موجود = النظام القديم (وصول كامل) */
@@ -520,6 +528,7 @@ async function startSession(user) {
     S.me = user.id; initSeen();
     await loadAll();
     applyRole(); populateAssignees(); renderAll(); subscribeRealtime();
+    registerSW(); ensureCronLink(); setTimeout(() => { handleHash(); checkReminders(); }, 300);
     lastActive = Date.now();
     if (window.AskonFinance && !S.demo) window.AskonFinance.boot();
   } catch (err) {
@@ -579,6 +588,7 @@ async function loadAll() {
     S.stageTemplates = tpl && Array.isArray(tpl.value) ? tpl.value.map(x => ({name: String(x.name || '').slice(0, 60), stages: (Array.isArray(x.stages) ? x.stages : []).map(y => String(y).slice(0, 60)).filter(Boolean).slice(0, 12)})).filter(x => x.name) : [];
     S.v5 = true;
   } catch (e) { S.tags = []; S.stageTemplates = []; S.v5 = false; }
+  await loadV6();
 }
 async function refresh() {
   try { await loadAll(); applyRole(); populateAssignees(); renderAll(); refreshDrawerExtras(); }
@@ -651,7 +661,9 @@ function renderKpis() {
 function renderNotifs() {
   const list = S.tasks.filter(isUrgentOrLate).sort((a, b) => (a.dueDate || '9') < (b.dueDate || '9') ? -1 : 1), al = myAlerts().slice(0, 12);
   byId('notifBadge').textContent = list.length + al.length; byId('notifBadge').hidden = !(list.length + al.length);
-  const alh = al.map(a => { const t = S.tasks.find(x => x.id === a.taskId); if (!t) return '';
+  const alh = al.map(a => { const t = S.tasks.find(x => x.id === a.taskId);
+    if (!t && a.projectId) return `<button class="notif-item hit" data-action="openReviewFromAct" data-p="${esc(a.projectId)}" data-a="${esc((a.meta && a.meta.asset) || '')}"><i data-lucide="${a.kind === 'client_approved' ? 'badge-check' : 'clapperboard'}"></i><span><b>${esc(alertLine(a))}</b> ${esc(a.detail.slice(0, 80))}<small>${esc(agoText(a.at))}</small></span></button>`;
+    if (!t) return '';
     return `<button class="notif-item hit" data-action="goTask" data-id="${esc(t.id)}"><i data-lucide="${a.kind === 'mention' ? 'at-sign' : a.kind === 'comment' ? 'message-circle' : 'user-plus'}"></i><span><b>${esc(alertLine(a))}:</b> ${esc(t.title)}<small>${esc(agoText(a.at))}${a.detail && ['mention','comment'].includes(a.kind) ? ' · ' + esc(a.detail.slice(0, 80)) : ''}</small></span></button>`; }).join('');
   byId('notifList').innerHTML = alh + (list.length ? list.map(t => {
     const late = isLate(t), kind = late ? 'متأخرة' : t.dueDate === TODAY ? 'تسليم اليوم' : 'عاجلة';
@@ -738,7 +750,7 @@ function fillEditFields(t) {
   D.assignees = t.assigneeIds.filter(id => mem(id)); byId('dwUnit').value = t.unit; byId('dwDue').value = t.dueDate; byId('dwProject').value = projName(t);
   byId('dwStart').value = t.startDate; byId('dwPhase').value = t.phase;
   byId('dwTime').value = t.dueTime || t.startTime; byId('dwAllDay').checked = t.allDay; byId('dwLoc').value = t.location; byId('dwTags').value = t.tags.map(x => '#' + x).join(' ');
-  fillStageSelect(projName(t), t.stage);
+  fillStageSelect(projName(t), t.stage); byId('dwRemind').value = t.remindBefore == null ? '' : String(t.remindBefore);
   D.editor.setHTML(t.description); renderAssigneePicker();
 }
 function openDrawer(id, preset = {}) {
@@ -753,12 +765,13 @@ function openDrawer(id, preset = {}) {
     byId('dwStart').value = preset.start || ''; byId('dwPhase').value = '';
     byId('dwTime').value = preset.time || ''; byId('dwAllDay').checked = !!preset.allDay; byId('dwLoc').value = preset.location || '';
     byId('dwTags').value = (preset.tags || []).map(x => '#' + x).join(' '); fillStageSelect(preset.projectName || '', preset.stage || '');
+    byId('dwRemind').value = preset.time ? '30' : '';
     if (preset.title) byId('dwTitle').value = preset.title;
     if (preset.assignees) D.assignees = preset.assignees.filter(id => mem(id));
     if (preset.due === '') byId('dwDue').value = '';
     renderAssigneePicker();
   }
-  byId('dwV5').hidden = !S.v5; byId('dwPhaseWrap').hidden = S.v5;
+  byId('dwV5').hidden = !S.v5; byId('dwPhaseWrap').hidden = S.v5; byId('dwRemindWrap').hidden = !S.v6;
   byId('dwTemplate').value = ''; byId('dwTemplateWrap').hidden = !!t; byId('dwDelete').hidden = !t; byId('dwV4').hidden = !S.v4;
   byId('dwComment').value = ''; byId('mentionPop').hidden = true;
   byId('drawer').classList.add('open'); byId('drawer').setAttribute('aria-hidden', 'false'); byId('drawerScrim').classList.add('show'); syncScroll();
@@ -805,6 +818,7 @@ function renderDrawerView(t) {
       <div class="vw-row"><span><i data-lucide="folder"></i>${esc(tr('المشروع / العميل'))}</span><b>${projName(t) ? `<button type="button" class="link" data-action="openProject" data-key="${esc(projKey(t))}">${esc(projName(t))}</button>` : '—'}</b></div>
       ${t.phase || t.startDate ? `<div class="vw-row"><span><i data-lucide="${PH_ICON[t.phase || 'none']}"></i>${esc(tr('المرحلة'))}</span><b>${esc(phLabel(t.phase))}</b></div><div class="vw-row"><span><i data-lucide="calendar-plus"></i>${esc(tr('تاريخ البداية'))}</span><b>${t.startDate ? esc(fullDate(t.startDate)) : '—'}</b></div>` : ''}
       ${t.dueTime || t.allDay ? `<div class="vw-row"><span><i data-lucide="clock-3"></i>${esc(tr('الوقت'))}</span><b class="ltr">${t.allDay ? esc(tr('طول اليوم')) : esc(t.dueTime)}</b></div>` : ''}
+      ${t.remindBefore != null ? `<div class="vw-row"><span><i data-lucide="bell-ring"></i>${esc(tr('تذكير'))}</span><b>${esc(tr((REMIND.find(r => r[0] === String(t.remindBefore)) || ['', 'قبل ' + t.remindBefore + ' د'])[1]))}</b></div>` : ''}
       ${t.location ? `<div class="vw-row"><span><i data-lucide="map-pin"></i>${esc(tr('المكان'))}</span><b>${esc(t.location)}</b></div>` : ''}
       ${t.stage ? `<div class="vw-row"><span><i data-lucide="milestone"></i>${esc(tr('المرحلة'))}</span><b>${esc(t.stage)}</b></div>` : ''}
       ${t.tags.length ? `<div class="vw-row span2"><span><i data-lucide="hash"></i>${esc(tr('الوسوم'))}</span><b>${tagChips(t.tags)}</b></div>` : ''}
@@ -858,6 +872,7 @@ async function saveTask() {
     row.tags = parseTagList(byId('dwTags').value); newTags = row.tags;
     row.stage = byId('dwStage').value.slice(0, 60) || null;
   }
+  if (S.v6) { const rb = byId('dwRemind').value; row.remind_before = rb === '' ? null : +rb; }
   if (S.v3t) row.assignee_ids = ids;
   if (!UNITS[row.unit] || !PRI[row.priority] || !STATUS[row.status]) { toast('قيمة غير صالحة', 'err'); return; }
   if (S.v4) {
@@ -1126,6 +1141,7 @@ async function ensureProject(name) {
 function populateProjects() {
   const names = [...new Set(projectList().filter(p => ['active','done'].includes(p.status)).map(p => p.name).filter(Boolean))];
   byId('projList').innerHTML = names.map(n => `<option value="${esc(n)}"></option>`).join('');
+  byId('clientList').innerHTML = (S.clients || []).map(c => `<option value="${esc(c.name)}"></option>`).join('');
   byId('tagList').innerHTML = S.tags.map(g => `<option value="#${esc(g.name)}"></option>`).join('');
 }
 
@@ -1151,7 +1167,7 @@ function dedupeActs(list) {
   const keys = new Set(list.filter(a => a.kind === 'mention').map(a => a.taskId + '|' + a.actor + '|' + a.detail));
   return list.filter(a => a.kind !== 'comment' || !keys.has(a.taskId + '|' + a.actor + '|' + a.detail));
 }
-const forMe = a => a.targets.includes(S.me) && ['mention', 'assigned', 'created', 'comment'].includes(a.kind);
+const forMe = a => a.targets.includes(S.me) && a.actor !== S.me && ['mention', 'assigned', 'created', 'comment', 'client_comment', 'client_approved', 'approved', 'rejected', 'review_ready'].includes(a.kind);
 const myAlerts = () => dedupeActs(S.activity.filter(a => isNew(a) && forMe(a)));
 function actLine(a) {
   const who = mem(a.actor), w = `<b>${esc(who ? who.name : tr('عضو'))}</b>`;
@@ -1167,8 +1183,8 @@ function actLine(a) {
   return w;
 }
 function alertLine(a) {
-  const who = mem(a.actor), w = esc(who ? who.name : tr('عضو'));
-  return tr({mention: 'ذكرك {w}', assigned: 'أسند لك {w}', created: 'أسند لك {w}', comment: 'علّق {w}'}[a.kind] || '{w}', {w});
+  const who = mem(a.actor), w = esc(who ? who.name : (a.meta && a.meta.client_name) || tr(a.actor ? 'عضو' : 'الزبون')), at = esc((a.meta && a.meta.asset_title) || '');
+  return tr({mention: 'ذكرك {w}', assigned: 'أسند لك {w}', created: 'أسند لك {w}', comment: 'علّق {w}', client_comment: 'ملاحظة من {w} على «{a}»', client_approved: '{w} وافق على «{a}» ✓', approved: 'تفعّل مشروعك', rejected: 'انرفض اقتراحك', review_ready: '{w} رفع نسخة جديدة: {a}'}[a.kind] || '{w}', {w, a: at});
 }
 
 /* ---------- الإشارات @ ---------- */
@@ -1498,6 +1514,7 @@ async function quickAdd(form) {
   const row = {title: q.title, unit: defaultUnit(), priority: 'medium', status: 'backlog', due_date: q.due || null, description: '', assignee_id: S.me, project: pre.projectName || ''};
   if (S.v3t) row.assignee_ids = [S.me];
   if (S.v5) { row.tags = q.tags; row.all_day = q.allDay; row.due_time = q.time || null; if (pre.stage) row.stage = pre.stage; }
+  if (S.v6 && q.time) row.remind_before = 30;
   if (S.v4 && pre.projectName) row.project_id = await ensureProject(pre.projectName);
   if (q.tags.length) await ensureTags(q.tags);
   row.sop_checklist = [false, false, false, false];
@@ -1548,81 +1565,6 @@ async function toggleDone(id) {
   await refresh();
 }
 
-/* ---------- الاستوديو ---------- */
-function nextUp() {
-  const mine = S.tasks.filter(t => isOpen(t) && isMine(t));
-  const score = t => { const d = dueAt(t); return d ? d.getTime() : 9e15; };
-  return mine.sort((a, b) => (a.status === 'in_progress' ? -1 : 0) - (b.status === 'in_progress' ? -1 : 0) || score(a) - score(b) || PRI_ORDER[a.priority] - PRI_ORDER[b.priority])[0] || null;
-}
-function countdown(t) {
-  const d = dueAt(t); if (!d) return '';
-  let ms = d.getTime() - Date.now(); const late = ms < 0; ms = Math.abs(ms);
-  const D = Math.floor(ms / 864e5), H = Math.floor(ms % 864e5 / 36e5), Mi = Math.floor(ms % 36e5 / 6e4), Se = Math.floor(ms % 6e4 / 1e3);
-  return `${late ? '-' : ''}${pad(D)}:${pad(H)}:${pad(Mi)}<span>:${pad(Se)}</span>`;
-}
-function renderStudio() {
-  const box = byId('studioBox'), m = me(); if (!box || !m) return;
-  if (document.body.classList.contains('no-access')) { box.innerHTML = `<div class="no-access-msg"><i data-lucide="lock"></i><b>${esc(tr('ما في لوحات مفتوحة لحسابك بعد'))}</b><span>${esc(tr('تواصل مع المدير ليحدد صلاحياتك.'))}</span></div>`; return; }
-  const h = new Date().getHours(), greet = h < 12 ? 'صباح الخير' : h < 17 ? 'نهارك سعيد' : 'مسا الخير';
-  const t = nextUp(), mineOpen = S.tasks.filter(x => isOpen(x) && isMine(x)), todayN = mineOpen.filter(x => onDay(x, TODAY)).length, lateN = mineOpen.filter(isLate).length;
-  const monitor = t ? `
-      <div class="pm-kicker">${esc(tr('التالي على الشاشة'))}${projName(t) ? ' · ' + esc(projName(t)) : ''}${t.stage ? ' · ' + esc(t.stage) : ''}</div>
-      <h1 class="pm-title">${esc(tr(greet))} ${esc(m.name)}. <button type="button" class="link" data-action="openTask" data-id="${esc(t.id)}">${esc(t.title)}</button></h1>
-      <div class="pm-row">
-        ${t.dueDate ? `<div><div class="pm-lab">${esc(tr(dueAt(t) < new Date() ? 'متأخرة من' : 'باقي للموعد'))}</div><div class="pm-tc ltr" data-cd="${esc(t.id)}">${countdown(t)}</div><div class="pm-units ltr">DD HH MM SS</div></div>` : `<div class="pm-lab">${esc(tr('بلا موعد محدد'))}</div>`}
-        <div class="pm-acts">
-          ${t.status !== 'in_progress' ? `<button type="button" class="btn btn-rec" data-action="startItem" data-id="${esc(t.id)}"><i data-lucide="play"></i><span>${esc(tr('ابدأ الشغل'))}</span></button>` : `<span class="pm-live"><i class="rec-dot"></i>${esc(tr('شغّال عليها'))}</span>`}
-          <button type="button" class="btn btn-ghost on-dark" data-action="toggleDone" data-id="${esc(t.id)}"><i data-lucide="check"></i><span>${esc(tr('خلصت'))}</span></button>
-        </div>
-      </div>` : `<div class="pm-kicker">${esc(tr('الشاشة فاضية'))}</div><h1 class="pm-title">${esc(tr(greet))} ${esc(m.name)}. ${esc(tr('ما عليك شي مفتوح هلأ'))}</h1><p class="pm-lab">${esc(tr('ضيف أول شي من الخانة فوق.'))}</p>`;
-  /* التايملاين: أسبوعي */
-  const ws = weekStart(0), days = [...Array(7)].map((_, i) => addDays(ws, i)), we = addDays(ws, 6);
-  const wk = S.tasks.filter(x => isMine(x) && itemDays(x).some(d => d >= ws && d <= we));
-  const lanes = [['timed', 'مواعيد', x => !x.allDay && x.dueTime], ['allday', 'طول اليوم', x => x.allDay], ['tasks', 'مهام', x => !x.allDay && !x.dueTime]];
-  let row = 2;
-  const tracks = lanes.map(([k, l, f]) => {
-    const items = wk.filter(f).sort(byTime); if (!items.length) return '';
-    const ends = [], placed = items.map(x => { const ds = itemDays(x).filter(d => d >= ws && d <= we), a = dayDiff(ws, ds[0]), n = ds.length;
-      let ln = ends.findIndex(e => e < a); if (ln < 0) { ln = ends.length; ends.push(a + n - 1); } else ends[ln] = a + n - 1; return {x, a, n, ln}; });
-    const r0 = row; row += ends.length;
-    return `<div class="tl5-lab" style="grid-row:${r0} / span ${ends.length}">${esc(tr(l))}</div>` + placed.map(({x, a, n, ln}) =>
-      `<button type="button" class="tl5-clip ${x.status === 'completed' ? 'done' : ''} ${isLate(x) ? 'late' : ''}" data-action="openTask" data-id="${esc(x.id)}" style="grid-column:${a + 2} / span ${n};grid-row:${r0 + ln};--ic:${esc(itemColor(x))}" title="${esc(x.title)}">${k === 'timed' ? `<span class="ltr">${esc(x.dueTime)}</span> ` : ''}${esc(x.title)}</button>`).join('');
-  }).join('');
-  const todayCol = days.indexOf(TODAY);
-  /* المشاريع */
-  const myP = S.projects.filter(p => (p.status === 'active' && S.tasks.some(x => x.projectId === p.id && isMine(x) && isOpen(x))) || (p.status === 'proposed' && p.proposedBy === S.me)).slice(0, 5);
-  const al = myAlerts().slice(0, 4), fresh = [...S.notes].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 3);
-  box.innerHTML = `
-  ${level('studio') === 'edit' ? quickBox('studio') : ''}
-  <div class="st-top">
-    <section class="pm" aria-label="${esc(tr('المهمة الحالية'))}">
-      <div class="pm-bar"><span><i class="rec-dot"></i>PROGRAM</span><span class="ltr">${esc(new Date().toLocaleDateString('en-GB', {weekday: 'short', day: '2-digit', month: 'short'}).toUpperCase())}</span></div>
-      <div class="pm-body">${monitor}</div>
-      <div class="pm-foot"><span>${esc(tr('اليوم: {n}', {n: todayN}))}</span><span>${esc(tr('مفتوح: {n}', {n: mineOpen.length}))}</span>${lateN ? `<span class="c-err">${esc(tr('متأخر: {n}', {n: lateN}))}</span>` : ''}</div>
-    </section>
-    <section class="bin" aria-labelledby="binH">
-      <div class="sec-h"><h2 id="binH">${esc(tr('مشاريعي'))}</h2><button type="button" class="link" data-action="newProject"><i data-lucide="plus"></i>${esc(tr(isAdmin() ? 'مشروع جديد' : 'اقترح مشروع'))}</button></div>
-      ${myP.length ? myP.map(p => binItem(p)).join('') : `<div class="vw-empty">${esc(tr('ما في مشاريع إلك هلأ'))}</div>`}
-    </section>
-  </div>
-  <section class="tl5" aria-labelledby="tl5H">
-    <div class="sec-h"><h2 id="tl5H">${esc(tr('أسبوعي على التايملاين'))}</h2><span class="ltr muted small">WEEK ${esc(isoWeek(ws))}</span><span class="grow"></span><button type="button" class="link" data-action="view" data-view="agenda">${esc(tr('افتح الأجندة'))}</button></div>
-    <div class="tl5-scroll"><div class="tl5-grid">
-      <div></div>${days.map(d => `<button type="button" class="tl5-day ${d === TODAY ? 'today' : ''}" data-action="goDay" data-d="${d}">${esc(dayName(d))} <b class="ltr">${dayNum(d)}</b></button>`).join('')}
-      ${tracks || `<div class="tl5-empty" style="grid-row:2">${esc(tr('أسبوعك فاضي. ضيف موعد أو مهمة بتاريخ لتطلع هون.'))}</div>`}
-      ${todayCol >= 0 ? `<i class="tl5-head" style="--c:${todayCol}"></i>` : ''}
-    </div></div>
-  </section>
-  <div class="st-bottom">
-    <section class="panel5" aria-labelledby="menH"><div class="sec-h"><h2 id="menH">${esc(tr('ذكروك'))}</h2>${al.length ? `<button type="button" class="link" data-action="markSeen">${esc(tr('علّم كمقروء'))}</button>` : ''}</div>
-      ${al.length ? al.map(a => { const it = S.tasks.find(x => x.id === a.taskId), w = mem(a.actor); if (!it) return '';
-        return `<button type="button" class="men" data-action="openTask" data-id="${esc(it.id)}">${avatar(w ? w.name : '?', a.actor)}<span><b>${esc(alertLine(a))}</b> · ${esc(it.title)}${a.detail && ['mention', 'comment'].includes(a.kind) ? `<small>${esc(a.detail.slice(0, 90))}</small>` : ''}<em>${esc(agoText(a.at))}</em></span></button>`; }).join('') : `<div class="vw-empty">${esc(tr('ما في شي جديد'))}</div>`}
-    </section>
-    <section class="panel5" aria-labelledby="idH"><div class="sec-h"><h2 id="idH">${esc(tr('جديد على جدار الأفكار'))}</h2>${canSee('ideas') ? `<button type="button" class="link" data-action="view" data-view="ideas">${esc(tr('افتح الجدار'))}</button>` : ''}</div>
-      ${canSee('ideas') && fresh.length ? fresh.map(n => `<button type="button" class="men" data-action="openIdea" data-id="${esc(n.id)}"><span class="idea-th ${n.color}" aria-hidden="true"></span><span><b>${esc(n.title)}</b><small>${esc((mem(n.createdBy) || {}).name || '')}${(S.cCount.get('n:' + n.id)) ? ' · ' + esc(tr('{n} تعليقات', {n: S.cCount.get('n:' + n.id)})) : ''}</small></span></button>`).join('') : `<div class="vw-empty">${esc(tr('ما في أفكار بعد'))}</div>`}
-    </section>
-  </div>`;
-}
 function isoWeek(ds) { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + 4 - (d.getDay() || 7)); const y = new Date(d.getFullYear(), 0, 1); return pad(Math.ceil(((d - y) / 864e5 + 1) / 7)); }
 function binItem(p) {
   const ts = S.tasks.filter(x => x.projectId === p.id), st = stageProgress(p, ts);
@@ -1694,11 +1636,12 @@ function currentStage(p) { const ts = S.tasks.filter(t => t.projectId === p.id),
 function renderProjects() {
   const box = byId('projBox'); if (!box || !S.me) return;
   if (S.projKey) { const p = curProject(); if (p) { renderProjectPage(p); return; } S.projKey = null; }
+  if (S.projTab === 'clients') { renderClients(); return; }
   const f = S.projStatus, all = projectList();
   const visible = p => f === 'all' ? p.status !== 'rejected' : f === 'done' ? ['done', 'archived'].includes(p.status) : p.status === f;
   const list = all.filter(visible).sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || a.name.localeCompare(b.name));
   const nProp = all.filter(p => p.status === 'proposed').length;
-  box.innerHTML = `
+  box.innerHTML = `${S.v6 ? projTabs() : ''}
     <div class="pj-top"><h1>${esc(tr('المشاريع'))}</h1>
       <div class="seg" role="group">${[['active', 'شغّالة'], ['proposed', 'مقترحة'], ['done', 'منتهية'], ['all', 'الكل']].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-action="projFilter" data-f="${k}">${esc(tr(l))}${k === 'proposed' && nProp ? ` <em class="ltr">${nProp}</em>` : ''}</button>`).join('')}</div>
       <span class="grow"></span>
@@ -1753,6 +1696,7 @@ function renderProjectPage(p) {
   ${p.status === 'proposed' ? `<div class="prop-banner"><i data-lucide="hourglass"></i><div><b>${esc(tr('مشروع مقترح · بانتظار موافقة المدير'))}</b><span>${esc(by ? tr('اقترحه {n}', {n: by.name}) : '')}${p.description ? ' — ' + esc(p.description) : ''}</span></div><span class="grow"></span>${isAdmin() ? `<button type="button" class="btn btn-pos" data-action="approveProject" data-id="${esc(p.id)}">${esc(tr('وافق وفعّل'))}</button><button type="button" class="btn btn-ghost" data-action="rejectProject" data-id="${esc(p.id)}">${esc(tr('رفض مع ملاحظة'))}</button>` : ''}</div>` : ''}
   ${p.status === 'rejected' && p.reviewNote ? `<div class="notice">${esc(tr('ملاحظة المدير'))}: ${esc(p.reviewNote)}</div>` : ''}
   <section class="stg-wrap"><div class="sec-h"><h2>${esc(tr('مراحل هالمشروع'))}</h2><span class="muted small">${esc(tr('انتو بتحددوها لكل مشروع، أو بتشتغلوا بلاها'))}</span><span class="grow"></span><span class="ltr muted small">${done}/${total}</span>${canEdit && p.id && st.length ? `<button type="button" class="link" data-action="editStages"><i data-lucide="pencil"></i>${esc(tr('عدّل المراحل'))}</button>` : ''}</div>${bar}</section>
+  ${p.status !== 'proposed' && p.status !== 'rejected' ? reviewSection(p) : ''}
   ${p.status !== 'proposed' && p.status !== 'rejected' && level('projects') === 'edit' ? quickBox('project') : ''}
   <div class="pp-wrap">
     <section class="pp-main">
@@ -1805,6 +1749,7 @@ async function saveProject() {
   const id = byId('pId').value, ex = findProjByName(name), p = id ? projById(id) : null;
   if (ex && ex.id !== id) { toast('في مشروع بنفس الاسم', 'err'); return; }
   const row = {name: name.slice(0, 120), client: byId('pClient').value.trim().slice(0, 120) || null, deadline: byId('pDeadline').value || null};
+  if (S.v6) row.client_id = row.client ? await ensureClient(row.client) : null;
   if (S.v5) { row.stages = byId('pStages').value.split('\n').map(x => x.trim().slice(0, 60)).filter(Boolean).slice(0, 12); row.description = byId('pDesc').value.trim().slice(0, 2000) || null; }
   const propose = !p && !isAdmin();
   if (p) { if (!byId('pStatusWrap').hidden) row.status = ['active', 'done', 'archived'].includes(byId('pStatus').value) ? byId('pStatus').value : 'active'; }
@@ -1913,7 +1858,7 @@ function promoteIdea(id) {
 function renderAdmin() {
   const box = byId('adminBox'); if (!box || !isAdmin()) { if (box) box.innerHTML = ''; return; }
   const tab = S.adminTab, props = S.projects.filter(p => p.status === 'proposed');
-  const tabs = [['approvals', 'بانتظار موافقتك', props.length], ['members', 'الأعضاء والصلاحيات', S.team.length], ['tags', 'الوسوم وقوالب المراحل', 0], ['finance', 'المالية', 0]];
+  const tabs = [['approvals', 'بانتظار موافقتك', props.length], ['weekly', 'الملخص الأسبوعي', 0], ['members', 'الأعضاء والصلاحيات', S.team.length], ['tags', 'الوسوم وقوالب المراحل', 0], ['finance', 'المالية', 0]];
   let body = '';
   if (tab === 'approvals') {
     body = `<section class="panel5 gold"><div class="sec-h"><h2>${esc(tr('مشاريع مقترحة'))}</h2></div>${props.length ? props.map(p => { const by = mem(p.proposedBy), idea = p.ideaId && S.notes.find(n => n.id === p.ideaId);
@@ -1935,6 +1880,8 @@ function renderAdmin() {
       <section class="panel5"><div class="sec-h"><h2>${esc(tr('قوالب المراحل'))}</h2></div><p class="muted small">${esc(tr('كل قالب بسطر: الاسم، بعدين نقطتين، بعدين المراحل مفصولة بفاصلة. بتختار منها لما تعمل أو تفعّل مشروع.'))}</p>
         <textarea class="input" id="tplText" rows="8" ${S.v5 ? '' : 'disabled'}>${esc(S.stageTemplates.map(t => t.name + ': ' + t.stages.join('، ')).join('\n'))}</textarea>
         <button type="button" class="btn btn-primary" data-action="saveTemplates" ${S.v5 ? '' : 'disabled'}>${esc(tr('حفظ القوالب'))}</button></section></div>`;
+  } else if (tab === 'weekly') {
+    body = weeklyHtml();
   } else if (tab === 'finance') {
     body = `<section class="panel5"><div class="sec-h"><h2>${esc(tr('الصندوق'))}</h2></div><div id="admFin" class="adm-fin"><span class="muted small">${esc(tr('عم يحمّل…'))}</span></div><button type="button" class="btn btn-gold" data-action="view" data-view="finance"><i data-lucide="wallet"></i><span>${esc(tr('افتح المالية كاملة'))}</span></button></section>`;
   }
@@ -1962,10 +1909,475 @@ function delTag(id) {
 }
 
 /* ==========================================================================
+   v6 — الاستوديو الجديد، التذكيرات والإشعارات، غرفة العرض، العملاء، الملخص الأسبوعي
+   ========================================================================== */
+const RV_API = (window.ASKON_CONFIG && window.ASKON_CONFIG.REVIEW_API) || 'https://review.askonltd.com';
+const RV_STATUS = {internal: ['مراجعة داخلية', 'gold'], changes: ['فيها تعديلات', 'hot'], ready: ['جاهزة للعميل', 'pos'], client: ['عند الزبون', 'blue'], approved: ['الزبون وافق ✓', 'pos']};
+const REMIND = [['', 'بلا تذكير'], ['0', 'بوقتها'], ['15', 'قبل ١٥ دقيقة'], ['30', 'قبل نص ساعة'], ['60', 'قبل ساعة'], ['180', 'قبل ٣ ساعات'], ['1440', 'قبل يوم']];
+const fmtTC = t => { t = Math.max(0, Math.floor(+t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' : '') + pad(m) + ':' + pad(s); };
+const rvAssetsOf = pid => S.rAssets.filter(a => a.projectId === pid);
+const rvVersionsOf = aid => S.rVersions.filter(v => v.assetId === aid).sort((a, b) => a.n - b.n);
+const rvLatest = aid => { const v = rvVersionsOf(aid).filter(x => x.state === 'ready'); return v[v.length - 1] || null; };
+const rvOpenClient = aid => S.rComments.filter(c => !c.resolved && c.source === 'client' && rvVersionsOf(aid).some(v => v.id === c.versionId)).length;
+const fromRA = r => ({id: safeId(r.id), projectId: safeId(r.project_id), title: String(r.title || '').slice(0, 160), ownerId: r.owner_id ? safeId(r.owner_id) : '', status: RV_STATUS[r.status] ? r.status : 'internal', createdBy: r.created_by ? safeId(r.created_by) : '', at: String(r.created_at || ''), upd: String(r.updated_at || '')});
+const fromRV = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), n: +r.n || 1, fileKey: String(r.file_key || ''), fileName: String(r.file_name || ''), size: +r.file_size || 0, duration: +r.duration || 0, origKey: String(r.orig_key || ''), origName: String(r.orig_name || ''), origSize: +r.orig_size || 0, state: r.state === 'ready' ? 'ready' : 'uploading', shared: r.shared === true, note: String(r.note || '').slice(0, 400), by: r.uploaded_by ? safeId(r.uploaded_by) : '', at: String(r.created_at || '')});
+const fromRC = r => ({id: safeId(r.id), versionId: safeId(r.version_id), t: +r.t || 0, body: String(r.body || '').slice(0, 2000), source: r.source === 'client' ? 'client' : 'team', author: r.author ? safeId(r.author) : '', clientName: String(r.client_name || '').slice(0, 60), resolved: r.resolved === true, at: String(r.created_at || '')});
+const fromRL = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), token: String(r.token || '').replace(/[^a-f0-9]/g, ''), label: String(r.label || '').slice(0, 80), active: r.active !== false, expires: isDateStr(r.expires_at) ? String(r.expires_at).slice(0, 10) : '', hasPass: !!r.pass_hash, dl: r.allow_download !== false, approvedV: r.approved_version ? safeId(r.approved_version) : '', approvedName: String(r.approved_name || '').slice(0, 60), approvedAt: String(r.approved_at || ''), at: String(r.created_at || '')});
+const fromClient = r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 120), contact: String(r.contact || '').slice(0, 120), phone: String(r.phone || '').slice(0, 40), email: String(r.email || '').slice(0, 120), notes: String(r.notes || '').slice(0, 2000)});
+async function loadV6() {
+  try {
+    const [ra, rv, rc, cl] = await Promise.all([sb.from('review_assets').select('*').order('created_at'), sb.from('review_versions').select('*').order('n'), sb.from('review_comments').select('*').order('t').limit(5000), sb.from('clients').select('*').order('name')]);
+    if (ra.error || rv.error || rc.error || cl.error) throw ra.error || rv.error || rc.error || cl.error;
+    S.rAssets = ra.data.map(fromRA); S.rVersions = rv.data.map(fromRV); S.rComments = rc.data.map(fromRC); S.clients = cl.data.map(fromClient); S.v6 = true;
+    const rl = await sb.from('review_links').select('*').order('created_at'); S.rLinks = rl.error ? [] : rl.data.map(fromRL);
+  } catch (e) { S.rAssets = []; S.rVersions = []; S.rComments = []; S.rLinks = []; S.clients = []; S.v6 = false; }
+}
+async function rvApi(path, opts = {}) {
+  const {data: {session}} = await sb.auth.getSession();
+  const r = await fetch(RV_API + path, Object.assign({}, opts, {headers: Object.assign({authorization: 'Bearer ' + (session ? session.access_token : ''), 'content-type': 'application/json'}, opts.headers || {})}));
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'خطأ بالخادم'); return j;
+}
+
+/* ---------- الاستوديو ---------- */
+function renderStudio() {
+  const box = byId('studioBox'), m = me(); if (!box || !m) return;
+  if (document.body.classList.contains('no-access')) { box.innerHTML = `<div class="no-access-msg"><i data-lucide="lock"></i><b>${esc(tr('ما في لوحات مفتوحة لحسابك بعد'))}</b><span>${esc(tr('تواصل مع المدير ليحدد صلاحياتك.'))}</span></div>`; return; }
+  const h = new Date().getHours(), greet = h < 12 ? 'صباح الخير' : h < 17 ? 'نهارك سعيد' : 'مسا الخير';
+  const mine = S.tasks.filter(t => isMine(t)), today = mine.filter(t => isOpen(t) && onDay(t, TODAY)).sort(byTime);
+  const timed = today.filter(t => t.dueTime && !t.allDay), loose = today.filter(t => !t.dueTime || t.allDay);
+  const nextT = timed.find(t => t.dueTime >= pad(h) + ':' + pad(new Date().getMinutes()));
+  const tmr = mine.filter(t => isOpen(t) && t.dueDate === addDays(TODAY, 1)).length;
+  const late = mine.filter(t => isOpen(t) && isLate(t));
+  const bits = [];
+  bits.push(today.length ? tr('عندك {n} شغلات اليوم', {n: today.length}) : tr('يومك فاضي'));
+  if (nextT) bits.push(tr('الجاي: {t} الساعة {h}', {t: nextT.title, h: nextT.dueTime}));
+  if (tmr) bits.push(tr('وبكرا {n}', {n: tmr}));
+  /* يومي بالساعات */
+  const hrs = timed.map(t => +t.dueTime.slice(0, 2)), nowH = h + new Date().getMinutes() / 60;
+  const h0 = Math.min(9, ...hrs, Math.floor(nowH)), h1 = Math.max(18, ...hrs.map(x => x + 1), Math.ceil(nowH));
+  const H = 52, lanes = []; const placed = timed.map(t => { const mm = (+t.dueTime.slice(0, 2) - h0) * 60 + +t.dueTime.slice(3, 5); let ln = lanes.findIndex(e => e <= mm); if (ln < 0) { ln = lanes.length; lanes.push(0); } lanes[ln] = mm + 50; return {t, top: mm / 60 * H, ln}; });
+  const nl = Math.max(1, lanes.length);
+  const day = `<div class="md-hours" style="height:${(h1 - h0) * H}px">
+      ${[...Array(h1 - h0 + 1)].map((_, i) => `<div class="md-h" style="top:${i * H}px"><span class="ltr">${pad(h0 + i)}:00</span></div>`).join('')}
+      ${placed.map(({t, top, ln}) => `<button type="button" class="md-ev ${t.status === 'completed' ? 'done' : ''}" data-action="openTask" data-id="${esc(t.id)}" style="top:${top}px;--ic:${esc(itemColor(t))};inset-inline-start:calc(64px + (100% - 64px) / ${nl} * ${ln});width:calc((100% - 64px) / ${nl} - 6px)"><b class="ltr">${esc(t.dueTime)}</b> ${esc(t.title)}${t.location ? `<small>${esc(t.location)}</small>` : ''}</button>`).join('')}
+      ${nowH >= h0 && nowH <= h1 ? `<i class="md-now" style="top:${(nowH - h0) * H}px"></i>` : ''}
+    </div>`;
+  /* بدها انتباه */
+  const att = [];
+  late.slice(0, 4).forEach(t => att.push({ic: 'alert-triangle', cls: 'hot', html: `<b>${esc(t.title)}</b><small>${esc(tr('متأخرة من {d}', {d: fmtDate(t.dueDate)}))}</small>`, act: `data-action="openTask" data-id="${esc(t.id)}"`}));
+  if (late.length > 4) att.push({ic: 'list', cls: 'hot', html: `<b>${esc(tr('و{n} متأخرات كمان', {n: late.length - 4}))}</b>`, act: 'data-action="view" data-view="agenda"'});
+  myAlerts().slice(0, 4).forEach(a => { const it = S.tasks.find(x => x.id === a.taskId); const w = mem(a.actor);
+    if (it) att.push({ic: a.kind === 'mention' ? 'at-sign' : 'message-circle', cls: '', html: `<b>${esc(alertLine(a))}</b><small>${esc(it.title)}${a.detail && ['mention', 'comment'].includes(a.kind) ? ' — ' + esc(a.detail.slice(0, 70)) : ''}</small>`, act: `data-action="openTask" data-id="${esc(it.id)}"`});
+    else if (a.projectId) att.push({ic: a.kind === 'client_approved' ? 'badge-check' : 'message-square-quote', cls: a.kind === 'client_approved' ? 'pos' : 'gold', html: `<b>${esc(alertLine(a))}</b><small>${esc(a.detail.slice(0, 90))}</small>`, act: `data-action="openReviewFromAct" data-p="${esc(a.projectId)}" data-a="${esc((a.meta && a.meta.asset) || '')}"`}); });
+  if (S.v6) {
+    S.rAssets.filter(a => (a.ownerId === S.me || isAdmin()) && rvOpenClient(a.id)).slice(0, 4).forEach(a => att.push({ic: 'message-square-quote', cls: 'gold', html: `<b>${esc(tr('{n} ملاحظات زبون مفتوحة', {n: rvOpenClient(a.id)}))}</b><small>${esc(a.title)} · ${esc((projById(a.projectId) || {}).name || '')}</small>`, act: `data-action="openReview" data-id="${esc(a.id)}"`}));
+    if (isAdmin()) S.rAssets.filter(a => a.status === 'internal' && rvLatest(a.id)).slice(0, 3).forEach(a => att.push({ic: 'clapperboard', cls: '', html: `<b>${esc(tr('نسخة V{n} بانتظار مراجعتك', {n: rvLatest(a.id).n}))}</b><small>${esc(a.title)}</small>`, act: `data-action="openReview" data-id="${esc(a.id)}"`}));
+  }
+  if (isAdmin()) { const pr = S.projects.filter(p => p.status === 'proposed'); if (pr.length) att.push({ic: 'hourglass', cls: 'gold', html: `<b>${esc(tr('{n} مشاريع مقترحة بانتظارك', {n: pr.length}))}</b><small>${esc(pr.map(p => p.name).slice(0, 2).join('، '))}</small>`, act: 'data-action="adminGo" data-t="approvals"'}); }
+  /* المشاريع الشغّالة */
+  const act = projectList().filter(p => p.status === 'active' && p.id).map(p => {
+    const ts = p.tasks, open = ts.filter(isOpen), st = stageProgress(p, ts), cur = curOf(st), lateN = open.filter(isLate).length;
+    const nextDue = open.filter(t => t.dueDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0], left = p.deadline ? dayDiff(TODAY, p.deadline) : null;
+    const risk = lateN > 0 || (left !== null && left <= 3 && ts.length && open.length / ts.length > .3);
+    return {p, st, cur, lateN, nextDue, left, risk, rv: S.v6 ? rvAssetsOf(p.id).filter(a => a.status !== 'approved').length : 0};
+  }).sort((a, b) => Number(b.risk) - Number(a.risk) || (a.p.deadline || '9').localeCompare(b.p.deadline || '9'));
+  const strip = act.map(x => `<button type="button" class="ps ${x.risk ? 'risk' : ''}" data-action="openProject" data-key="${esc(x.p.id)}">
+      <span class="ps-h"><b>${esc(x.p.name)}</b><span class="ps-dot">${esc(tr(x.risk ? 'في خطر' : 'ماشي'))}</span></span>
+      <span class="ps-c">${esc(x.p.client || '—')}</span>
+      ${x.st.length ? `<span class="seg-bar">${x.st.map(s => `<i class="${s.full ? 'full' : s.done ? 'part' : ''}"></i>`).join('')}</span><span class="ps-st">${esc(x.cur ? x.cur.name : tr('خلصت المراحل'))}</span>` : ''}
+      <span class="ps-f">${x.nextDue ? `<span><i data-lucide="calendar"></i>${esc(fmtDate(x.nextDue.dueDate))}</span>` : ''}${x.p.deadline ? `<span><i data-lucide="flag"></i>${esc(fmtDate(x.p.deadline))}</span>` : ''}${x.lateN ? `<span class="c-err">${esc(tr('{n} متأخرة', {n: x.lateN}))}</span>` : ''}${x.rv ? `<span class="c-gold"><i data-lucide="clapperboard"></i>${x.rv}</span>` : ''}</span>
+    </button>`).join('');
+  let weekOpen = true; try { weekOpen = localStorage.getItem('askon_week') !== '0'; } catch (e) {}
+  box.innerHTML = `
+  <div class="today-line"><div><div class="kick ltr">${esc(new Date().toLocaleDateString('en-GB', {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase())}</div>
+    <h1>${esc(tr(greet))} ${esc(m.name)}</h1><p>${esc(bits.join('، '))}.</p></div>
+    <div class="tl-stats"><div><b class="ltr">${today.length}</b><span>${esc(tr('اليوم'))}</span></div><div><b class="ltr">${mine.filter(isOpen).length}</b><span>${esc(tr('مفتوح'))}</span></div><div class="${late.length ? 'hot' : ''}"><b class="ltr">${late.length}</b><span>${esc(tr('متأخر'))}</span></div></div></div>
+  ${level('studio') === 'edit' ? quickBox('studio') : ''}
+  <div class="st2">
+    <section class="panel5 myday" aria-labelledby="mdH"><div class="sec-h"><h2 id="mdH">${esc(tr('يومي'))}</h2><span class="muted small">${esc(fullDate(TODAY))}</span><span class="grow"></span><button type="button" class="link" data-action="addOnDay" data-d="${TODAY}"><i data-lucide="plus"></i>${esc(tr('أضف لليوم'))}</button></div>
+      ${timed.length ? day : `<div class="vw-empty">${esc(tr('ما في مواعيد بوقت محدد اليوم'))}</div>`}
+      ${loose.length ? `<div class="md-loose"><div class="pg-h">${esc(tr('بأي وقت اليوم'))}</div>${loose.map(t => itemRow(t, {time: false})).join('')}</div>` : ''}
+    </section>
+    <section class="panel5 attn" aria-labelledby="atH"><div class="sec-h"><h2 id="atH">${esc(tr('بدها انتباه'))}</h2>${att.length ? `<em class="cnt">${att.length}</em>` : ''}<span class="grow"></span>${myAlerts().length ? `<button type="button" class="link" data-action="markSeen">${esc(tr('علّم كمقروء'))}</button>` : ''}</div>
+      ${att.length ? att.map(x => `<button type="button" class="at-i ${x.cls}" ${x.act}><i data-lucide="${x.ic}"></i><span>${x.html}</span></button>`).join('') : `<div class="all-good"><i data-lucide="badge-check"></i><b>${esc(tr('كلشي تمام'))}</b><span>${esc(tr('ما في شي بدو تصرّف منك هلأ'))}</span></div>`}
+    </section>
+  </div>
+  <section class="strip5" aria-labelledby="psH"><div class="sec-h"><h2 id="psH">${esc(tr('المشاريع الشغّالة'))}</h2><span class="muted small">${act.length}</span><span class="grow"></span><button type="button" class="link" data-action="view" data-view="projects">${esc(tr('كل المشاريع'))}</button></div>
+    <div class="ps-row">${strip || `<div class="vw-empty">${esc(tr('ما في مشاريع شغّالة'))}</div>`}</div></section>
+  <section class="tl5 ${weekOpen ? '' : 'folded'}" aria-labelledby="tl5H"><div class="sec-h"><button type="button" class="fold" data-action="toggleWeek" aria-expanded="${weekOpen}"><i data-lucide="chevron-down"></i><h2 id="tl5H">${esc(tr('هالأسبوع'))}</h2></button><span class="ltr muted small">WEEK ${esc(isoWeek(weekStart(0)))}</span><span class="grow"></span><button type="button" class="link" data-action="view" data-view="agenda">${esc(tr('افتح الأجندة'))}</button></div>
+    ${weekOpen ? weekTimeline() : ''}</section>
+  ${isAdmin() ? `<section class="pulse" aria-labelledby="puH"><div class="sec-h"><h2 id="puH">${esc(tr('نبض الشركة'))}</h2><span class="lock-tag"><i data-lucide="lock"></i>${esc(tr('للمدير بس'))}</span></div>${pulseHtml()}</section>` : ''}`;
+  if (isAdmin()) fillPulseCash();
+}
+function weekTimeline() {
+  const ws = weekStart(0), days = [...Array(7)].map((_, i) => addDays(ws, i)), we = addDays(ws, 6);
+  const wk = S.tasks.filter(x => isMine(x) && itemDays(x).some(d => d >= ws && d <= we));
+  const lanes = [['timed', 'مواعيد', x => !x.allDay && x.dueTime], ['allday', 'طول اليوم', x => x.allDay], ['tasks', 'مهام', x => !x.allDay && !x.dueTime]];
+  let row = 2;
+  const tracks = lanes.map(([k, l, f]) => {
+    const items = wk.filter(f).sort(byTime); if (!items.length) return '';
+    const ends = [], placed = items.map(x => { const ds = itemDays(x).filter(d => d >= ws && d <= we), a = dayDiff(ws, ds[0]), n = ds.length;
+      let ln = ends.findIndex(e => e < a); if (ln < 0) { ln = ends.length; ends.push(a + n - 1); } else ends[ln] = a + n - 1; return {x, a, n, ln}; });
+    const r0 = row; row += ends.length;
+    return `<div class="tl5-lab" style="grid-row:${r0} / span ${ends.length}">${esc(tr(l))}</div>` + placed.map(({x, a, n, ln}) =>
+      `<button type="button" class="tl5-clip ${x.status === 'completed' ? 'done' : ''} ${isLate(x) ? 'late' : ''}" data-action="openTask" data-id="${esc(x.id)}" style="grid-column:${a + 2} / span ${n};grid-row:${r0 + ln};--ic:${esc(itemColor(x))}" title="${esc(x.title)}">${k === 'timed' ? `<span class="ltr">${esc(x.dueTime)}</span> ` : ''}${esc(x.title)}</button>`).join('');
+  }).join('');
+  const todayCol = days.indexOf(TODAY);
+  return `<div class="tl5-scroll"><div class="tl5-grid">
+      <div></div>${days.map(d => `<button type="button" class="tl5-day ${d === TODAY ? 'today' : ''}" data-action="goDay" data-d="${d}">${esc(dayName(d))} <b class="ltr">${dayNum(d)}</b></button>`).join('')}
+      ${tracks || `<div class="tl5-empty" style="grid-row:2">${esc(tr('أسبوعك فاضي.'))}</div>`}
+      ${todayCol >= 0 ? `<i class="tl5-head" style="--c:${todayCol}"></i>` : ''}
+    </div></div>`;
+}
+function pulseHtml() {
+  const ws = weekStart(0), we = addDays(ws, 6), people = S.team.filter(x => x.active);
+  const load = people.map(p => { const its = S.tasks.filter(t => isOpen(t) && isMine(t, p.id)); return {p, week: its.filter(t => itemDays(t).some(d => d >= ws && d <= we)).length, today: its.filter(t => onDay(t, TODAY)).length, late: its.filter(isLate).length}; }).sort((a, b) => b.week - a.week);
+  const mx = Math.max(1, ...load.map(x => x.week));
+  const deliv = projectList().filter(p => p.status === 'active' && p.deadline && p.deadline >= TODAY && p.deadline <= addDays(TODAY, 14)).sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const atClient = S.v6 ? S.rAssets.filter(a => a.status === 'client') : [];
+  return `<div class="pu-grid">
+    <div class="panel5"><div class="sec-h"><h3>${esc(tr('مين عليه شو هالأسبوع'))}</h3></div>${load.map(x => `<button type="button" class="pu-row" data-action="agendaOf" data-id="${esc(x.p.id)}">${avatar(x.p.name, x.p.id)}<b>${esc(x.p.name)}</b><span class="pu-bar"><i style="width:${Math.round(x.week / mx * 100)}%"></i></span><em class="ltr">${x.week}</em>${x.late ? `<span class="tg hot">${x.late}</span>` : ''}</button>`).join('')}</div>
+    <div class="panel5"><div class="sec-h"><h3>${esc(tr('تسليمات المشاريع (أسبوعين)'))}</h3></div>${deliv.length ? deliv.map(p => `<button type="button" class="pu-d" data-action="openProject" data-key="${esc(p.id)}"><span class="ltr">${esc(fmtDate(p.deadline))}</span><b>${esc(p.name)}</b><small>${esc(tr('بعد {n} يوم', {n: dayDiff(TODAY, p.deadline)}))}</small></button>`).join('') : `<div class="vw-empty">${esc(tr('ما في تسليمات قريبة'))}</div>`}
+      ${atClient.length ? `<div class="pg-h">${esc(tr('عند الزبون للمراجعة'))}</div>${atClient.map(a => `<button type="button" class="pu-d" data-action="openReview" data-id="${esc(a.id)}"><i data-lucide="clapperboard"></i><b>${esc(a.title)}</b><small>${esc((projById(a.projectId) || {}).name || '')}</small></button>`).join('')}` : ''}</div>
+    <div class="panel5 pu-cash"><div class="sec-h"><h3>${esc(tr('الصندوق'))}</h3></div><div id="puCash"><span class="muted small">…</span></div><button type="button" class="link" data-action="view" data-view="finance">${esc(tr('افتح المالية'))}</button></div>
+  </div>`;
+}
+async function fillPulseCash() {
+  const f = window.AskonFinance && window.AskonFinance.peek ? await window.AskonFinance.peek() : null, el = byId('puCash'); if (!el) return;
+  el.innerHTML = f && f.balance != null ? `<div class="big-num ltr ${f.balance < 0 ? 'c-err' : ''}">${esc(f.money(f.balance))}</div><div class="muted small">${esc(tr('الرصيد الحالي'))}</div>` : `<span class="muted small">${esc(tr('ما في وصول للشيت المالي'))}</span>`;
+}
+
+/* ---------- التذكيرات (داخل المنصة) + الإشعارات (Web Push) ---------- */
+function remindAt(t) { if (t.remindBefore == null || !t.dueDate) return null; const d = new Date(t.dueDate + 'T' + (t.dueTime && !t.allDay ? t.dueTime : '09:00') + ':00'); return new Date(d.getTime() - t.remindBefore * 60e3); }
+let remindShown = new Set(); try { remindShown = new Set(JSON.parse(localStorage.getItem('askon_reminded') || '[]')); } catch (e) {}
+function checkReminders() {
+  if (!S.me || !S.tasks.length) return;
+  const now = Date.now();
+  S.tasks.filter(t => isOpen(t) && isMine(t)).forEach(t => {
+    const r = remindAt(t); if (!r) return; const key = t.id + '@' + r.getTime();
+    if (r.getTime() <= now && r.getTime() > now - 15 * 60e3 && !remindShown.has(key)) {
+      remindShown.add(key);
+      toast(tr('⏰ تذكير: {t}', {t: t.title}) + (t.dueTime && !t.allDay ? ' · ' + t.dueTime : ''), 'ok');
+      try { if (!localStorage.getItem('askon_push') && 'Notification' in window && Notification.permission === 'granted' && document.hidden && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('⏰ ' + t.title, {body: t.dueTime ? tr('الساعة {h}', {h: t.dueTime}) : '', tag: 'r:' + t.id, data: {url: location.origin + '/#task=' + t.id}})); } catch (e) {}
+    }
+  });
+  try { localStorage.setItem('askon_reminded', JSON.stringify([...remindShown].slice(-200))); } catch (e) {}
+}
+setInterval(checkReminders, 30e3);
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function registerSW() { if (!('serviceWorker' in navigator) || window.ASKON_DEMO) return null; try { return await navigator.serviceWorker.register('/sw.js'); } catch (e) { return null; } }
+async function enablePush() {
+  if (!pushSupported()) { toast(/iPhone|iPad/.test(navigator.userAgent) ? 'عالآيفون: ضيف المنصة عالشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية)، وافتحها من هونيك وجرّب' : 'هالمتصفح ما بيدعم الإشعارات', 'err'); return; }
+  const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('لازم تسمح بالإشعارات من إعدادات المتصفح', 'err'); return; }
+  try {
+    const reg = await registerSW() || await navigator.serviceWorker.ready;
+    const {key} = await fetch(RV_API + '/api/vapid').then(r => r.json());
+    const sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), c => c.charCodeAt(0))});
+    const j = sub.toJSON();
+    const {error} = await sb.from('push_subs').upsert({user_id: S.me, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 160)}, {onConflict: 'endpoint'});
+    if (error) throw error;
+    try { localStorage.setItem('askon_push', '1'); } catch (e) {}
+    await rvApi('/api/push/test', {method: 'POST', body: '{}'}).catch(() => {});
+    toast('تفعّلت الإشعارات على هالجهاز ✓', 'ok'); renderPushItem();
+  } catch (e) { toast(tr('تعذّر تفعيل الإشعارات: {e}', {e: e.message || ''}), 'err'); }
+}
+function renderPushItem() { const el = byId('pushItem'); if (!el) return; let on = false; try { on = !!localStorage.getItem('askon_push') && Notification.permission === 'granted'; } catch (e) {} el.querySelector('span').textContent = tr(on ? 'الإشعارات شغّالة ✓ (جرّب)' : 'فعّل الإشعارات على هالجهاز'); }
+async function pushToggle() { let on = false; try { on = !!localStorage.getItem('askon_push') && Notification.permission === 'granted'; } catch (e) {} if (on) { await rvApi('/api/push/test', {method: 'POST', body: '{}'}).then(() => toast('انبعت إشعار تجريبي')).catch(e => toast(e.message, 'err')); } else enablePush(); }
+/* المدير: ربط خادم الإشعارات بالداتابيس — مرة وحدة، لحاله */
+async function ensureCronLink() {
+  if (!isAdmin() || !S.v6 || window.ASKON_DEMO) return;
+  try { if (localStorage.getItem('askon_cron_v1')) return; } catch (e) {}
+  try { const j = await rvApi('/api/setup', {method: 'POST', body: '{}'}); const {error} = await sb.rpc('askon_set_secret', {k: 'cron', v: j.cron}); if (!error) localStorage.setItem('askon_cron_v1', '1'); } catch (e) {}
+}
+
+/* ---------- غرفة العرض: داخل صفحة المشروع ---------- */
+function reviewSection(p) {
+  if (!S.v6 || !p.id) return '';
+  const as = rvAssetsOf(p.id), canW = level('projects') !== 'none' && (isAdmin() || level('studio') === 'edit' || level('projects') === 'edit');
+  return `<section class="rv-sec" aria-labelledby="rvH"><div class="sec-h"><h2 id="rvH"><i data-lucide="clapperboard"></i> ${esc(tr('غرفة العرض'))}</h2><span class="muted small">${esc(tr('نسخ الفيديو، ملاحظات على الثانية، ورابط للزبون'))}</span><span class="grow"></span>${canW ? `<button type="button" class="btn btn-rec sm" data-action="newAsset"><span class="rb" aria-hidden="true"></span><span>${esc(tr('تسليم جديد'))}</span></button>` : ''}</div>
+    ${as.length ? `<div class="rv-grid">${as.map(a => { const v = rvLatest(a.id), up = rvVersionsOf(a.id).some(x => x.state === 'uploading'), oc = rvOpenClient(a.id), st = RV_STATUS[a.status], ow = mem(a.ownerId);
+      return `<button type="button" class="rv-card" data-action="openReview" data-id="${esc(a.id)}"><span class="rv-th"><span class="ltr">${v ? 'V' + v.n : up ? '…' : '—'}</span>${v && v.duration ? `<em class="ltr">${esc(fmtTC(v.duration))}</em>` : ''}</span>
+        <span class="rv-t"><b>${esc(a.title)}</b><span class="tg ${st[1]}">${esc(tr(st[0]))}</span><small>${esc([ow ? ow.name : '', v ? agoText(v.at) : tr('لسا ما انرفع شي')].filter(Boolean).join(' · '))}${oc ? ` · <span class="c-gold">${esc(tr('{n} ملاحظات زبون', {n: oc}))}</span>` : ''}</small></span></button>`; }).join('')}</div>`
+      : `<div class="vw-empty">${esc(tr('ما في تسليمات بعد. «تسليم جديد» = فيديو بدكن تراجعوه أو تبعتوه للزبون.'))}</div>`}
+  </section>`;
+}
+function openAssetModal() {
+  const p = curProject(); if (!p || !p.id) return;
+  byId('raTitle').value = ''; byId('raOwner').innerHTML = S.team.filter(x => x.active).map(x => `<option value="${esc(x.id)}" ${x.id === S.me ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  openModal('assetModal'); setTimeout(() => byId('raTitle').focus(), 200);
+}
+async function saveAsset() {
+  const p = curProject(), title = byId('raTitle').value.trim(); if (!p || !title) { toast('اكتب اسم التسليم', 'err'); return; }
+  const d = await run(sb.from('review_assets').insert({project_id: p.id, title: title.slice(0, 160), owner_id: byId('raOwner').value || S.me, created_by: S.me})); if (!d) return;
+  closeModal('assetModal'); await refresh(); openReview(d[0].id);
+}
+
+/* ---------- غرفة العرض: المشغّل ---------- */
+const RV = {id: null, v: null, filter: 'all', cap: null, up: null};
+function openReview(id) { const a = S.rAssets.find(x => x.id === id); if (!a) return; RV.id = id; const vs = rvVersionsOf(id).filter(x => x.state === 'ready'); RV.v = vs.length ? vs[vs.length - 1].id : null; RV.cap = null; RV.filter = 'all'; renderReview(true); openModal('reviewRoom'); }
+function rvCanManage() { return isAdmin() || level('projects') === 'edit'; }
+function renderReview(fresh) {
+  const a = S.rAssets.find(x => x.id === RV.id), box = byId('rvBox'); if (!a || !box) return;
+  const p = projById(a.projectId), vs = rvVersionsOf(a.id), v = vs.find(x => x.id === RV.v), st = RV_STATUS[a.status];
+  const links = S.rLinks.filter(l => l.assetId === a.id), canW = isAdmin() || level('studio') === 'edit' || level('projects') === 'edit';
+  const cs = v ? S.rComments.filter(c => c.versionId === v.id && (RV.filter === 'all' || (RV.filter === 'open' ? !c.resolved : c.source === RV.filter))).sort((x, y) => x.t - y.t) : [];
+  const uploading = vs.filter(x => x.state === 'uploading');
+  box.innerHTML = `
+  <header class="rr-head">
+    <button type="button" class="icon-btn" data-action="closeReview2" aria-label="${esc(tr('إغلاق'))}"><i data-lucide="x"></i></button>
+    <div class="rr-t"><div class="kick ltr">REVIEW ROOM · ${esc(p ? p.name : '')}</div><h2>${esc(a.title)}</h2></div>
+    <span class="tg ${st[1]}">${esc(tr(st[0]))}</span><span class="grow"></span>
+    <div class="seg">${vs.filter(x => x.state === 'ready').map(x => `<button type="button" class="${x.id === RV.v ? 'on' : ''}" data-action="rvVersion" data-id="${esc(x.id)}">V${x.n}${x.shared ? ' <i class="sh-dot" title="' + esc(tr('مشاركة مع الزبون')) + '"></i>' : ''}</button>`).join('') || `<button type="button" disabled>—</button>`}</div>
+    ${canW ? `<button type="button" class="btn btn-ghost" data-action="rvUpload"><i data-lucide="upload"></i><span>${esc(tr('رفع نسخة جديدة'))}</span></button>` : ''}
+    ${rvCanManage() && v && !v.shared ? `<button type="button" class="btn btn-gold" data-action="rvShare"><i data-lucide="send"></i><span>${esc(tr('جاهزة للعميل'))}</span></button>` : ''}
+    ${rvCanManage() ? `<button type="button" class="btn btn-rec" data-action="rvLinks"><span class="rb" aria-hidden="true"></span><span>${esc(tr('رابط الزبون'))}${links.length ? ` · ${links.filter(l => l.active).length}` : ''}</span></button>` : ''}
+  </header>
+  ${uploading.length || RV.up ? `<div class="rr-up">${RV.up ? `<b>${esc(RV.up.label)}</b><span class="bar"><i style="width:${RV.up.pct}%"></i></span><em class="ltr">${RV.up.pct}%</em>` : `<span class="muted small">${esc(tr('في نسخة ما كمّل رفعها.'))}</span>${uploading.map(x => `<button type="button" class="link small" data-action="rvDropVersion" data-id="${esc(x.id)}">${esc(tr('احذف V{n} الناقصة', {n: x.n}))}</button>`).join('')}`}</div>` : ''}
+  <div class="rr-body">
+    <section class="rr-stage">
+      ${v ? `<video id="rvVideo" controls playsinline preload="metadata"></video>
+      <div class="rr-tl" id="rvTl" aria-label="${esc(tr('التايملاين'))}"><div class="track"></div><div class="fill" id="rvFill"></div><div id="rvMk"></div><div class="head" id="rvHead"></div></div>
+      <div class="rr-tlbar"><span class="ltr tc" id="rvNow">00:00</span><span class="grow"></span><span class="lg"><i class="mk-team"></i>${esc(tr('الفريق'))}</span><span class="lg"><i class="mk-client"></i>${esc(tr('الزبون'))}</span>${v.origKey ? `<button type="button" class="link small" data-action="rvDownload"><i data-lucide="download"></i>${esc(tr('الأصلية'))} <span class="ltr">${esc(fmtSize(v.origSize))}</span></button>` : ''}</div>
+      ${v.note ? `<div class="notice small">${esc(v.note)}</div>` : ''}`
+      : `<div class="rr-empty"><i data-lucide="film"></i><b>${esc(tr('لسا ما في نسخة'))}</b><span>${esc(tr('ارفع نسخة المراجعة (MP4) — والأصلية إذا بدك'))}</span>${canW ? `<button type="button" class="btn btn-rec" data-action="rvUpload"><span class="rb"></span><span>${esc(tr('رفع V1'))}</span></button>` : ''}</div>`}
+    </section>
+    <aside class="rr-side">
+      ${v ? `<div class="seg sm">${[['all', 'الكل'], ['open', 'مفتوحة'], ['team', 'الفريق'], ['client', 'الزبون']].map(([k, l]) => `<button type="button" class="${RV.filter === k ? 'on' : ''}" data-action="rvFilter" data-f="${k}">${esc(tr(l))}</button>`).join('')}</div>
+      <div class="rr-list">${cs.length ? cs.map(c => { const au = mem(c.author), mineC = c.author === S.me;
+        return `<div class="rc ${c.source} ${c.resolved ? 'done' : ''}"><button type="button" class="rc-t ltr" data-action="rvSeek" data-t="${c.t}">${esc(fmtTC(c.t))}</button>
+          <div class="rc-b"><div class="rc-h"><b>${esc(c.source === 'client' ? (c.clientName || tr('الزبون')) : (au ? au.name : tr('عضو')))}</b>${c.source === 'client' ? `<span class="tg gold">${esc(tr('زبون'))}</span>` : ''}<time>${esc(agoText(c.at))}</time></div><p>${esc(c.body)}</p></div>
+          <span class="rc-a">${canW ? `<button type="button" class="ir-chk" style="--ic:var(--pos)" data-action="rvResolve" data-id="${esc(c.id)}" aria-pressed="${c.resolved}" aria-label="${esc(tr(c.resolved ? 'رجّعها مفتوحة' : 'انعدّلت'))}"><i data-lucide="check"></i></button>` : ''}${mineC || isAdmin() ? `<button type="button" class="cmt-x" data-action="rvDelComment" data-id="${esc(c.id)}" aria-label="${esc(tr('حذف'))}"><i data-lucide="x"></i></button>` : ''}</span></div>`; }).join('') : `<div class="vw-empty">${esc(tr(RV.filter === 'all' ? 'ما في ملاحظات على هالنسخة بعد' : 'ما في شي هون'))}</div>`}</div>
+      ${canW ? `<div class="rr-cmp"><div class="rr-at">${esc(tr('ملاحظة عند'))} <span class="qa-chip ltr" id="rvCap">00:00</span><span class="grow"></span><span class="muted small" id="rvPaused"></span></div>
+        <textarea id="rvBody" class="input" rows="2" maxlength="2000" placeholder="${esc(tr('اكتب الملاحظة… الفيديو بيوقف لحاله على اللحظة'))}" aria-label="${esc(tr('ملاحظة'))}"></textarea>
+        <button type="button" class="btn btn-primary" data-action="rvSend">${esc(tr('أضف الملاحظة'))}</button></div>` : ''}` : ''}
+    </aside>
+  </div>`;
+  icons();
+  if (v) {
+    const vid = byId('rvVideo');
+    rvApi('/api/team/media', {method: 'POST', body: JSON.stringify({v: v.id, kind: 'review'})}).then(j => { if (byId('rvVideo') === vid) { vid.src = j.url; if (RV.seek) { vid.currentTime = RV.seek; RV.seek = null; } } }).catch(e => toast(tr('تعذّر تشغيل الفيديو: {e}', {e: e.message}), 'err'));
+    vid.addEventListener('timeupdate', rvTick); vid.addEventListener('loadedmetadata', () => { rvMarks(); rvTick(); });
+    const tl = byId('rvTl'); tl.onpointerdown = e => { rvSeekAt(e); tl.setPointerCapture(e.pointerId); tl.onpointermove = rvSeekAt; }; tl.onpointerup = () => { tl.onpointermove = null; };
+    const ta = byId('rvBody'); if (ta) { ta.addEventListener('focus', () => { if (!vid.paused) vid.pause(); RV.cap = vid.currentTime || 0; byId('rvCap').textContent = fmtTC(RV.cap); byId('rvPaused').textContent = tr('⏸ موقّف'); }); ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) rvSend(); }); }
+  }
+}
+function rvPos(t) { const vid = byId('rvVideo'); return vid && vid.duration ? Math.max(0, Math.min(100, t / vid.duration * 100)) : 0; }
+function rvTick() { const vid = byId('rvVideo'); if (!vid) return; byId('rvNow').textContent = fmtTC(vid.currentTime) + (vid.duration ? ' / ' + fmtTC(vid.duration) : ''); byId('rvFill').style.width = rvPos(vid.currentTime) + '%'; byId('rvHead').style.insetInlineStart = rvPos(vid.currentTime) + '%'; const ta = byId('rvBody'); if (ta && document.activeElement !== ta) byId('rvCap').textContent = fmtTC(vid.currentTime); }
+function rvSeekAt(e) { const vid = byId('rvVideo'), r = byId('rvTl').getBoundingClientRect(); let x = (e.clientX - r.left) / r.width; if (document.documentElement.dir === 'rtl') x = 1 - x; if (vid.duration) vid.currentTime = Math.max(0, Math.min(1, x)) * vid.duration; }
+function rvMarks() { const el = byId('rvMk'); if (!el) return; el.innerHTML = S.rComments.filter(c => c.versionId === RV.v).map(c => `<button type="button" class="mk ${c.source} ${c.resolved ? 'done' : ''}" style="inset-inline-start:${rvPos(c.t)}%" data-action="rvSeek" data-t="${c.t}" title="${esc(fmtTC(c.t) + ' — ' + c.body.slice(0, 60))}" aria-label="${esc(fmtTC(c.t))}"></button>`).join(''); $$('#rvMk .mk').forEach(b => b.addEventListener('pointerdown', e => e.stopPropagation())); }
+function rvSeek(t) { const vid = byId('rvVideo'); if (!vid) return; vid.currentTime = +t; vid.play().catch(() => {}); }
+async function rvSend() {
+  const ta = byId('rvBody'), body = ta ? ta.value.trim() : '', vid = byId('rvVideo'); if (!body || !RV.v) return;
+  const t = RV.cap != null ? RV.cap : (vid ? vid.currentTime : 0);
+  const d = await run(sb.from('review_comments').insert({version_id: RV.v, t: Math.round(t * 10) / 10, body: body.slice(0, 2000), source: 'team', author: S.me})); if (!d) return;
+  S.rComments.push(fromRC(d[0])); RV.cap = null; RV.seek = vid ? vid.currentTime : null;
+  const a = S.rAssets.find(x => x.id === RV.id);
+  if (a && a.status === 'internal') { await sb.from('review_assets').update({status: 'changes', updated_at: new Date().toISOString()}).eq('id', a.id); a.status = 'changes'; }
+  if (a && a.ownerId && a.ownerId !== S.me) { try { await sb.from('activity').insert({actor: S.me, kind: 'comment', detail: `${a.title} @ ${fmtTC(t)}: ${body.slice(0, 120)}`, targets: [a.ownerId], project_id: a.projectId, meta: {asset: a.id, asset_title: a.title, t}}); } catch (e) {} }
+  renderReview();
+}
+async function rvResolve(id) { const c = S.rComments.find(x => x.id === id); if (!c) return; c.resolved = !c.resolved; const vid = byId('rvVideo'); RV.seek = vid ? vid.currentTime : null; renderReview(); await run(sb.from('review_comments').update({resolved: c.resolved, resolved_by: c.resolved ? S.me : null}).eq('id', id)); }
+async function rvDelComment(id) { if (!await run(sb.from('review_comments').delete().eq('id', id))) return; S.rComments = S.rComments.filter(x => x.id !== id); const vid = byId('rvVideo'); RV.seek = vid ? vid.currentTime : null; renderReview(); }
+async function rvShare() {
+  const a = S.rAssets.find(x => x.id === RV.id), v = S.rVersions.find(x => x.id === RV.v); if (!a || !v) return;
+  if (!await run(sb.from('review_versions').update({shared: true}).eq('id', v.id))) return;
+  await sb.from('review_assets').update({status: 'client', updated_at: new Date().toISOString()}).eq('id', a.id);
+  v.shared = true; a.status = 'client'; toast(tr('V{n} صارت مشاركة مع الزبون', {n: v.n}), 'ok');
+  if (!S.rLinks.some(l => l.assetId === a.id && l.active)) await rvNewLink(true); else { renderReview(); rvShowLinks(); }
+}
+async function rvDownload() { const v = S.rVersions.find(x => x.id === RV.v); if (!v) return; try { const j = await rvApi('/api/team/media', {method: 'POST', body: JSON.stringify({v: v.id, kind: 'orig'})}); location.href = j.url; } catch (e) { toast(e.message, 'err'); } }
+async function rvDropVersion(id) {
+  const v = S.rVersions.find(x => x.id === id); if (!v) return;
+  confirmBox('حذف النسخة', tr('بتنحذف V{n} وملفاتها وملاحظاتها نهائياً.', {n: v.n}), async () => {
+    try { await rvApi('/api/del', {method: 'POST', body: JSON.stringify({v: id})}); } catch (e) {}
+    if (await run(sb.from('review_versions').delete().eq('id', id))) { toast('انحذفت'); await refresh(); if (RV.v === id) RV.v = (rvLatest(RV.id) || {}).id || null; renderReview(); }
+  }, 'حذف');
+}
+/* رفع نسخة: نسخة مراجعة (MP4) + أصلية اختيارية — على قطع بتكمّل إذا انقطع النت */
+function rvUploadDialog() { byId('upReview').value = ''; byId('upOrig').value = ''; byId('upNote').value = ''; byId('upInfo').textContent = ''; openModal('uploadModal'); }
+function fileDuration(file) { return new Promise(res => { try { const v = document.createElement('video'), u = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { res(isFinite(v.duration) ? v.duration : 0); URL.revokeObjectURL(u); }; v.onerror = () => { res(0); URL.revokeObjectURL(u); }; v.src = u; setTimeout(() => res(0), 8000); } catch (e) { res(0); } }); }
+async function uploadFile(vid, kind, file, label, base, span) {
+  const st = await rvApi('/api/up/start', {method: 'POST', body: JSON.stringify({v: vid, kind, name: file.name, size: file.size, type: file.type || 'video/mp4'})});
+  const n = Math.max(1, Math.ceil(file.size / st.part)), parts = [];
+  const {data: {session}} = await sb.auth.getSession();
+  for (let i = 0; i < n; i++) {
+    const blob = file.slice(i * st.part, Math.min(file.size, (i + 1) * st.part));
+    let ok = false, err;
+    for (let tries = 0; tries < 4 && !ok; tries++) {
+      try {
+        const res = await new Promise((resolve, reject) => {
+          const x = new XMLHttpRequest(); x.open('PUT', `${RV_API}/api/up/part?key=${encodeURIComponent(st.key)}&id=${encodeURIComponent(st.id)}&n=${i + 1}`);
+          x.setRequestHeader('authorization', 'Bearer ' + session.access_token);
+          x.upload.onprogress = e => { if (e.lengthComputable) { RV.up = {label, pct: Math.round(base + span * ((i * st.part + e.loaded) / file.size))}; rvUpTick(); } };
+          x.onload = () => x.status < 300 ? resolve(JSON.parse(x.responseText)) : reject(new Error('part ' + x.status)); x.onerror = () => reject(new Error('network')); x.send(blob);
+        });
+        parts.push(res); ok = true;
+      } catch (e) { err = e; await new Promise(r => setTimeout(r, 1500 * (tries + 1))); }
+    }
+    if (!ok) { await rvApi('/api/up/abort', {method: 'POST', body: JSON.stringify({key: st.key, id: st.id})}).catch(() => {}); throw err; }
+  }
+  const done = await rvApi('/api/up/done', {method: 'POST', body: JSON.stringify({key: st.key, id: st.id, parts})});
+  return {key: done.key, size: done.size};
+}
+function rvUpTick() { const box = $('.rr-up'); if (box && RV.up) { box.querySelector('b').textContent = RV.up.label; box.querySelector('.bar i').style.width = RV.up.pct + '%'; box.querySelector('em').textContent = RV.up.pct + '%'; } else if (RV.up) renderReview(); }
+async function startUpload() {
+  const fr = byId('upReview').files[0], fo = byId('upOrig').files[0], note = byId('upNote').value.trim().slice(0, 400);
+  if (!fr) { toast('اختار نسخة المراجعة (MP4)', 'err'); return; }
+  if (!/mp4|quicktime|webm/i.test(fr.type) && !/\.(mp4|m4v|mov|webm)$/i.test(fr.name)) { toast('نسخة المراجعة لازم تكون MP4', 'err'); return; }
+  if (RV.up) { toast('في رفع شغّال', 'err'); return; }
+  const a = S.rAssets.find(x => x.id === RV.id); if (!a) return;
+  closeModal('uploadModal');
+  const n = Math.max(0, ...rvVersionsOf(a.id).map(x => x.n)) + 1, dur = await fileDuration(fr);
+  const d = await run(sb.from('review_versions').insert({asset_id: a.id, n, state: 'uploading', note: note || null, uploaded_by: S.me, duration: dur ? Math.round(dur * 10) / 10 : null})); if (!d) return;
+  const vid = d[0].id; S.rVersions.push(fromRV(d[0]));
+  const total = fr.size + (fo ? fo.size : 0), spanR = fo ? Math.round(fr.size / total * 100) : 100;
+  RV.up = {label: tr('عم يرفع V{n} — نسخة المراجعة', {n}), pct: 0}; renderReview();
+  window.onbeforeunload = () => tr('في رفع شغّال');
+  try {
+    const r = await uploadFile(vid, 'review', fr, tr('عم يرفع V{n} — نسخة المراجعة', {n}), 0, spanR);
+    const upd = {file_key: r.key, file_name: fr.name.slice(0, 200), file_size: r.size, mime: (fr.type || 'video/mp4').slice(0, 80)};
+    if (fo) { const o = await uploadFile(vid, 'orig', fo, tr('عم يرفع V{n} — النسخة الأصلية', {n}), spanR, 100 - spanR); Object.assign(upd, {orig_key: o.key, orig_name: fo.name.slice(0, 200), orig_size: o.size}); }
+    upd.state = 'ready';
+    if (!await run(sb.from('review_versions').update(upd).eq('id', vid))) throw new Error('db');
+    await sb.from('review_assets').update({status: 'internal', updated_at: new Date().toISOString()}).eq('id', a.id);
+    const admins = S.team.filter(x => x.isAdmin && x.active && x.id !== S.me).map(x => x.id);
+    if (admins.length) { try { await sb.from('activity').insert({actor: S.me, kind: 'review_ready', detail: `${a.title} V${n}`, targets: admins, project_id: a.projectId, meta: {asset: a.id, asset_title: a.title}}); } catch (e) {} }
+    RV.up = null; window.onbeforeunload = null; toast(tr('انرفعت V{n} ✓', {n}), 'ok');
+    await refresh(); RV.v = vid; renderReview();
+  } catch (e) { RV.up = null; window.onbeforeunload = null; toast(tr('وقف الرفع: {e}. فيك تحذف النسخة الناقصة وتعيد.', {e: e.message || ''}), 'err'); await refresh(); renderReview(); }
+}
+/* روابط الزبون */
+function rvLinkUrl(l) { return `${RV_API}/r/${l.token}`; }
+function rvShowLinks() {
+  const a = S.rAssets.find(x => x.id === RV.id); if (!a) return;
+  const links = S.rLinks.filter(l => l.assetId === a.id), shared = rvVersionsOf(a.id).filter(v => v.shared && v.state === 'ready');
+  byId('lkBox').innerHTML = `
+    ${shared.length ? `<p class="muted small">${esc(tr('الزبون بيشوف: {v}', {v: shared.map(v => 'V' + v.n).join('، ')}))}</p>` : `<p class="notice small">${esc(tr('لسا ما في نسخة «جاهزة للعميل». الزبون رح يشوف رسالة إنه لسا ما في شي.'))}</p>`}
+    ${links.map(l => `<div class="lk ${l.active ? '' : 'off'}">
+      <div class="lk-url"><input class="input ltr" readonly value="${esc(rvLinkUrl(l))}" aria-label="${esc(tr('الرابط'))}"><button type="button" class="btn btn-primary sm" data-action="lkCopy" data-id="${esc(l.id)}">${esc(tr('نسخ'))}</button><a class="btn btn-ghost sm" href="https://wa.me/?text=${encodeURIComponent(tr('مرحبا! هاد رابط مراجعة «{t}» من آسكون، فيك تحضر الفيديو وتكتب ملاحظاتك على أي ثانية: ', {t: a.title}) + rvLinkUrl(l))}" target="_blank" rel="noopener">WhatsApp</a></div>
+      ${l.approvedAt ? `<div class="banner-ok">${esc(tr('✓ {n} وافق على V{v} — {d}', {n: l.approvedName || tr('الزبون'), v: (S.rVersions.find(v => v.id === l.approvedV) || {}).n || '?', d: fmtDate(l.approvedAt.slice(0, 10))}))}</div>` : ''}
+      <div class="lk-opts">
+        <label class="field check"><input type="checkbox" data-change="lkActive" data-id="${esc(l.id)}" ${l.active ? 'checked' : ''}><span>${esc(tr('الرابط شغّال'))}</span></label>
+        <label class="field check"><input type="checkbox" data-change="lkDl" data-id="${esc(l.id)}" ${l.dl ? 'checked' : ''}><span>${esc(tr('يقدر ينزّل الأصلية'))}</span></label>
+        <label class="field"><span>${esc(tr('ينتهي بـ'))}</span><input type="date" class="input sm" data-change="lkExp" data-id="${esc(l.id)}" value="${esc(l.expires)}"></label>
+        <label class="field"><span>${esc(tr(l.hasPass ? 'كلمة سر (موجودة — اكتب جديدة أو فرّغ لشيلها)' : 'كلمة سر (اختياري)'))}</span><input type="text" class="input sm" maxlength="60" data-change="lkPass" data-id="${esc(l.id)}" placeholder="${esc(l.hasPass ? '••••' : '')}"></label>
+      </div></div>`).join('')}
+    <button type="button" class="btn btn-ghost" data-action="lkNew"><i data-lucide="plus"></i><span>${esc(tr(links.length ? 'رابط تاني' : 'اعمل رابط'))}</span></button>`;
+  openModal('linkModal'); icons();
+}
+async function rvNewLink(show) {
+  const a = S.rAssets.find(x => x.id === RV.id); if (!a) return;
+  const d = await run(sb.from('review_links').insert({asset_id: a.id, created_by: S.me})); if (!d) return;
+  S.rLinks.push(fromRL(d[0])); renderReview(); rvShowLinks();
+}
+async function lkUpdate(id, patch, label) { if (await run(sb.from('review_links').update(patch).eq('id', id))) { const l = S.rLinks.find(x => x.id === id); if (l) Object.assign(l, {active: patch.active ?? l.active, dl: patch.allow_download ?? l.dl, expires: patch.expires_at !== undefined ? (patch.expires_at || '').slice(0, 10) : l.expires}); toast(label || 'انحفظ'); } }
+
+/* ---------- العملاء ---------- */
+function renderClients() {
+  const box = byId('projBox'); if (!box) return;
+  if (S.clientKey) { const c = S.clients.find(x => x.id === S.clientKey); if (c) return renderClientPage(c); S.clientKey = null; }
+  const pj = c => projectList().filter(p => p.id && (p.clientId === c.id || (!p.clientId && p.client === c.name)) && p.status !== 'rejected');
+  box.innerHTML = `${projTabs()}
+    <div class="pj-top"><span class="muted">${esc(tr('{n} عملاء', {n: S.clients.length}))}</span><span class="grow"></span>${isAdmin() || level('projects') === 'edit' ? `<button type="button" class="btn btn-rec" data-action="newClient"><span class="rb"></span><span>${esc(tr('عميل جديد'))}</span></button>` : ''}</div>
+    <div class="pgrid5">${S.clients.length ? S.clients.map(c => { const ps = pj(c), act = ps.filter(p => p.status === 'active'), rv = S.rAssets.filter(a => ps.some(p => p.id === a.projectId) && a.status === 'client').length;
+      return `<button type="button" class="pc5 cl5" data-action="openClient" data-id="${esc(c.id)}"><span class="pc5-h">${avatar(c.name, c.id)}<b>${esc(c.name)}</b></span><span class="pc5-c">${esc([c.contact, c.phone].filter(Boolean).join(' · ') || '—')}</span>
+        <span class="pc5-f"><span class="tg">${esc(tr('{n} مشاريع', {n: ps.length}))}</span>${act.length ? `<span class="tg pos">${esc(tr('{n} شغّالة', {n: act.length}))}</span>` : ''}${rv ? `<span class="tg gold">${esc(tr('{n} بانتظار مراجعته', {n: rv}))}</span>` : ''}</span></button>`; }).join('') : `<div class="vw-empty big">${esc(tr(S.v6 ? 'ما في عملاء بعد' : 'العملاء بيشتغلوا بعد تحديث الداتابيس'))}</div>`}</div>`;
+}
+function projTabs() { return `<div class="pj-tabs seg"><button type="button" class="${S.projTab !== 'clients' ? 'on' : ''}" data-action="projTab" data-t="projects">${esc(tr('المشاريع'))}</button><button type="button" class="${S.projTab === 'clients' ? 'on' : ''}" data-action="projTab" data-t="clients">${esc(tr('العملاء'))}</button></div>`; }
+function renderClientPage(c) {
+  const box = byId('projBox'), canE = isAdmin() || level('projects') === 'edit';
+  const ps = projectList().filter(p => p.id && (p.clientId === c.id || (!p.clientId && p.client === c.name)) && p.status !== 'rejected');
+  const as = S.rAssets.filter(a => ps.some(p => p.id === a.projectId));
+  box.innerHTML = `${projTabs()}
+  <div class="pp-head"><button type="button" class="icon-btn" data-action="closeClient" aria-label="${esc(tr('رجوع'))}"><i data-lucide="arrow-right" class="flip"></i></button><div class="pp-name"><div class="kick ltr">CLIENT</div><h1>${esc(c.name)}</h1></div></div>
+  <div class="pp-wrap"><div class="pp-main">
+    <div class="sec-h"><h2>${esc(tr('المشاريع'))}</h2></div><div class="pgrid5">${ps.length ? ps.map(projCard5).join('') : `<div class="vw-empty">${esc(tr('ما في مشاريع لهالعميل'))}</div>`}</div>
+    <div class="sec-h" style="margin-top:20px"><h2>${esc(tr('غرفة العرض'))}</h2></div>${as.length ? `<div class="rv-grid">${as.map(a => { const v = rvLatest(a.id), st = RV_STATUS[a.status]; return `<button type="button" class="rv-card" data-action="openReview" data-id="${esc(a.id)}"><span class="rv-th"><span class="ltr">${v ? 'V' + v.n : '—'}</span></span><span class="rv-t"><b>${esc(a.title)}</b><span class="tg ${st[1]}">${esc(tr(st[0]))}</span><small>${esc((projById(a.projectId) || {}).name || '')}</small></span></button>`; }).join('')}</div>` : `<div class="vw-empty">—</div>`}
+  </div><aside class="pp-side">
+    <section class="panel5"><div class="sec-h"><h2>${esc(tr('بيانات التواصل'))}</h2></div>
+      <label class="field"><span>${esc(tr('الشخص المسؤول'))}</span><input class="input" id="clContact" maxlength="120" value="${esc(c.contact)}" ${canE ? '' : 'disabled'}></label>
+      <label class="field"><span>${esc(tr('الهاتف'))}</span><input class="input ltr" id="clPhone" maxlength="40" value="${esc(c.phone)}" ${canE ? '' : 'disabled'}></label>
+      <label class="field"><span>${esc(tr('الإيميل'))}</span><input class="input ltr" id="clEmail" maxlength="120" value="${esc(c.email)}" ${canE ? '' : 'disabled'}></label>
+      <label class="field"><span>${esc(tr('ملاحظات'))}</span><textarea class="input" id="clNotes" rows="3" maxlength="2000" ${canE ? '' : 'disabled'}>${esc(c.notes)}</textarea></label>
+      ${canE ? `<button type="button" class="btn btn-primary" data-action="saveClient" data-id="${esc(c.id)}">${esc(tr('حفظ'))}</button>` : ''}
+      ${c.phone ? `<a class="btn btn-ghost" href="https://wa.me/${esc(c.phone.replace(/[^\d]/g, ''))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+    </section>
+    ${isAdmin() ? `<section class="panel5"><div class="sec-h"><h2>${esc(tr('المالية'))}</h2><span class="lock-tag"><i data-lucide="lock"></i>${esc(tr('للمدير بس'))}</span></div><div id="clFin"><span class="muted small">…</span></div></section>` : ''}
+  </aside></div>`;
+  if (isAdmin()) (async () => { const f = window.AskonFinance && window.AskonFinance.peek ? await window.AskonFinance.peek() : null, el = byId('clFin'); if (!el) return;
+    if (!f) { el.innerHTML = `<span class="muted small">${esc(tr('ما في وصول للشيت المالي'))}</span>`; return; }
+    const norm = s => String(s || '').trim().toLowerCase(), fs = f.projects.filter(x => ps.some(p => norm(p.name) === norm(x.name)));
+    const sum = k => fs.reduce((a, x) => a + (+x[k] || 0), 0);
+    el.innerHTML = fs.length ? `<div class="fin3"><div><span>${esc(tr('العقود'))}</span><b class="ltr">${esc(f.money(sum('contract')))}</b></div><div><span>${esc(tr('المحصّل'))}</span><b class="ltr">${esc(f.money(sum('collected')))}</b></div><div><span>${esc(tr('الصافي'))}</span><b class="ltr">${esc(f.money(sum('net')))}</b></div></div>` : `<span class="muted small">${esc(tr('ما لقيت مشاريعه بالشيت المالي (المطابقة بالاسم).'))}</span>`; })();
+}
+async function saveClient(id) {
+  const row = {contact: byId('clContact').value.trim().slice(0, 120) || null, phone: byId('clPhone').value.trim().slice(0, 40) || null, email: byId('clEmail').value.trim().slice(0, 120) || null, notes: byId('clNotes').value.trim().slice(0, 2000) || null};
+  if (await run(sb.from('clients').update(row).eq('id', id))) { toast('انحفظ', 'ok'); await refresh(); }
+}
+async function newClient() {
+  byId('clnName').value = ''; openModal('clientModal'); setTimeout(() => byId('clnName').focus(), 200);
+}
+async function saveNewClient() {
+  const name = byId('clnName').value.trim().slice(0, 120); if (!name) return;
+  if (S.clients.some(c => c.name === name)) { toast('العميل موجود', 'err'); return; }
+  const d = await run(sb.from('clients').insert({name, created_by: S.me})); if (!d) return;
+  closeModal('clientModal'); S.clientKey = d[0].id; await refresh();
+}
+async function ensureClient(name) {
+  if (!S.v6 || !name) return null; const ex = S.clients.find(c => c.name === name); if (ex) return ex.id;
+  if (!(isAdmin() || level('projects') === 'edit')) return null;
+  try { const {data} = await sb.from('clients').insert({name, created_by: S.me}).select(); if (data && data[0]) { S.clients.push(fromClient(data[0])); return data[0].id; } } catch (e) {}
+  return null;
+}
+
+/* ---------- الملخص الأسبوعي (للمدير) ---------- */
+function weeklyHtml() {
+  const off = S.weekOff || 0, ws = weekStart(off), we = addDays(ws, 6), inW = iso => iso && iso.slice(0, 10) >= ws && iso.slice(0, 10) <= we;
+  const doneActs = dedupeById(S.activity.filter(a => a.kind === 'status' && a.detail === 'completed' && inW(a.at)));
+  const done = doneActs.map(a => S.tasks.find(t => t.id === a.taskId)).filter(t => t && t.status === 'completed');
+  const late = S.tasks.filter(t => isOpen(t) && t.dueDate && t.dueDate < (off === 0 ? TODAY : addDays(we, 1)));
+  const next = S.tasks.filter(t => isOpen(t) && t.dueDate && t.dueDate > we && t.dueDate <= addDays(we, 7)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const created = S.tasks.filter(t => inW(t.createdAt)).length;
+  const byPerson = S.team.filter(x => x.active).map(p => ({p, d: done.filter(t => isMine(t, p.id)).length, l: late.filter(t => isMine(t, p.id)).length})).filter(x => x.d || x.l).sort((a, b) => b.d - a.d);
+  const proj = projectList().filter(p => p.status === 'active' && p.id).map(p => { const st = stageProgress(p, p.tasks), cur = curOf(st); return {p, cur, done: p.tasks.filter(t => !isOpen(t)).length, total: p.tasks.length}; });
+  const rvActs = S.activity.filter(a => ['client_comment', 'client_approved', 'review_ready'].includes(a.kind) && inW(a.at));
+  const props = S.projects.filter(p => inW(p.createdAt) && ['proposed', 'active', 'rejected'].includes(p.status) && p.proposedBy);
+  const li = t => `<li><button type="button" class="link" data-action="openTask" data-id="${esc(t.id)}">${esc(t.title)}</button><small>${esc([projName(t), assigneesOf(t).map(a => a.name).join('، '), t.dueDate ? fmtDate(t.dueDate) : ''].filter(Boolean).join(' · '))}</small></li>`;
+  return `<div class="wk-head"><div class="seg">${[[-1, 'الأسبوع الماضي'], [0, 'هالأسبوع']].map(([k, l]) => `<button type="button" class="${off === k ? 'on' : ''}" data-action="weekOff" data-o="${k}">${esc(tr(l))}</button>`).join('')}</div><span class="muted ltr">${esc(fmtDate(ws))} – ${esc(fmtDate(we))}</span><span class="grow"></span><button type="button" class="btn btn-ghost" data-action="printWeekly"><i data-lucide="printer"></i><span>${esc(tr('طباعة / PDF'))}</span></button></div>
+  <div class="wk-sheet" id="wkSheet">
+    <div class="wk-title"><div class="kick ltr">ASKON · WEEKLY</div><h2>${esc(tr('الملخص الأسبوعي'))}</h2><span class="muted">${esc(fullDate(ws))} – ${esc(fullDate(we))}</span></div>
+    <div class="wk-kpis"><div><b class="ltr">${done.length}</b><span>${esc(tr('خلصت'))}</span></div><div class="${late.length ? 'hot' : ''}"><b class="ltr">${late.length}</b><span>${esc(tr('متأخرة'))}</span></div><div><b class="ltr">${next.length}</b><span>${esc(tr('الأسبوع الجاي'))}</span></div><div><b class="ltr">${created}</b><span>${esc(tr('انضافت'))}</span></div></div>
+    <div class="wk-cols">
+      <section><h3>✓ ${esc(tr('شو خلص'))}</h3>${done.length ? `<ul>${done.slice(0, 40).map(li).join('')}</ul>` : `<p class="muted">—</p>`}</section>
+      <section><h3>⚠ ${esc(tr('شو تأخر'))}</h3>${late.length ? `<ul>${late.slice(0, 40).map(li).join('')}</ul>` : `<p class="muted">${esc(tr('ولا شي متأخر 👏'))}</p>`}</section>
+      <section><h3>→ ${esc(tr('شو الجاي'))}</h3>${next.length ? `<ul>${next.slice(0, 40).map(li).join('')}</ul>` : `<p class="muted">—</p>`}</section>
+    </div>
+    <div class="wk-cols two">
+      <section><h3>${esc(tr('الفريق'))}</h3>${byPerson.length ? `<table class="tbl5 sm"><thead><tr><th>${esc(tr('العضو'))}</th><th>${esc(tr('خلّص'))}</th><th>${esc(tr('متأخر'))}</th></tr></thead><tbody>${byPerson.map(x => `<tr><th scope="row">${esc(x.p.name)}</th><td>${x.d}</td><td class="${x.l ? 'c-err' : ''}">${x.l}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">—</p>`}</section>
+      <section><h3>${esc(tr('المشاريع الشغّالة'))}</h3>${proj.length ? `<ul>${proj.map(x => `<li><button type="button" class="link" data-action="openProject" data-key="${esc(x.p.id)}">${esc(x.p.name)}</button><small>${esc([x.cur ? tr('المرحلة: {s}', {s: x.cur.name}) : '', `${x.done}/${x.total}`, x.p.deadline ? tr('التسليم {d}', {d: fmtDate(x.p.deadline)}) : ''].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul>` : `<p class="muted">—</p>`}
+        ${rvActs.length || props.length ? `<h3>${esc(tr('غرفة العرض والاقتراحات'))}</h3><ul>${rvActs.slice(0, 12).map(a => `<li>${esc(alertLine(a))}<small>${esc(a.detail.slice(0, 80))}</small></li>`).join('')}${props.map(p => `<li>${esc(tr('اقتراح: {n}', {n: p.name}))}<small>${esc(tr({proposed: 'بانتظار', active: 'انقبل', rejected: 'انرفض'}[p.status]))}</small></li>`).join('')}</ul>` : ''}</section>
+    </div>
+  </div>`;
+}
+function dedupeById(list) { const seen = new Set(); return list.filter(a => { if (seen.has(a.taskId)) return false; seen.add(a.taskId); return true; }); }
+
+/* ---------- روابط مباشرة (#task= / #project= / #admin=) ---------- */
+function handleHash(h) {
+  h = h || location.hash; if (!h || h.length < 2 || !S.me) return;
+  const q = new URLSearchParams(h.slice(1));
+  if (q.get('task') && S.tasks.some(t => t.id === q.get('task'))) openDrawer(q.get('task'));
+  else if (q.get('project')) { S.projKey = q.get('project'); S.projTab = 'projects'; S.view = ''; setView('projects'); if (q.get('review')) setTimeout(() => openReview(q.get('review')), 200); }
+  else if (q.get('admin')) { S.adminTab = q.get('admin'); setView('admin'); }
+  history.replaceState(null, '', location.pathname + location.search);
+}
+window.addEventListener('hashchange', () => handleHash());
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { const u = new URL(e.data.open, location.origin); handleHash(u.hash); } });
+
+/* ==========================================================================
    الأحداث (بدون أي معالجات inline — متوافق مع CSP الصارم)
    ========================================================================== */
 const A = {
-  view: el => setView(el.dataset.view), openSidebar: () => setSidebar(true), closeSidebar: () => setSidebar(false),
+  view: el => { $$('.modal.open').forEach(m => m.classList.remove('open')); syncScroll(); setView(el.dataset.view); }, openSidebar: () => setSidebar(true), closeSidebar: () => setSidebar(false),
   newTask: el => openDrawer(null, {status: el.dataset.status}),
   openTask: el => openDrawer(el.dataset.id),
   goTask: el => { byId('notifWrap').classList.remove('open'); openDrawer(el.dataset.id); },
@@ -2001,7 +2413,24 @@ const A = {
   closeIdea: () => { S.ideaSel = null; renderIdeas(); icons(); },
   sendIdeaComment: el => sendIdeaComment(el.dataset.id), promoteIdea: el => promoteIdea(el.dataset.id),
   adminTab: el => { S.adminTab = el.dataset.t; renderAdmin(); icons(); }, saveTemplates,
-  toggleMe: () => byId('meWrap').classList.toggle('open'),
+  toggleMe: () => { byId('meWrap').classList.toggle('open'); renderPushItem(); },
+  logoHome: async el => { el.classList.add('spin'); S.projKey = null; S.clientKey = null; closeAllLayers(); setView('studio'); await refresh(); setTimeout(() => el.classList.remove('spin'), 500); },
+  openReview: el => { byId('searchPop').hidden = true; openReview(el.dataset.id); },
+  openReviewFromAct: el => { byId('notifWrap').classList.remove('open'); if (el.dataset.a && S.rAssets.some(a => a.id === el.dataset.a)) openReview(el.dataset.a); else { S.projKey = el.dataset.p; S.view = ''; setView('projects'); } },
+  newAsset: () => openAssetModal(), saveAsset, closeAsset: () => closeModal('assetModal'),
+  closeReview2: () => { const v = byId('rvVideo'); if (v) v.pause(); closeModal('reviewRoom'); renderCurrent(); icons(); },
+  rvVersion: el => { RV.v = el.dataset.id; RV.cap = null; renderReview(); }, rvUpload: () => rvUploadDialog(), startUpload, closeUpload: () => closeModal('uploadModal'),
+  rvShare, rvLinks: () => rvShowLinks(), lkNew: () => rvNewLink(true), closeLinks: () => closeModal('linkModal'),
+  lkCopy: el => { const l = S.rLinks.find(x => x.id === el.dataset.id); if (l) navigator.clipboard.writeText(rvLinkUrl(l)).then(() => toast('انسخ الرابط ✓', 'ok')).catch(() => toast(rvLinkUrl(l))); },
+  rvFilter: el => { RV.filter = el.dataset.f; const v = byId('rvVideo'); RV.seek = v ? v.currentTime : null; renderReview(); },
+  rvSeek: el => rvSeek(el.dataset.t), rvSend, rvResolve: el => rvResolve(el.dataset.id), rvDelComment: el => rvDelComment(el.dataset.id), rvDownload, rvDropVersion: el => rvDropVersion(el.dataset.id),
+  toggleWeek: () => { try { localStorage.setItem('askon_week', localStorage.getItem('askon_week') === '0' ? '1' : '0'); } catch (e) {} renderStudio(); icons(); },
+  adminGo: el => { S.adminTab = el.dataset.t; setView('admin'); },
+  projTab: el => { S.projTab = el.dataset.t; S.clientKey = null; renderProjects(); icons(); },
+  openClient: el => { S.clientKey = el.dataset.id; renderProjects(); icons(); window.scrollTo({top: 0}); }, closeClient: () => { S.clientKey = null; renderProjects(); icons(); },
+  newClient, saveNewClient, closeClientM: () => closeModal('clientModal'), saveClient: el => saveClient(el.dataset.id),
+  weekOff: el => { S.weekOff = +el.dataset.o; renderAdmin(); icons(); }, printWeekly: () => { document.body.classList.add('print-weekly'); window.print(); setTimeout(() => document.body.classList.remove('print-weekly'), 500); },
+  pushToggle,
   closeProject: () => { S.projKey = null; renderProjects(); icons(); },
   tlZoom: el => { S.tlZoom = el.dataset.z === 'month' ? 'month' : 'week'; S.tlScroll = true; renderProjects(); icons(); },
   tlToday: () => tlToToday(),
@@ -2022,6 +2451,10 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const el = e.target.closest('[data-change]'); if (!el) return;
   const k = el.dataset.change;
+  if (k === 'lkActive') { lkUpdate(el.dataset.id, {active: el.checked}, el.checked ? 'الرابط شغّال' : 'الرابط انوقف'); return; }
+  if (k === 'lkDl') { lkUpdate(el.dataset.id, {allow_download: el.checked}); return; }
+  if (k === 'lkExp') { lkUpdate(el.dataset.id, {expires_at: el.value ? el.value + 'T23:59:59' : null}); return; }
+  if (k === 'lkPass') { (async () => { const {error} = await sb.rpc('review_set_pass', {p_link: el.dataset.id, p_pass: el.value}); if (error) toast(error.message, 'err'); else { const l = S.rLinks.find(x => x.id === el.dataset.id); if (l) l.hasPass = !!el.value; toast(el.value ? 'انحطت كلمة السر' : 'انشالت كلمة السر'); el.value = ''; rvShowLinks(); } })(); return; }
   if (k === 'agPerson') { if (el.value) { S.agWho = el.value; renderAgenda(); icons(); } return; }
   if (k === 'stageTpl') { const v = el.value; if (v === 'none') byId('pStages').value = ''; else if (S.stageTemplates[+v]) byId('pStages').value = S.stageTemplates[+v].stages.join('\n'); return; }
   if (k === 'moveStatus') moveStatus(el.dataset.id, el.value);
