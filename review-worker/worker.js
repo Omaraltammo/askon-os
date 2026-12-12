@@ -236,9 +236,20 @@ async function route(req, env, ctx) {
     }
     if (p === '/api/del' && m === 'POST') {
       const b = await body(req), ver = await versionFor(env, u, b.v);
-      if (!(ver.uploaded_by === u.id || await isAdmin(env, u))) throw new HttpError(403, 'not allowed');
+      if (!(ver.uploaded_by === u.id || await isAdmin(env, u) || ((await rest(env, `review_assets?id=eq.${ver.asset_id}&select=created_by`, u.jwt))[0] || {}).created_by === u.id)) throw new HttpError(403, 'not allowed');
       let cursor; do { const l = await env.BUCKET.list({prefix: prefixOf(ver), cursor}); if (l.objects.length) await env.BUCKET.delete(l.objects.map(o => o.key)); cursor = l.truncated ? l.cursor : null; } while (cursor);
       return json(env, req, {ok: true});
+    }
+    if (p === '/api/archive' && m === 'POST') {
+      const b = await body(req); if (!UUID.test(b.v || '')) throw new HttpError(400, 'version');
+      const nv = (await rest(env, `review_versions?id=eq.${b.v}&select=asset_id`, u.jwt))[0]; if (!nv) throw new HttpError(404, 'version');
+      const ids = (await rpc(env, 'review_archive_old', {p_version: b.v}, u.jwt)) || [];
+      for (const r of ids) {
+        const id = typeof r === 'string' ? r : (r && (r.review_archive_old || r.id)); if (!UUID.test(id || '')) continue;
+        const pre = `v/${nv.asset_id}/${id}/`;
+        let cursor; do { const l = await env.BUCKET.list({prefix: pre, cursor}); if (l.objects.length) await env.BUCKET.delete(l.objects.map(o => o.key)); cursor = l.truncated ? l.cursor : null; } while (cursor);
+      }
+      return json(env, req, {archived: ids.length});
     }
     if (p === '/api/setup' && m === 'POST') {
       if (!(await isAdmin(env, u))) throw new HttpError(403, 'admin');

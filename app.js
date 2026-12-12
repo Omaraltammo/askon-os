@@ -91,7 +91,7 @@
   DB.clients = [{ id: uid(), name: 'منظمة شريكة', contact: 'أ. سلمى', phone: '+963 9xx xxx xxx' }];
   (function () { var pr = DB.projects[0], aid = uid(), v1 = uid(), v2 = uid();
     DB.review_assets = [{ id: aid, project_id: pr.id, title: 'ريل الإطلاق — 9:16', owner_id: 'u-majd', status: 'client', created_by: ME, created_at: ago(30) }];
-    DB.review_versions = [{ id: v1, asset_id: aid, n: 1, state: 'ready', shared: false, file_key: 'x', file_name: 'reel_v1.mp4', duration: 58, created_at: ago(30) }, { id: v2, asset_id: aid, n: 2, state: 'ready', shared: true, file_key: 'y', file_name: 'reel_v2.mp4', duration: 61, orig_key: 'z', orig_size: 734003200, created_at: ago(5) }];
+    DB.review_versions = [{ id: v1, asset_id: aid, n: 1, state: 'archived', shared: false, file_key: null, file_name: 'reel_v1.mp4', duration: 58, created_at: ago(30) }, { id: v2, asset_id: aid, n: 2, state: 'ready', shared: true, file_key: 'y', file_name: 'reel_v2.mp4', duration: 61, orig_key: 'z', orig_size: 734003200, created_at: ago(5) }];
     DB.review_comments = [{ id: uid(), version_id: v2, t: 12.4, body: 'الافتتاحية طويلة شوي', source: 'client', client_name: 'سلمى', resolved: false, created_at: ago(2) }, { id: uid(), version_id: v2, t: 40, body: 'غيّر لون العنوان', source: 'team', author: ME, resolved: true, created_at: ago(3) }];
     DB.review_links = [{ id: uid(), asset_id: aid, token: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6', active: true, allow_download: false, download_after_approve: true, created_at: ago(4) }];
   })();
@@ -1763,7 +1763,10 @@ async function saveProject() {
 }
 function deleteProject() {
   const id = byId('pId').value, p = projById(id); if (!p) return;
-  confirmBox('حذف المشروع', 'سيُحذف المشروع فقط، وتبقى بنوده موجودة بدون مشروع. هل أنت متأكد؟', async () => {
+  const rvIds = S.rVersions.filter(v => S.rAssets.some(a => a.id === v.assetId && a.projectId === id)).map(v => v.id);
+  const nA = S.rAssets.filter(a => a.projectId === id).length;
+  confirmBox('حذف المشروع', nA ? tr('بينحذف المشروع ومعو فيديوهات غرفة العرض ({n}) بملفاتها وملاحظاتها نهائياً. البنود بتضل موجودة بدون مشروع. إذا بدك تحذف فيديو واحد بس، افتحو بغرفة العرض واحذفو من هنيك.', {n: nA}) : 'سيُحذف المشروع فقط، وتبقى بنوده موجودة بدون مشروع. هل أنت متأكد؟', async () => {
+    await rvWipeFiles(rvIds);
     try { await sb.from('tasks').update({project: ''}).eq('project_id', id); } catch (e) {}
     if (await run(sb.from('projects').delete().eq('id', id))) { closeModal('projModal'); S.projKey = null; toast('تم حذف المشروع'); await refresh(); }
   }, 'حذف');
@@ -1920,7 +1923,7 @@ const rvVersionsOf = aid => S.rVersions.filter(v => v.assetId === aid).sort((a, 
 const rvLatest = aid => { const v = rvVersionsOf(aid).filter(x => x.state === 'ready'); return v[v.length - 1] || null; };
 const rvOpenClient = aid => S.rComments.filter(c => !c.resolved && c.source === 'client' && rvVersionsOf(aid).some(v => v.id === c.versionId)).length;
 const fromRA = r => ({id: safeId(r.id), projectId: safeId(r.project_id), title: String(r.title || '').slice(0, 160), ownerId: r.owner_id ? safeId(r.owner_id) : '', status: RV_STATUS[r.status] ? r.status : 'internal', createdBy: r.created_by ? safeId(r.created_by) : '', at: String(r.created_at || ''), upd: String(r.updated_at || '')});
-const fromRV = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), n: +r.n || 1, fileKey: String(r.file_key || ''), fileName: String(r.file_name || ''), size: +r.file_size || 0, duration: +r.duration || 0, origKey: String(r.orig_key || ''), origName: String(r.orig_name || ''), origSize: +r.orig_size || 0, state: r.state === 'ready' ? 'ready' : 'uploading', shared: r.shared === true, note: String(r.note || '').slice(0, 400), by: r.uploaded_by ? safeId(r.uploaded_by) : '', at: String(r.created_at || '')});
+const fromRV = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), n: +r.n || 1, fileKey: String(r.file_key || ''), fileName: String(r.file_name || ''), size: +r.file_size || 0, duration: +r.duration || 0, origKey: String(r.orig_key || ''), origName: String(r.orig_name || ''), origSize: +r.orig_size || 0, state: r.state === 'ready' ? 'ready' : r.state === 'archived' ? 'archived' : 'uploading', shared: r.shared === true, note: String(r.note || '').slice(0, 400), by: r.uploaded_by ? safeId(r.uploaded_by) : '', at: String(r.created_at || '')});
 const fromRC = r => ({id: safeId(r.id), versionId: safeId(r.version_id), t: +r.t || 0, body: String(r.body || '').slice(0, 2000), source: r.source === 'client' ? 'client' : 'team', author: r.author ? safeId(r.author) : '', clientName: String(r.client_name || '').slice(0, 60), resolved: r.resolved === true, at: String(r.created_at || '')});
 const fromRL = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), token: String(r.token || '').replace(/[^a-f0-9]/g, ''), label: String(r.label || '').slice(0, 80), active: r.active !== false, expires: isDateStr(r.expires_at) ? String(r.expires_at).slice(0, 10) : '', hasPass: !!r.pass_hash, dl: r.allow_download !== false, dlAfter: !!r.download_after_approve, approvedV: r.approved_version ? safeId(r.approved_version) : '', approvedName: String(r.approved_name || '').slice(0, 60), approvedAt: String(r.approved_at || ''), at: String(r.created_at || '')});
 const fromClient = r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 120), contact: String(r.contact || '').slice(0, 120), phone: String(r.phone || '').slice(0, 40), email: String(r.email || '').slice(0, 120), notes: String(r.notes || '').slice(0, 2000)});
@@ -2127,17 +2130,19 @@ function renderReview(fresh) {
     <button type="button" class="icon-btn" data-action="closeReview2" aria-label="${esc(tr('إغلاق'))}"><i data-lucide="x"></i></button>
     <div class="rr-t"><div class="kick ltr">REVIEW ROOM · ${esc(p ? p.name : '')}</div><h2>${esc(a.title)}</h2></div>
     <span class="tg ${st[1]}">${esc(tr(st[0]))}</span><span class="grow"></span>
-    <div class="seg">${vs.filter(x => x.state === 'ready').map(x => `<button type="button" class="${x.id === RV.v ? 'on' : ''}" data-action="rvVersion" data-id="${esc(x.id)}">V${x.n}${x.shared ? ' <i class="sh-dot" title="' + esc(tr('مشاركة مع الزبون')) + '"></i>' : ''}</button>`).join('') || `<button type="button" disabled>—</button>`}</div>
+    <div class="seg">${vs.filter(x => x.state !== 'uploading').map(x => `<button type="button" class="${x.id === RV.v ? 'on' : ''}${x.state === 'archived' ? ' arch' : ''}" ${x.state === 'archived' ? `title="${esc(tr('الفيديو انحذف، الملاحظات موجودة'))}"` : ''} data-action="rvVersion" data-id="${esc(x.id)}">V${x.n}${x.shared ? ' <i class="sh-dot" title="' + esc(tr('مشاركة مع الزبون')) + '"></i>' : ''}</button>`).join('') || `<button type="button" disabled>—</button>`}</div>
     ${canW ? `<button type="button" class="btn btn-ghost" data-action="rvUpload"><i data-lucide="upload"></i><span>${esc(tr('رفع نسخة جديدة'))}</span></button>` : ''}
-    ${rvCanManage() && v && !v.shared ? `<button type="button" class="btn btn-gold" data-action="rvShare"><i data-lucide="send"></i><span>${esc(tr('جاهزة للعميل'))}</span></button>` : ''}
+    ${rvCanManage() && v && v.state === 'ready' && !v.shared ? `<button type="button" class="btn btn-gold" data-action="rvShare"><i data-lucide="send"></i><span>${esc(tr('جاهزة للعميل'))}</span></button>` : ''}
+    ${isAdmin() || a.createdBy === S.me ? `<button type="button" class="icon-btn" data-action="rvDelAsset" title="${esc(tr('حذف الفيديو كامل'))}" aria-label="${esc(tr('حذف الفيديو كامل'))}"><i data-lucide="trash-2"></i></button>` : ''}
     ${rvCanManage() ? `<button type="button" class="btn btn-rec" data-action="rvLinks"><span class="rb" aria-hidden="true"></span><span>${esc(tr('رابط الزبون'))}${links.length ? ` · ${links.filter(l => l.active).length}` : ''}</span></button>` : ''}
   </header>
   ${uploading.length || RV.up ? `<div class="rr-up">${RV.up ? `<b>${esc(RV.up.label)}</b><span class="bar"><i style="width:${RV.up.pct}%"></i></span><em class="ltr">${RV.up.pct}%</em>` : `<span class="muted small">${esc(tr('في نسخة ما كمّل رفعها.'))}</span>${uploading.map(x => `<button type="button" class="link small" data-action="rvDropVersion" data-id="${esc(x.id)}">${esc(tr('احذف V{n} الناقصة', {n: x.n}))}</button>`).join('')}`}</div>` : ''}
   <div class="rr-body">
     <section class="rr-stage">
-      ${v ? `<video id="rvVideo" controls playsinline preload="metadata"></video>
+      ${v && v.state === 'archived' ? `<div class="rr-empty rr-arch"><i data-lucide="archive"></i><b>${esc(tr('فيديو V{n} انحذف', {n: v.n}))}</b><span>${esc(tr('انحذف تلقائياً لما انرفعت نسخة أحدث، لتوفير المساحة. الملاحظات عليه موجودة جنب، مشان تتأكد إنها انعدّلت.'))}</span>${isAdmin() || v.by === S.me ? `<button type="button" class="link small c-err" data-action="rvDropVersion" data-id="${esc(v.id)}">${esc(tr('احذف V{n} مع ملاحظاتها', {n: v.n}))}</button>` : ''}</div>`
+      : v ? `<video id="rvVideo" controls playsinline preload="metadata"></video>
       <div class="rr-tl" id="rvTl" aria-label="${esc(tr('التايملاين'))}"><div class="track"></div><div class="fill" id="rvFill"></div><div id="rvMk"></div><div class="head" id="rvHead"></div></div>
-      <div class="rr-tlbar"><span class="ltr tc" id="rvNow">00:00</span><span class="grow"></span><span class="lg"><i class="mk-team"></i>${esc(tr('الفريق'))}</span><span class="lg"><i class="mk-client"></i>${esc(tr('الزبون'))}</span>${v.origKey ? `<button type="button" class="link small" data-action="rvDownload"><i data-lucide="download"></i>${esc(tr('الأصلية'))} <span class="ltr">${esc(fmtSize(v.origSize))}</span></button>` : ''}</div>
+      <div class="rr-tlbar"><span class="ltr tc" id="rvNow">00:00</span><span class="grow"></span><span class="lg"><i class="mk-team"></i>${esc(tr('الفريق'))}</span><span class="lg"><i class="mk-client"></i>${esc(tr('الزبون'))}</span>${v.origKey ? `<button type="button" class="link small" data-action="rvDownload"><i data-lucide="download"></i>${esc(tr('الأصلية'))} <span class="ltr">${esc(fmtSize(v.origSize))}</span></button>` : ''}${isAdmin() || v.by === S.me ? `<button type="button" class="link small c-err" data-action="rvDropVersion" data-id="${esc(v.id)}"><i data-lucide="trash-2"></i>${esc(tr('حذف V{n}', {n: v.n}))}</button>` : ''}</div>
       ${v.note ? `<div class="notice small">${esc(v.note)}</div>` : ''}`
       : `<div class="rr-empty"><i data-lucide="film"></i><b>${esc(tr('لسا ما في نسخة'))}</b><span>${esc(tr('ارفع نسخة المراجعة (MP4) — والأصلية إذا بدك'))}</span>${canW ? `<button type="button" class="btn btn-rec" data-action="rvUpload"><span class="rb"></span><span>${esc(tr('رفع V1'))}</span></button>` : ''}</div>`}
     </section>
@@ -2147,13 +2152,13 @@ function renderReview(fresh) {
         return `<div class="rc ${c.source} ${c.resolved ? 'done' : ''}"><button type="button" class="rc-t ltr" data-action="rvSeek" data-t="${c.t}">${esc(fmtTC(c.t))}</button>
           <div class="rc-b"><div class="rc-h"><b>${esc(c.source === 'client' ? (c.clientName || tr('الزبون')) : (au ? au.name : tr('عضو')))}</b>${c.source === 'client' ? `<span class="tg gold">${esc(tr('زبون'))}</span>` : ''}<time>${esc(agoText(c.at))}</time></div><p>${esc(c.body)}</p></div>
           <span class="rc-a">${canW ? `<button type="button" class="ir-chk" style="--ic:var(--pos)" data-action="rvResolve" data-id="${esc(c.id)}" aria-pressed="${c.resolved}" aria-label="${esc(tr(c.resolved ? 'رجّعها مفتوحة' : 'انعدّلت'))}"><i data-lucide="check"></i></button>` : ''}${mineC || isAdmin() ? `<button type="button" class="cmt-x" data-action="rvDelComment" data-id="${esc(c.id)}" aria-label="${esc(tr('حذف'))}"><i data-lucide="x"></i></button>` : ''}</span></div>`; }).join('') : `<div class="vw-empty">${esc(tr(RV.filter === 'all' ? 'ما في ملاحظات على هالنسخة بعد' : 'ما في شي هون'))}</div>`}</div>
-      ${canW ? `<div class="rr-cmp"><div class="rr-at">${esc(tr('ملاحظة عند'))} <span class="qa-chip ltr" id="rvCap">00:00</span><span class="grow"></span><span class="muted small" id="rvPaused"></span></div>
+      ${canW && v.state !== 'archived' ? `<div class="rr-cmp"><div class="rr-at">${esc(tr('ملاحظة عند'))} <span class="qa-chip ltr" id="rvCap">00:00</span><span class="grow"></span><span class="muted small" id="rvPaused"></span></div>
         <textarea id="rvBody" class="input" rows="2" maxlength="2000" placeholder="${esc(tr('اكتب الملاحظة… الفيديو بيوقف لحاله على اللحظة'))}" aria-label="${esc(tr('ملاحظة'))}"></textarea>
         <button type="button" class="btn btn-primary" data-action="rvSend">${esc(tr('أضف الملاحظة'))}</button></div>` : ''}` : ''}
     </aside>
   </div>`;
   icons();
-  if (v) {
+  if (v && v.state !== 'archived') {
     const vid = byId('rvVideo');
     rvApi('/api/team/media', {method: 'POST', body: JSON.stringify({v: v.id, kind: 'review'})}).then(j => { if (byId('rvVideo') === vid) { vid.src = j.url; if (RV.seek) { vid.currentTime = RV.seek; RV.seek = null; } } }).catch(e => toast(tr('تعذّر تشغيل الفيديو: {e}', {e: e.message}), 'err'));
     vid.addEventListener('timeupdate', rvTick); vid.addEventListener('loadedmetadata', () => { rvMarks(); rvTick(); });
@@ -2191,6 +2196,15 @@ async function rvDropVersion(id) {
   confirmBox('حذف النسخة', tr('بتنحذف V{n} وملفاتها وملاحظاتها نهائياً.', {n: v.n}), async () => {
     try { await rvApi('/api/del', {method: 'POST', body: JSON.stringify({v: id})}); } catch (e) {}
     if (await run(sb.from('review_versions').delete().eq('id', id))) { toast('انحذفت'); await refresh(); if (RV.v === id) RV.v = (rvLatest(RV.id) || {}).id || null; renderReview(); }
+  }, 'حذف');
+}
+async function rvWipeFiles(versionIds) { for (const id of versionIds) { try { await rvApi('/api/del', {method: 'POST', body: JSON.stringify({v: id})}); } catch (e) {} } }
+function rvDelAsset() {
+  const a = S.rAssets.find(x => x.id === RV.id); if (!a) return;
+  const vs = rvVersionsOf(a.id);
+  confirmBox('حذف الفيديو', tr('بينحذف «{t}» بكل نسخه ({n}) وملفاتها وملاحظاتها وروابط الزبون تبعو نهائياً. المشروع بيضل متل ما هو.', {t: a.title, n: vs.length}), async () => {
+    await rvWipeFiles(vs.map(v => v.id));
+    if (await run(sb.from('review_assets').delete().eq('id', a.id))) { closeModal('reviewRoom'); RV.id = null; toast('انحذف الفيديو'); await refresh(); }
   }, 'حذف');
 }
 /* رفع نسخة: نسخة مراجعة (MP4) + أصلية اختيارية — على قطع بتكمّل إذا انقطع النت */
@@ -2240,6 +2254,7 @@ async function startUpload() {
     upd.state = 'ready';
     if (!await run(sb.from('review_versions').update(upd).eq('id', vid))) throw new Error('db');
     await sb.from('review_assets').update({status: 'internal', updated_at: new Date().toISOString()}).eq('id', a.id);
+    try { await rvApi('/api/archive', {method: 'POST', body: JSON.stringify({v: vid})}); } catch (e) {}
     const admins = S.team.filter(x => x.isAdmin && x.active && x.id !== S.me).map(x => x.id);
     if (admins.length) { try { await sb.from('activity').insert({actor: S.me, kind: 'review_ready', detail: `${a.title} V${n}`, targets: admins, project_id: a.projectId, meta: {asset: a.id, asset_title: a.title}}); } catch (e) {} }
     RV.up = null; window.onbeforeunload = null; toast(tr('انرفعت V{n} ✓', {n}), 'ok');
@@ -2423,7 +2438,7 @@ const A = {
   rvShare, rvLinks: () => rvShowLinks(), lkNew: () => rvNewLink(true), closeLinks: () => closeModal('linkModal'),
   lkCopy: el => { const l = S.rLinks.find(x => x.id === el.dataset.id); if (l) navigator.clipboard.writeText(rvLinkUrl(l)).then(() => toast('انسخ الرابط ✓', 'ok')).catch(() => toast(rvLinkUrl(l))); },
   rvFilter: el => { RV.filter = el.dataset.f; const v = byId('rvVideo'); RV.seek = v ? v.currentTime : null; renderReview(); },
-  rvSeek: el => rvSeek(el.dataset.t), rvSend, rvResolve: el => rvResolve(el.dataset.id), rvDelComment: el => rvDelComment(el.dataset.id), rvDownload, rvDropVersion: el => rvDropVersion(el.dataset.id),
+  rvSeek: el => rvSeek(el.dataset.t), rvSend, rvResolve: el => rvResolve(el.dataset.id), rvDelComment: el => rvDelComment(el.dataset.id), rvDownload, rvDelAsset, rvDropVersion: el => rvDropVersion(el.dataset.id),
   toggleWeek: () => { try { localStorage.setItem('askon_week', localStorage.getItem('askon_week') === '0' ? '1' : '0'); } catch (e) {} renderStudio(); icons(); },
   adminGo: el => { S.adminTab = el.dataset.t; setView('admin'); },
   projTab: el => { S.projTab = el.dataset.t; S.clientKey = null; renderProjects(); icons(); },
