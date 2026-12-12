@@ -321,6 +321,7 @@ input.nm{border:1px solid var(--line);border-radius:10px;padding:0 12px;height:4
 .c .ok{color:#7fd8b2;font-size:12px}
 .empty{color:var(--mut);font-size:14px;padding:18px 4px;text-align:center}
 .appr{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.appr .hint{margin:0;font-size:12.5px;color:var(--mut,#a99bb8);text-align:center}
 .banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(47,143,106,.18);border:1px solid var(--pos);font-weight:600}
 .gate{min-height:70vh;display:grid;place-items:center;text-align:center;padding:30px}
 .gate div{max-width:380px;display:flex;flex-direction:column;gap:12px;align-items:center}
@@ -362,12 +363,12 @@ function render(){var d=S.d,v=cur();
  +(S.name?'':'<label class="sr" for="nm">اسمك</label><input id="nm" class="nm" type="text" maxlength="60" placeholder="اسمك (مرة وحدة بس)">')
  +'<button class="btn fu" id="send">أضف الملاحظة</button></div>'
  +'<div class="list" id="list"></div>'
- +'<div class="appr">'+(appr?'':'<button class="btn pos" id="ok">✓ موافق على V'+v.n+' — ما في تعديلات</button>')+'</div></aside></main>';
+ +'<div class="appr">'+(appr?(v.orig?'<button class="btn pos" id="dl2">⬇ نزّل النسخة الأصلية</button>':''):'<button class="btn pos" id="ok">✓ موافق على V'+v.n+' — ما في تعديلات</button>'+(v.has_orig&&!v.orig&&d.dl_after?'<p class="hint">بعد ما توافق، بيتفعّل تنزيل النسخة الأصلية.</p>':''))+'</div></aside></main>';
  var vid=$('vid');
  post('/media',{v:v.id,kind:'review'}).then(function(j){vid.src=j.url;if(S.t)vid.currentTime=S.t}).catch(function(){toast('تعذّر تشغيل الفيديو، حدّث الصفحة')});
  vid.addEventListener('timeupdate',tick);vid.addEventListener('loadedmetadata',function(){marks();tick()});
  document.querySelectorAll('.vtab').forEach(function(b){b.onclick=function(){S.v=b.dataset.v;S.t=0;render()}});
- if($('dl'))$('dl').onclick=function(){post('/media',{v:v.id,kind:'orig',name:v.orig_name||v.name}).then(function(j){location.href=j.url}).catch(function(){toast('تعذّر التنزيل')})};
+ var dlf=function(){post('/media',{v:v.id,kind:'orig',name:v.orig_name||v.name}).then(function(j){location.href=j.url}).catch(function(){toast('تعذّر التنزيل')})};if($('dl'))$('dl').onclick=dlf;if($('dl2'))$('dl2').onclick=dlf;
  var tl=$('tl');tl.onpointerdown=function(e){seekAt(e);tl.setPointerCapture(e.pointerId);tl.onpointermove=seekAt};tl.onpointerup=function(){tl.onpointermove=null};
  $('body').addEventListener('focus',function(){if(!vid.paused)vid.pause();S.cap=vid.currentTime||0;$('cap').textContent=tc(S.cap);$('paused').textContent='⏸ موقّف'});
  $('send').onclick=send;$('body').onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))send()};
@@ -387,7 +388,7 @@ function needName(){if(S.name)return true;var n=$('nm')&&$('nm').value.trim();if
 function send(){var b=$('body').value.trim();if(!b)return;if(!needName())return;var vid=$('vid'),t=S.cap!=null?S.cap:vid.currentTime;$('send').disabled=true;
  post('/comment',{v:S.v,t:t,name:S.name,body:b}).then(function(c){S.d.comments.push(c);$('body').value='';S.cap=null;$('paused').textContent='';if($('nm'))$('nm').remove();list();toast('انبعتت ملاحظتك لفريق آسكون ✓')}).catch(function(){toast('ما انبعتت، جرّب مرة تانية')}).finally(function(){$('send').disabled=false})}
 function approve(){if(!needName())return;var v=cur();if(!confirm('أكيد موافق على V'+v.n+' كنسخة نهائية؟'))return;
- post('/approve',{v:S.v,name:S.name}).then(function(){S.d.approved={version:S.v,name:S.name,at:new Date().toISOString()};S.t=$('vid').currentTime;render();toast('شكراً! وصلت موافقتك لفريق آسكون ✓')}).catch(function(){toast('ما انبعتت، جرّب مرة تانية')})}
+ post('/approve',{v:S.v,name:S.name}).then(function(){S.d.approved={version:S.v,name:S.name,at:new Date().toISOString()};S.t=$('vid').currentTime;load();toast('شكراً! وصلت موافقتك لفريق آسكون ✓')}).catch(function(){toast('ما انبعتت، جرّب مرة تانية')})}
 load();
 })();
 </script></body></html>`;

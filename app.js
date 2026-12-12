@@ -93,7 +93,7 @@
     DB.review_assets = [{ id: aid, project_id: pr.id, title: 'ريل الإطلاق — 9:16', owner_id: 'u-majd', status: 'client', created_by: ME, created_at: ago(30) }];
     DB.review_versions = [{ id: v1, asset_id: aid, n: 1, state: 'ready', shared: false, file_key: 'x', file_name: 'reel_v1.mp4', duration: 58, created_at: ago(30) }, { id: v2, asset_id: aid, n: 2, state: 'ready', shared: true, file_key: 'y', file_name: 'reel_v2.mp4', duration: 61, orig_key: 'z', orig_size: 734003200, created_at: ago(5) }];
     DB.review_comments = [{ id: uid(), version_id: v2, t: 12.4, body: 'الافتتاحية طويلة شوي', source: 'client', client_name: 'سلمى', resolved: false, created_at: ago(2) }, { id: uid(), version_id: v2, t: 40, body: 'غيّر لون العنوان', source: 'team', author: ME, resolved: true, created_at: ago(3) }];
-    DB.review_links = [{ id: uid(), asset_id: aid, token: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6', active: true, allow_download: true, created_at: ago(4) }];
+    DB.review_links = [{ id: uid(), asset_id: aid, token: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6', active: true, allow_download: false, download_after_approve: true, created_at: ago(4) }];
   })();
   DB.tasks.forEach(function (t, i) { if (t.due_time) t.remind_before = 30; });
   DB.notes.forEach(function (n, i) { n.created_by = ['u-leen', 'u-nour', 'u-rahaf', 'u-samer', 'u-leen', 'u-rahaf'][i] || ME; });
@@ -1922,7 +1922,7 @@ const rvOpenClient = aid => S.rComments.filter(c => !c.resolved && c.source === 
 const fromRA = r => ({id: safeId(r.id), projectId: safeId(r.project_id), title: String(r.title || '').slice(0, 160), ownerId: r.owner_id ? safeId(r.owner_id) : '', status: RV_STATUS[r.status] ? r.status : 'internal', createdBy: r.created_by ? safeId(r.created_by) : '', at: String(r.created_at || ''), upd: String(r.updated_at || '')});
 const fromRV = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), n: +r.n || 1, fileKey: String(r.file_key || ''), fileName: String(r.file_name || ''), size: +r.file_size || 0, duration: +r.duration || 0, origKey: String(r.orig_key || ''), origName: String(r.orig_name || ''), origSize: +r.orig_size || 0, state: r.state === 'ready' ? 'ready' : 'uploading', shared: r.shared === true, note: String(r.note || '').slice(0, 400), by: r.uploaded_by ? safeId(r.uploaded_by) : '', at: String(r.created_at || '')});
 const fromRC = r => ({id: safeId(r.id), versionId: safeId(r.version_id), t: +r.t || 0, body: String(r.body || '').slice(0, 2000), source: r.source === 'client' ? 'client' : 'team', author: r.author ? safeId(r.author) : '', clientName: String(r.client_name || '').slice(0, 60), resolved: r.resolved === true, at: String(r.created_at || '')});
-const fromRL = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), token: String(r.token || '').replace(/[^a-f0-9]/g, ''), label: String(r.label || '').slice(0, 80), active: r.active !== false, expires: isDateStr(r.expires_at) ? String(r.expires_at).slice(0, 10) : '', hasPass: !!r.pass_hash, dl: r.allow_download !== false, approvedV: r.approved_version ? safeId(r.approved_version) : '', approvedName: String(r.approved_name || '').slice(0, 60), approvedAt: String(r.approved_at || ''), at: String(r.created_at || '')});
+const fromRL = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), token: String(r.token || '').replace(/[^a-f0-9]/g, ''), label: String(r.label || '').slice(0, 80), active: r.active !== false, expires: isDateStr(r.expires_at) ? String(r.expires_at).slice(0, 10) : '', hasPass: !!r.pass_hash, dl: r.allow_download !== false, dlAfter: !!r.download_after_approve, approvedV: r.approved_version ? safeId(r.approved_version) : '', approvedName: String(r.approved_name || '').slice(0, 60), approvedAt: String(r.approved_at || ''), at: String(r.created_at || '')});
 const fromClient = r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 120), contact: String(r.contact || '').slice(0, 120), phone: String(r.phone || '').slice(0, 40), email: String(r.email || '').slice(0, 120), notes: String(r.notes || '').slice(0, 2000)});
 async function loadV6() {
   try {
@@ -2258,7 +2258,7 @@ function rvShowLinks() {
       ${l.approvedAt ? `<div class="banner-ok">${esc(tr('✓ {n} وافق على V{v} — {d}', {n: l.approvedName || tr('الزبون'), v: (S.rVersions.find(v => v.id === l.approvedV) || {}).n || '?', d: fmtDate(l.approvedAt.slice(0, 10))}))}</div>` : ''}
       <div class="lk-opts">
         <label class="field check"><input type="checkbox" data-change="lkActive" data-id="${esc(l.id)}" ${l.active ? 'checked' : ''}><span>${esc(tr('الرابط شغّال'))}</span></label>
-        <label class="field check"><input type="checkbox" data-change="lkDl" data-id="${esc(l.id)}" ${l.dl ? 'checked' : ''}><span>${esc(tr('يقدر ينزّل الأصلية'))}</span></label>
+        <label class="field"><span>${esc(tr('تنزيل النسخة الأصلية'))}</span><select class="input sm" data-change="lkDl" data-id="${esc(l.id)}"><option value="after" ${!l.dl && l.dlAfter ? 'selected' : ''}>${esc(tr('بعد ما يوافق بس'))}</option><option value="always" ${l.dl ? 'selected' : ''}>${esc(tr('دايماً'))}</option><option value="never" ${!l.dl && !l.dlAfter ? 'selected' : ''}>${esc(tr('لا'))}</option></select></label>
         <label class="field"><span>${esc(tr('ينتهي بـ'))}</span><input type="date" class="input sm" data-change="lkExp" data-id="${esc(l.id)}" value="${esc(l.expires)}"></label>
         <label class="field"><span>${esc(tr(l.hasPass ? 'كلمة سر (موجودة — اكتب جديدة أو فرّغ لشيلها)' : 'كلمة سر (اختياري)'))}</span><input type="text" class="input sm" maxlength="60" data-change="lkPass" data-id="${esc(l.id)}" placeholder="${esc(l.hasPass ? '••••' : '')}"></label>
       </div></div>`).join('')}
@@ -2267,10 +2267,10 @@ function rvShowLinks() {
 }
 async function rvNewLink(show) {
   const a = S.rAssets.find(x => x.id === RV.id); if (!a) return;
-  const d = await run(sb.from('review_links').insert({asset_id: a.id, created_by: S.me})); if (!d) return;
+  const d = await run(sb.from('review_links').insert({asset_id: a.id, created_by: S.me, allow_download: false, download_after_approve: true})); if (!d) return;
   S.rLinks.push(fromRL(d[0])); renderReview(); rvShowLinks();
 }
-async function lkUpdate(id, patch, label) { if (await run(sb.from('review_links').update(patch).eq('id', id))) { const l = S.rLinks.find(x => x.id === id); if (l) Object.assign(l, {active: patch.active ?? l.active, dl: patch.allow_download ?? l.dl, expires: patch.expires_at !== undefined ? (patch.expires_at || '').slice(0, 10) : l.expires}); toast(label || 'انحفظ'); } }
+async function lkUpdate(id, patch, label) { if (await run(sb.from('review_links').update(patch).eq('id', id))) { const l = S.rLinks.find(x => x.id === id); if (l) Object.assign(l, {active: patch.active ?? l.active, dl: patch.allow_download ?? l.dl, dlAfter: patch.download_after_approve ?? l.dlAfter, expires: patch.expires_at !== undefined ? (patch.expires_at || '').slice(0, 10) : l.expires}); toast(label || 'انحفظ'); } }
 
 /* ---------- العملاء ---------- */
 function renderClients() {
@@ -2452,7 +2452,7 @@ document.addEventListener('change', e => {
   const el = e.target.closest('[data-change]'); if (!el) return;
   const k = el.dataset.change;
   if (k === 'lkActive') { lkUpdate(el.dataset.id, {active: el.checked}, el.checked ? 'الرابط شغّال' : 'الرابط انوقف'); return; }
-  if (k === 'lkDl') { lkUpdate(el.dataset.id, {allow_download: el.checked}); return; }
+  if (k === 'lkDl') { const m = el.value; lkUpdate(el.dataset.id, {allow_download: m === 'always', download_after_approve: m === 'after'}); return; }
   if (k === 'lkExp') { lkUpdate(el.dataset.id, {expires_at: el.value ? el.value + 'T23:59:59' : null}); return; }
   if (k === 'lkPass') { (async () => { const {error} = await sb.rpc('review_set_pass', {p_link: el.dataset.id, p_pass: el.value}); if (error) toast(error.message, 'err'); else { const l = S.rLinks.find(x => x.id === el.dataset.id); if (l) l.hasPass = !!el.value; toast(el.value ? 'انحطت كلمة السر' : 'انشالت كلمة السر'); el.value = ''; rvShowLinks(); } })(); return; }
   if (k === 'agPerson') { if (el.value) { S.agWho = el.value; renderAgenda(); icons(); } return; }
