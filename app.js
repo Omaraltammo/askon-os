@@ -148,7 +148,8 @@
       { id: uid(), seq: 12, client_id: cr.id, title: 'باقة تصوير منتجات شهرية', items: [{ d: 'جلسة تصوير منتجات (20 صورة)', q: 1, p: 250 }, { d: 'ريل قصير مع مونتاج', q: 2, p: 150 }, { d: 'إدارة صفحة انستغرام — شهر', q: 1, p: 200 }], currency: 'USD', discount: 50, status: 'sent', valid_until: iso(10), notes: 'الدفع 50% مقدّم و50% عند التسليم.', created_by: ME, created_at: ago(48) },
       { id: uid(), seq: 11, client_id: cs.id, title: 'حملة توعية صحية', items: [{ d: 'ريل 60 ثانية', q: 1, p: 900 }, { d: 'نسخة مربعة', q: 1, p: 200 }, { d: 'بوستر', q: 1, p: 150 }], currency: 'USD', discount: 0, status: 'accepted', project_id: heal.id, created_by: ME, created_at: ago(400) }
     ];
-    DB.client_links = [];
+    DB.quotes.unshift({ id: uid(), seq: 13, client_id: null, to_name: 'مطعم الياسمين', to_contact: 'أبو خالد · 0944 111 222', title: 'فيديو افتتاح الفرع الجديد', items: [{ d: 'يوم تصوير افتتاح', q: 1, p: 400 }, { d: 'فيديو 90 ثانية مع مونتاج', q: 1, p: 350 }], currency: 'USD', discount: 50, status: 'sent', valid_until: iso(10), created_by: ME, created_at: ago(1) });
+    DB.client_links = []; DB.brand_assets = window.__demoBrand ? Object.keys(window.__demoBrand).map(k => ({ key: k, data: window.__demoBrand[k] })) : [];
     heal.pay_due = iso(4); heal.pay_note = 'الدفعة التانية 50% عند التسليم';
   })();
   DB.tasks.forEach(function (t, i) { if (t.due_time) t.remind_before = 30; });
@@ -255,7 +256,7 @@ const NOTE_COLORS = ['note-yellow','note-pink','note-blue','note-green','note-pu
 const NOTE_PICK = ['note-yellow','note-pink','note-blue','note-green','note-purple','note-orange'];
 const STICKERS = ['💡','🎬','📸','🎯','🔥','⭐','❤️','🚀','🎨','✅','⚡','🎤'];
 const REACTS = ['👍','❤️','🔥','💡','👏'];
-const VIEW_TITLES = {studio:'اليوم',production:'الإنتاج',content:'المحتوى',projects:'العملاء',ideas:'الأفكار',agenda:'الأجندة',admin:'الإدارة',finance:'المالية'};
+const VIEW_TITLES = {studio:'اليوم',production:'الإنتاج',content:'المحتوى',projects:'العملاء',ideas:'الأفكار',quotes:'عروض الأسعار',agenda:'الأجندة',admin:'الإدارة',finance:'المالية'};
 /* امتداد → نوع MIME معتمد (يطابق قائمة السيرفر) */
 const FILE_TYPES = {
   jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',pdf:'application/pdf',
@@ -580,7 +581,7 @@ async function startSession(user) {
     S.me = user.id; initSeen();
     await loadAll();
     applyRole(); populateAssignees(); renderAll(); subscribeRealtime();
-    registerSW(); ensureCronLink(); setTimeout(() => { const u = new URLSearchParams(location.search); if (u.get('view') && (BOARDS.some(b => b[0] === u.get('view')) || ['agenda','finance'].includes(u.get('view')))) setView(u.get('view')); if (u.get('new')) A.newAny && A.newAny(); if (u.get('view') || u.get('new')) { u.delete('view'); u.delete('new'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } handleHash(); checkReminders(); }, 300);
+    registerSW(); ensureCronLink(); setTimeout(() => { const u = new URLSearchParams(location.search); if (u.get('view') && (BOARDS.some(b => b[0] === u.get('view')) || ['agenda','finance','quotes','ideas'].includes(u.get('view')))) setView(u.get('view')); if (u.get('new')) A.newAny && A.newAny(); if (u.get('view') || u.get('new')) { u.delete('view'); u.delete('new'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } handleHash(); checkReminders(); }, 300);
     lastActive = Date.now();
     if (window.AskonFinance && !S.demo) window.AskonFinance.boot();
   } catch (err) {
@@ -592,7 +593,7 @@ function applyRole() {
   const m = me();
   document.body.classList.toggle('role-member', !(m && m.isAdmin));
   document.body.classList.toggle('role-admin', !!(m && m.isAdmin));
-  $$('.nav-item[data-view]').forEach(n => { const v = n.dataset.view; if (v === 'finance') return; n.hidden = v === 'admin' ? !isAdmin() : !canSee(v); });
+  $$('.nav-item[data-view]').forEach(n => { const v = n.dataset.view; if (v === 'finance') return; n.hidden = v === 'admin' || v === 'quotes' ? !isAdmin() : !canSee(v); });
   const none = m && !m.isAdmin && !BOARDS.some(b => canSee(b[0]));
   document.body.classList.toggle('no-access', !!none);
   if (m && !none && S.view !== 'finance' && (S.view === 'admin' ? !isAdmin() : !canSee(S.view))) setView(firstView());
@@ -701,7 +702,7 @@ function renderCurrent() {
   const v = S.view;
   if (v === 'studio') renderStudio(); else if (v === 'projects') renderProjects(); else if (v === 'ideas') renderIdeas();
   else if (v === 'agenda') renderAgenda(); else if (v === 'admin') renderAdmin();
-  else if (v === 'production') renderProduction(); else if (v === 'content') renderContent();
+  else if (v === 'production') renderProduction(); else if (v === 'content') renderContent(); else if (v === 'quotes') renderQuotes();
 }
 function renderKpis() {
   const nf = byId('navFinance'); $$('.nav-fin').forEach(x => { x.hidden = !nf || nf.hidden; });
@@ -754,8 +755,8 @@ async function togglePin(id) {
    ========================================================================== */
 function setView(v) {
   if (!VIEW_TITLES[v]) v = 'studio';
-  if (v === 'admin' && S.me && !isAdmin()) { toast('الإدارة للمدير بس', 'err'); return; }
-  if (S.me && v !== 'finance' && v !== 'admin' && !canSee(v)) { toast('ما عندك صلاحية على هذه اللوحة', 'err'); return; }
+  if ((v === 'admin' || v === 'quotes') && S.me && !isAdmin()) { toast('هالقسم للمدراء بس', 'err'); return; }
+  if (S.me && v !== 'finance' && v !== 'admin' && v !== 'quotes' && !canSee(v)) { toast('ما عندك صلاحية على هذه اللوحة', 'err'); return; }
   if (v === 'projects' && S.view === 'projects') S.projKey = null;
   S.view = v; closeMore(); const tt = byId('tlTitle'); if (tt) tt.textContent = tr(VIEW_TITLES[v]); renderCurrent();
   $$('.view').forEach(x => { const on = x.id === 'view-' + v; x.classList.toggle('active', on); if (on) { x.classList.remove('enter'); void x.offsetWidth; x.classList.add('enter'); } });
@@ -1828,16 +1829,39 @@ const qSub = q => q.items.reduce((a, x) => a + x.q * x.p, 0);
 const qTotal = q => Math.max(0, qSub(q) - q.discount);
 const QST = {draft: ['مسودة', ''], sent: ['انبعت', 'blue'], accepted: ['انقبل', 'pos'], rejected: ['انرفض', 'err']};
 const money9 = (n, cur) => (cur === 'SYP' ? new Intl.NumberFormat('en-US', {maximumFractionDigits: 0}).format(n) + ' ل.س' : (cur === 'EUR' ? '€' : '$') + new Intl.NumberFormat('en-US', {maximumFractionDigits: 2}).format(n));
-function clientQuotesTab(c) {
-  const list = S.quotes.filter(q => q.clientId === c.id);
-  return `<section class="card9"><div class="sec-h"><h2>${esc(tr('عروض الأسعار'))}</h2><span class="grow"></span><button type="button" class="btn btn-rec sm" data-action="newQuote" data-id="${esc(c.id)}"><i data-lucide="plus"></i><span>${esc(tr('عرض سعر'))}</span></button></div>
-    ${list.length ? list.map(q => `<button type="button" class="row9" data-action="openQuote" data-id="${esc(q.id)}"><span class="q-num ltr">${esc(qNum(q))}</span><span class="r-main"><b>${esc(q.title)}</b><small>${esc([fmtDate(q.at.slice(0, 10)), q.items.length ? tr('{n} بنود', {n: q.items.length}) : '', q.projectId && projById(q.projectId) ? tr('صار مشروع') : ''].filter(Boolean).join(' · '))}</small></span><b class="ltr q-amt">${esc(money9(qTotal(q), q.currency))}</b><span class="pill9 ${QST[q.status][1]}">${esc(tr(QST[q.status][0]))}</span></button>`).join('') : `<div class="vw-empty">${esc(tr('ما في عروض أسعار لهالعميل. عرض السعر لما ينقبل بيصير مشروع لحالو، ومعو سطر بالملف المالي.'))}</div>`}</section>`;
+const qName = q => { const c = q.clientId && S.clients.find(x => x.id === q.clientId); return c ? c.name : q.toName; };
+const brandImg = k => { const v = S.brand && S.brand[k]; return typeof v === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ''; };
+function qRow(q) {
+  return `<button type="button" class="row9 q-row" data-action="openQuote" data-id="${esc(q.id)}"><span class="q-num ltr">${esc(qNum(q))}</span><span class="r-main"><b>${esc(q.title)}</b><small>${esc([qName(q) || tr('بدون زبون'), fmtDate(q.at.slice(0, 10)), q.items.length ? tr('{n} بنود', {n: q.items.length}) : '', q.projectId && projById(q.projectId) ? tr('صار مشروع') : ''].filter(Boolean).join(' · '))}</small></span><b class="ltr q-amt">${esc(money9(qTotal(q), q.currency))}</b><span class="pill9 ${QST[q.status][1]}">${esc(tr(QST[q.status][0]))}</span></button>`;
+}
+function renderQuotes() {
+  const box = byId('quotesBox'); if (!box || !S.me) return;
+  if (!isAdmin()) { box.innerHTML = `<div class="vw-empty">${esc(tr('هالقسم للمدراء بس'))}</div>`; return; }
+  if (S.quoteKey) { const q = S.quotes.find(x => x.id === S.quoteKey); if (q) { renderQuote(box, q); return; } S.quoteKey = null; S.qDraft = null; }
+  const f = S.qFilter || 'all', qq = (S.qSearch || '').trim().toLowerCase();
+  const list = S.quotes.filter(q => (f === 'all' || q.status === f) && (!qq || (q.title + ' ' + qName(q) + ' ' + qNum(q)).toLowerCase().includes(qq)));
+  const open = S.quotes.filter(q => q.status === 'draft' || q.status === 'sent'), usd = a => a.filter(q => q.currency === 'USD').reduce((t, q) => t + qTotal(q), 0);
+  const won = S.quotes.filter(q => q.status === 'accepted'), decided = S.quotes.filter(q => q.status === 'accepted' || q.status === 'rejected');
+  box.innerHTML = `
+  <header class="ph9"><div><h1>${esc(tr('عروض الأسعار'))}</h1><p class="muted">${esc(tr('لأي زبون، من العملاء أو جديد. لما ينقبل العرض بيصير مشروع، وبينعمل العميل إذا ما كان موجود.'))}</p></div><span class="grow"></span>
+    <button type="button" class="btn btn-ghost" data-action="brandToggle"><i data-lucide="stamp"></i><span>${esc(tr('التوقيع والختم'))}</span></button>
+    <button type="button" class="btn btn-rec" data-action="newQuote"><i data-lucide="plus"></i><span>${esc(tr('عرض سعر جديد'))}</span></button></header>
+  ${S.brandOpen || !brandImg('sign') || !brandImg('stamp') ? `<section class="card9 q-brandset"><div class="sec-h"><h2>${esc(tr('التوقيع والختم'))}</h2><span class="muted small">${esc(tr('بينطبعوا تلقائياً على كل عروض الأسعار. صورة PNG بخلفية شفافة. بيشوفهن المدراء بس.'))}</span></div>
+    <div class="q-brandgrid">${[['sign', 'التوقيع'], ['stamp', 'الختم']].map(([k, l]) => `<label class="q-brandslot"><span class="q-brandpic">${brandImg(k) ? `<img src="${brandImg(k)}" alt="">` : `<i data-lucide="upload"></i>`}</span><b>${esc(tr(l))}</b><small>${esc(tr(brandImg(k) ? 'اكبس لتغيّر' : 'اكبس لترفع'))}</small><input type="file" accept="image/png" data-brand="${k}" hidden></label>`).join('')}</div></section>` : ''}
+  <div class="q-stats">
+    <div class="card9 q-stat"><small>${esc(tr('مفتوحة'))}</small><b>${open.length}</b><span class="ltr">${esc(money9(usd(open), 'USD'))}</span></div>
+    <div class="card9 q-stat"><small>${esc(tr('انقبلت'))}</small><b>${won.length}</b><span class="ltr">${esc(money9(usd(won), 'USD'))}</span></div>
+    <div class="card9 q-stat"><small>${esc(tr('نسبة القبول'))}</small><b class="ltr">${decided.length ? Math.round(won.length / decided.length * 100) + '%' : '—'}</b><span>${esc(tr('من {n} عروض انحسمت', {n: decided.length}))}</span></div>
+  </div>
+  <div class="q-tools"><div class="tabs9">${[['all', 'الكل', S.quotes.length], ['draft', 'مسودة'], ['sent', 'انبعت'], ['accepted', 'انقبل'], ['rejected', 'انرفض']].map(t => `<button type="button" class="${f === t[0] ? 'on' : ''}" data-action="qFilter" data-f="${t[0]}">${esc(tr(t[1]))}<em>${t[2] ?? S.quotes.filter(q => q.status === t[0]).length}</em></button>`).join('')}</div>
+    <input class="input sm" id="qSearch" value="${esc(S.qSearch || '')}" placeholder="${esc(tr('دوّر بعرض أو زبون…'))}" aria-label="${esc(tr('بحث'))}"></div>
+  <section class="card9">${list.length ? list.map(qRow).join('') : `<div class="vw-empty">${esc(tr(S.quotes.length ? 'ما في عروض هون' : 'ما في عروض لسا. اكبس «عرض سعر جديد» واكتب اسم الزبون.'))}</div>`}</section>`;
 }
 function renderQuote(box, q) {
   const c = S.clients.find(x => x.id === q.clientId), d = S.qDraft && S.qDraft.id === q.id ? S.qDraft : (S.qDraft = JSON.parse(JSON.stringify(q)));
   const locked = d.status === 'accepted', sub = qSub(d), total = qTotal(d), proj = d.projectId && projById(d.projectId);
   box.innerHTML = `
-  <nav class="crumb"><button type="button" class="link" data-action="goClients">${esc(tr('العملاء'))}</button><i data-lucide="chevron-left" class="flip-r"></i>${c ? `<button type="button" class="link" data-action="quoteBack">${esc(c.name)}</button><i data-lucide="chevron-left" class="flip-r"></i>` : ''}<b class="ltr">${esc(qNum(d))}</b></nav>
+  <nav class="crumb"><button type="button" class="link" data-action="quoteBack">${esc(tr('عروض الأسعار'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b class="ltr">${esc(qNum(d))}</b></nav>
   <div class="q-bar"><span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
     ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="qSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
     <button type="button" class="btn btn-ghost sm" data-action="qPrint"><i data-lucide="file-down"></i>${esc(tr('PDF / طباعة'))}</button>
@@ -1847,20 +1871,22 @@ function renderQuote(box, q) {
   <article class="q-doc" id="qDoc">
     <header class="q-head"><div class="q-brand">${byId('app').querySelector('.side-brand svg.logo') ? byId('app').querySelector('.side-brand svg.logo').outerHTML : 'ASKON'}<small>Askon Creative Agency · askonltd.com</small></div>
       <div class="q-meta"><b>${esc(tr('عرض سعر'))}</b><span class="ltr">${esc(qNum(d))}</span><span>${esc(fullDate(d.at ? d.at.slice(0, 10) : TODAY))}</span></div></header>
-    <div class="q-to"><span class="muted">${esc(tr('إلى'))}</span><b>${esc(c ? c.name : '')}</b>${c && c.contact ? `<span>${esc(c.contact)}</span>` : ''}</div>
+    <div class="q-to"><span class="muted">${esc(tr('إلى'))}</span>${locked ? `<b>${esc(qName(d))}</b>${d.toContact ? `<span>${esc(d.toContact)}</span>` : ''}` : `<input class="q-toname" data-q="toName" list="qClients" value="${esc(c ? c.name : d.toName)}" maxlength="160" placeholder="${esc(tr('اسم الزبون أو الشركة…'))}" aria-label="${esc(tr('اسم الزبون'))}"><datalist id="qClients">${S.clients.filter(x => !x.internal).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist><input class="q-tocontact" data-q="toContact" value="${esc(d.toContact || (c && c.contact) || '')}" maxlength="300" placeholder="${esc(tr('الشخص المسؤول، رقم، إيميل (اختياري)'))}" aria-label="${esc(tr('تواصل'))}"><small class="q-tohint">${esc(tr(c ? 'عميل موجود عنا' : 'إذا الاسم مو من العملاء، بينعمل عميل جديد لما ينقبل العرض'))}</small>`}</div>
     <input class="q-title" data-q="title" value="${esc(d.title)}" maxlength="160" ${locked ? 'readonly' : ''} aria-label="${esc(tr('عنوان العرض'))}">
-    <table class="q-items"><thead><tr><th>${esc(tr('البند'))}</th><th class="n">${esc(tr('الكمية'))}</th><th class="n">${esc(tr('السعر'))}</th><th class="n">${esc(tr('المجموع'))}</th><th class="x"></th></tr></thead>
-      <tbody>${d.items.map((x, i) => `<tr><td><input data-qi="${i}" data-k="d" value="${esc(x.d)}" maxlength="300" placeholder="${esc(tr('وصف البند…'))}" ${locked ? 'readonly' : ''}></td><td class="n"><input class="ltr" type="number" min="0" step="1" data-qi="${i}" data-k="q" value="${x.q}" ${locked ? 'readonly' : ''}></td><td class="n"><input class="ltr" type="number" min="0" step="0.01" data-qi="${i}" data-k="p" value="${x.p}" ${locked ? 'readonly' : ''}></td><td class="n ltr">${esc(money9(x.q * x.p, d.currency))}</td><td class="x">${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelItem" data-i="${i}" aria-label="${esc(tr('احذف البند'))}"><i data-lucide="x"></i></button>` : ''}</td></tr>`).join('')}</tbody></table>
+    <table class="q-items"><thead><tr><th class="i">#</th><th>${esc(tr('البند'))}</th><th class="n">${esc(tr('الكمية'))}</th><th class="n">${esc(tr('السعر'))}</th><th class="n">${esc(tr('المجموع'))}</th><th class="x"></th></tr></thead>
+      <tbody>${d.items.map((x, i) => `<tr><td class="i ltr">${String(i + 1).padStart(2, '0')}</td><td><input data-qi="${i}" data-k="d" value="${esc(x.d)}" maxlength="300" placeholder="${esc(tr('وصف البند…'))}" ${locked ? 'readonly' : ''}></td><td class="n"><input class="ltr" type="number" min="0" step="1" data-qi="${i}" data-k="q" value="${x.q}" ${locked ? 'readonly' : ''}></td><td class="n"><input class="ltr" type="number" min="0" step="0.01" data-qi="${i}" data-k="p" value="${x.p}" ${locked ? 'readonly' : ''}></td><td class="n ltr">${esc(money9(x.q * x.p, d.currency))}</td><td class="x">${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelItem" data-i="${i}" aria-label="${esc(tr('احذف البند'))}"><i data-lucide="x"></i></button>` : ''}</td></tr>`).join('')}</tbody></table>
     ${!locked ? `<button type="button" class="link q-addrow" data-action="qAddItem"><i data-lucide="plus"></i>${esc(tr('بند جديد'))}</button>` : ''}
     <div class="q-foot">
       <div class="q-side"><label><span>${esc(tr('العملة'))}</span><select class="input sm" data-q="currency" ${locked ? 'disabled' : ''}>${['USD', 'SYP', 'EUR'].map(k => `<option value="${k}" ${d.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
         <label><span>${esc(tr('صالح لـ'))}</span><input type="date" class="input sm ltr" data-q="validUntil" value="${esc(d.validUntil)}" ${locked ? 'readonly' : ''}></label>
-        <label class="wide"><span>${esc(tr('ملاحظات وشروط'))}</span><textarea class="input" data-q="notes" rows="3" maxlength="3000" placeholder="${esc(tr('الدفع، مدة التسليم، عدد التعديلات…'))}" ${locked ? 'readonly' : ''}>${esc(d.notes)}</textarea></label></div>
+        <label class="wide"><span>${esc(tr('ملاحظات وشروط'))}</span><textarea class="input" data-q="notes" rows="3" maxlength="3000" placeholder="${esc(tr('الدفع، مدة التسليم، عدد التعديلات…'))}" ${locked ? 'readonly' : ''}>${esc(d.notes)}</textarea>${d.notes ? `<div class="q-notes-p">${esc(d.notes)}</div>` : ''}</label></div>
       <div class="q-sum"><div><span>${esc(tr('المجموع'))}</span><b class="ltr">${esc(money9(sub, d.currency))}</b></div>
         <div><span>${esc(tr('خصم'))}</span><input class="ltr" type="number" min="0" step="0.01" data-q="discount" value="${d.discount}" ${locked ? 'readonly' : ''} aria-label="${esc(tr('خصم'))}"></div>
         <div class="tot"><span>${esc(tr('الإجمالي'))}</span><b class="ltr">${esc(money9(total, d.currency))}</b></div></div>
     </div>
     ${d.validUntil ? `<p class="q-valid">${esc(tr('العرض صالح لغاية {d}', {d: fullDate(d.validUntil)}))}</p>` : ''}
+    <div class="q-auth"><div class="q-auth-box"><span class="q-auth-l">${esc(tr('عن آسكون كرييتف'))}</span><div class="q-ink">${brandImg('stamp') ? `<img class="q-stamp" src="${brandImg('stamp')}" alt="${esc(tr('ختم الشركة'))}">` : ''}${brandImg('sign') ? `<img class="q-signimg" src="${brandImg('sign')}" alt="${esc(tr('التوقيع'))}">` : ''}</div><span class="q-auth-n">${esc(tr('التوقيع والختم'))}</span></div>
+      <div class="q-auth-box"><span class="q-auth-l">${esc(tr('موافقة الزبون'))}</span><div class="q-ink"></div><span class="q-auth-n">${esc(tr('الاسم والتوقيع والتاريخ'))}</span></div></div>
     <footer class="q-sign"><span>${esc(tr('آسكون كرييتف — دمشق'))}</span><span class="ltr">askonltd.com</span></footer>
   </article>`;
 }
@@ -1872,13 +1898,17 @@ function qRead() {
 async function qSave(quiet) {
   qRead(); const d = S.qDraft; if (!d) return false;
   if (!d.title.trim()) { toast('اكتب عنوان العرض', 'err'); return false; }
-  const row = {title: d.title.trim().slice(0, 160), items: d.items.filter(x => x.d.trim() || x.p), currency: d.currency, discount: d.discount, valid_until: d.validUntil || null, notes: d.notes.trim() || null, updated_at: new Date().toISOString()};
+  const nm = (d.toName || '').trim(), mc = nm && S.clients.find(x => x.name.trim().toLowerCase() === nm.toLowerCase());
+  d.clientId = mc ? mc.id : '';
+  const row = {client_id: d.clientId || null, to_name: nm.slice(0, 160) || null, to_contact: (d.toContact || '').trim().slice(0, 300) || null, title: d.title.trim().slice(0, 160), items: d.items.filter(x => x.d.trim() || x.p), currency: d.currency, discount: d.discount, valid_until: d.validUntil || null, notes: d.notes.trim() || null, updated_at: new Date().toISOString()};
   const ok = await run(sb.from('quotes').update(row).eq('id', d.id)); if (!ok) return false;
   if (!quiet) toast('انحفظ', 'ok'); await refresh(); return true;
 }
 async function qAccept() {
-  if (!(await qSave(true))) return; const q = S.quotes.find(x => x.id === S.quoteKey), c = q && S.clients.find(x => x.id === q.clientId); if (!q || !c) return;
-  confirmBox('الزبون وافق', tr('بينعمل مشروع «{t}» تحت «{c}» بقيمة {m}، وبينضاف سطر بالملف المالي.', {t: q.title, c: c.name, m: money9(qTotal(q), q.currency)}), async () => {
+  if (!(await qSave(true))) return; const q = S.quotes.find(x => x.id === S.quoteKey); if (!q) return; let c = q.clientId && S.clients.find(x => x.id === q.clientId);
+  if (!c && !q.toName.trim()) { toast('اكتب اسم الزبون بالعرض أول', 'err'); return; }
+  confirmBox('الزبون وافق', tr(c ? 'بينعمل مشروع «{t}» تحت «{c}» بقيمة {m}، وبينضاف سطر بالملف المالي.' : 'بينعمل عميل جديد «{c}» ومشروع «{t}» تحتو بقيمة {m}، وبينضاف سطر بالملف المالي.', {t: q.title, c: c ? c.name : q.toName, m: money9(qTotal(q), q.currency)}), async () => {
+    if (!c) { const nc = await run(sb.from('clients').insert({name: q.toName.trim().slice(0, 120), contact: q.toContact || null, created_by: S.me, ...(S.v7 ? {owner_id: S.me} : {})})); if (!nc) return; c = {id: nc[0].id, name: nc[0].name}; await run(sb.from('quotes').update({client_id: c.id}).eq('id', q.id)); }
     const desc = q.items.map(x => `• ${x.d}${x.q > 1 ? ' ×' + x.q : ''}`).join('\n').slice(0, 2000);
     const d = await run(sb.from('projects').insert({name: q.title.slice(0, 120), client_id: c.id, status: 'active', description: desc, lead_id: S.me, proposed_by: S.me, approved_by: S.me, approved_at: new Date().toISOString()})); if (!d) return;
     await run(sb.from('quotes').update({status: 'accepted', project_id: d[0].id, updated_at: new Date().toISOString()}).eq('id', q.id));
@@ -1886,7 +1916,7 @@ async function qAccept() {
     if (q.currency === 'USD' && window.AskonFinance && window.AskonFinance.canWrite && window.AskonFinance.canWrite()) {
       try { const r = await window.AskonFinance.addProject({name: q.title, client: c.name, contract: qTotal(q), service: q.items[0] ? q.items[0].d.slice(0, 60) : ''}); fin = r && r.code ? ' · ' + r.code : ''; } catch (e) { toast('انعمل المشروع، بس ما انضاف للملف المالي — ضيفو من المالية', 'err'); }
     }
-    toast(tr('صار مشروع{f}', {f: fin}), 'ok'); S.quoteKey = null; S.qDraft = null; S.projKey = d[0].id; S.clientKey = c.id; await refresh();
+    toast(tr('صار مشروع{f}', {f: fin}), 'ok'); S.quoteKey = null; S.qDraft = null; S.projKey = d[0].id; S.clientKey = c.id; await refresh(); setView('projects');
   }, 'اعمل المشروع');
 }
 function clientArchiveTab(c, ps) {
@@ -2060,7 +2090,6 @@ function projPill(p, x) {
 
 function renderProjects() {
   const box = byId('projBox'); if (!box || !S.me) return;
-  if (S.quoteKey) { const q = S.quotes.find(x => x.id === S.quoteKey); if (q && isAdmin()) { renderQuote(box, q); return; } S.quoteKey = null; S.qDraft = null; }
   if (S.projKey) { const p = curProject(); if (p) { renderProjectPage(p); return; } S.projKey = null; }
   if (S.clientKey) { const c = S.clients.find(x => x.id === S.clientKey); if (c) { renderClientPage(c); return; } S.clientKey = null; }
   renderClientList();
@@ -2128,10 +2157,10 @@ function renderClientPage(c) {
     <div><span>${esc(tr('مشاريع خلصت'))}</span><b class="ltr">${done.length + del.length}</b></div>
     ${isAdmin() ? `<div class="fin" id="cpFin"><span>${esc(tr('العقود / المحصّل · للمدير'))}</span><b class="ltr">…</b></div>` : ''}
   </div>
-  ${S.portalOpen && canE && !c.internal ? portalCard(c) : ''}
+  ${S.portalOpen && canE && !c.internal ? portalCard(c) : ''}${isAdmin() && S.v9 && !c.internal ? (() => { const n = S.quotes.filter(q => q.clientId === c.id).length; return `<div class="cp-qlink"><button type="button" class="link" data-action="newQuote" data-id="${esc(c.id)}"><i data-lucide="receipt"></i>${esc(tr('عرض سعر لهالعميل'))}</button>${n ? `<button type="button" class="link muted" data-action="quotesOf" data-id="${esc(c.id)}">${esc(tr('{n} عروض سابقة', {n}))}</button>` : ''}</div>`; })() : ''}
   ${need.length ? `<section class="cp-need"><div class="sec-h"><h2>${esc(tr('بدها منّا شي هلأ'))}</h2><span class="muted small">${esc(tr('من كل مشاريع هالعميل'))}</span></div>${need.slice(0, 8).map(n => `<button type="button" class="nd" ${n.act}>${n.html}<i data-lucide="chevron-left" class="flip-r"></i></button>`).join('')}</section>` : ''}
-  <div class="tabs9">${[['projects', 'المشاريع', 'folder', ps.length], ['content', 'المحتوى', 'layout-grid', S.content.filter(ci => ci.clientId === c.id && ci.date >= TODAY).length], ...(isAdmin() ? [['quotes', 'عروض الأسعار', 'receipt', S.quotes.filter(q => q.clientId === c.id).length]] : []), ['archive', 'الأرشيف', 'archive', S.rAssets.filter(a => a.status === 'approved' && ps.some(p => p.id === a.projectId)).length]].filter(t => S.v9 || t[0] === 'projects').map(([k, l, ic, n]) => `<button type="button" class="${S.cliTab === k ? 'on' : ''}" data-action="cliTab" data-t="${k}"><i data-lucide="${ic}"></i>${esc(tr(l))}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>
-  ${S.cliTab === 'content' ? clientContentTab(c) : S.cliTab === 'quotes' && isAdmin() ? clientQuotesTab(c) : S.cliTab === 'archive' ? clientArchiveTab(c, ps) : `
+  <div class="tabs9">${[['projects', 'المشاريع', 'folder', ps.length], ['content', 'المحتوى', 'layout-grid', S.content.filter(ci => ci.clientId === c.id && ci.date >= TODAY).length], ['archive', 'الأرشيف', 'archive', S.rAssets.filter(a => a.status === 'approved' && ps.some(p => p.id === a.projectId)).length]].filter(t => S.v9 || t[0] === 'projects').map(([k, l, ic, n]) => `<button type="button" class="${S.cliTab === k ? 'on' : ''}" data-action="cliTab" data-t="${k}"><i data-lucide="${ic}"></i>${esc(tr(l))}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>
+  ${S.cliTab === 'content' ? clientContentTab(c) : S.cliTab === 'archive' ? clientArchiveTab(c, ps) : `
   <div class="sec-h cp-sec"><h2>${esc(tr('شغّالة'))}</h2><span class="tg">${act.length}</span><span class="grow"></span>${canE || !isAdmin() ? `<button type="button" class="link" data-action="newProjectFor" data-id="${esc(c.id)}"><i data-lucide="plus"></i>${esc(tr(isAdmin() ? 'مشروع جديد لهالعميل' : 'اقترح مشروع لهالعميل'))}</button>` : ''}</div>
   <div class="pc-grid">${act.length ? act.map(p => projCard(p, st.get(p.id))).join('') : `<div class="vw-empty">${esc(tr('ما في شغل شغّال مع هالعميل حالياً.'))}</div>`}</div>
   ${prop.length ? `<div class="sec-h cp-sec"><h2>${esc(tr('مقترحة'))}</h2><span class="tg gold">${prop.length}</span></div><div class="pc-grid">${prop.map(p => projCard(p, st.get(p.id))).join('')}</div>` : ''}
@@ -2435,7 +2464,7 @@ const fromShoot = r => ({id: safeId(r.id), projectId: r.project_id ? safeId(r.pr
   shots: (Array.isArray(r.shots) ? r.shots : []).filter(x => x && x.text).map(x => ({id: String(x.id || Math.random().toString(36).slice(2, 9)).replace(/[^\w-]/g, '').slice(0, 20), text: String(x.text).slice(0, 200), done: x.done === true})).slice(0, 80),
   crew: (Array.isArray(r.crew) ? r.crew : []).map(safeId).filter(Boolean), createdBy: r.created_by ? safeId(r.created_by) : ''});
 const fromBooking = r => ({id: safeId(r.id), gearId: safeId(r.gear_id), shootId: r.shoot_id ? safeId(r.shoot_id) : '', projectId: r.project_id ? safeId(r.project_id) : '', from: String(r.date_from || '').slice(0, 10), to: String(r.date_to || '').slice(0, 10), holder: r.holder ? safeId(r.holder) : '', note: String(r.note || '').slice(0, 200)});
-const fromQuote = r => ({id: safeId(r.id), seq: +r.seq || 0, clientId: safeId(r.client_id), projectId: r.project_id ? safeId(r.project_id) : '', title: String(r.title || '').slice(0, 160),
+const fromQuote = r => ({id: safeId(r.id), seq: +r.seq || 0, clientId: r.client_id ? safeId(r.client_id) : '', toName: String(r.to_name || '').slice(0, 160), toContact: String(r.to_contact || '').slice(0, 300), projectId: r.project_id ? safeId(r.project_id) : '', title: String(r.title || '').slice(0, 160),
   items: (Array.isArray(r.items) ? r.items : []).map(x => ({d: String((x && x.d) || '').slice(0, 300), q: Math.max(0, +((x && x.q)) || 0), p: Math.max(0, +((x && x.p)) || 0)})).slice(0, 60),
   currency: ['USD', 'SYP', 'EUR'].includes(r.currency) ? r.currency : 'USD', discount: Math.max(0, +r.discount || 0), status: ['draft', 'sent', 'accepted', 'rejected'].includes(r.status) ? r.status : 'draft',
   validUntil: isDateStr(r.valid_until) ? String(r.valid_until).slice(0, 10) : '', notes: String(r.notes || '').slice(0, 3000), at: String(r.created_at || '')});
@@ -2448,7 +2477,7 @@ async function loadV9() {
     const [g, sh, b, ci, cl] = await Promise.all([sb.from('gear').select('*').order('name'), sb.from('shoots').select('*').order('date'), sb.from('gear_bookings').select('*').order('date_from'), sb.from('content_items').select('*').order('date'), sb.from('client_links').select('*').order('created_at')]);
     if (g.error || sh.error || b.error || ci.error) throw g.error || sh.error || b.error || ci.error;
     S.gear = g.data.map(fromGear); S.shoots = sh.data.map(fromShoot); S.bookings = b.data.map(fromBooking); S.content = ci.data.map(fromContent); S.cLinks = cl.error ? [] : cl.data.map(fromCLink); S.v9 = true;
-    if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); }
+    if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); if (!S.brand) { const br = await sb.from('brand_assets').select('key,data'); S.brand = {}; if (!br.error) br.data.forEach(r => { if (r.key === 'sign' || r.key === 'stamp') S.brand[r.key] = r.data; }); } }
   } catch (e) { S.v9 = false; }
 }
 async function loadV6() {
@@ -2911,7 +2940,7 @@ const A = {
   cmpGear: el => { const id = el.dataset.id, v = C.v; v.gear = v.gear.includes(id) ? v.gear.filter(x => x !== id) : [...v.gear, id]; C.dirty = true; cmpRenderAll(); },
   cmpGearOne: el => { C.v.gearId = el.dataset.id; C.dirty = true; C.pop = ''; cmpRenderAll(); },
   cmpSet: el => { C.v[el.dataset.f] = el.dataset.v; C.dirty = true; C.pop = ''; cmpRenderAll(); },
-  newAny: () => { closeMore(); const v = S.view, p = v === 'projects' ? curProject() : null;
+  newAny: () => { closeMore(); if (S.view === 'quotes' && isAdmin()) { A.newQuote(); return; } const v = S.view, p = v === 'projects' ? curProject() : null;
     const kind = v === 'ideas' ? 'idea' : v === 'content' ? 'content' : v === 'production' ? 'shoot' : 'task';
     openComposer(kind, Object.assign({switch: true}, p ? {projectName: p.name} : {}, v === 'projects' && S.clientKey && !p ? {clientId: S.clientKey} : {})); },
   openMore: () => { const w = byId('moreSheet'); w.hidden = false; icons(); }, closeMore: () => closeMore(),
@@ -2933,14 +2962,20 @@ const A = {
   portalOff: el => confirmBox('وقّف الرابط', 'الزبون ما رح يقدر يفتح البوابة بهالرابط بعد هلأ. فيك تعمل رابط جديد بأي وقت.', async () => { if (await run(sb.from('client_links').update({active: false}).eq('id', el.dataset.id))) { toast('توقّف'); await refresh(); } }, 'وقّف'),
   copyText: async el => { try { await navigator.clipboard.writeText(el.dataset.t); toast('انتسخ', 'ok'); } catch (e) { toast('ما قدرت أنسخ', 'err'); } },
   newContentFor: el => openComposer('content', {clientId: el.dataset.id}), contentOf: el => { S.contentClient = el.dataset.id; setView('content'); },
-  newQuote: async el => { const d = await run(sb.from('quotes').insert({client_id: el.dataset.id, title: tr('عرض سعر جديد'), items: [{d: '', q: 1, p: 0}], valid_until: addDays(TODAY, 14)})); if (!d) return; await refresh(); S.quoteKey = d[0].id; S.qDraft = null; renderProjects(); icons(); setTimeout(() => { const t = $('.q-title'); if (t) { t.focus(); t.select(); } }, 60); },
-  openQuote: el => { S.quoteKey = el.dataset.id; S.qDraft = null; renderProjects(); icons(); window.scrollTo({top: 0}); },
-  quoteBack: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); S.quoteKey = null; S.qDraft = null; S.cliTab = 'quotes'; renderProjects(); icons(); },
+  newQuote: async el => { if (!isAdmin()) return; const cid = el && el.dataset && el.dataset.id, c = cid && S.clients.find(x => x.id === cid);
+    const d = await run(sb.from('quotes').insert({client_id: c ? c.id : null, to_name: c ? c.name : null, title: tr('عرض سعر جديد'), items: [{d: '', q: 1, p: 0}], valid_until: addDays(TODAY, 14)})); if (!d) return;
+    await refresh(); S.quoteKey = d[0].id; S.qDraft = null; if (S.view !== 'quotes') setView('quotes'); else { renderQuotes(); icons(); }
+    setTimeout(() => { const t = $(c ? '.q-title' : '.q-toname'); if (t) { t.focus(); t.select && t.select(); } }, 80); },
+  openQuote: el => { byId('searchPop').hidden = true; S.quoteKey = el.dataset.id; S.qDraft = null; if (S.view !== 'quotes') setView('quotes'); else { renderQuotes(); icons(); } window.scrollTo({top: 0}); },
+  quoteBack: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); S.quoteKey = null; S.qDraft = null; renderQuotes(); icons(); },
+  quotesOf: el => { const c = S.clients.find(x => x.id === el.dataset.id); S.qFilter = 'all'; S.qSearch = c ? c.name : ''; S.quoteKey = null; setView('quotes'); },
+  brandToggle: () => { S.brandOpen = !S.brandOpen; renderQuotes(); icons(); },
+  qFilter: el => { S.qFilter = el.dataset.f; renderQuotes(); icons(); },
   qSave: () => qSave(), qAccept, qPrint: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); document.body.classList.add('print-q'); window.print(); setTimeout(() => document.body.classList.remove('print-q'), 800); },
-  qAddItem: () => { qRead(); S.qDraft.items.push({d: '', q: 1, p: 0}); renderProjects(); icons(); const ins = $$('#qDoc [data-k="d"]'); if (ins.length) ins[ins.length - 1].focus(); },
-  qDelItem: el => { qRead(); S.qDraft.items.splice(+el.dataset.i, 1); renderProjects(); icons(); },
+  qAddItem: () => { qRead(); S.qDraft.items.push({d: '', q: 1, p: 0}); renderQuotes(); icons(); const ins = $$('#qDoc [data-k="d"]'); if (ins.length) ins[ins.length - 1].focus(); },
+  qDelItem: el => { qRead(); S.qDraft.items.splice(+el.dataset.i, 1); renderQuotes(); icons(); },
   qStatus: async el => { if (!(await qSave(true))) return; if (await run(sb.from('quotes').update({status: el.dataset.s, updated_at: new Date().toISOString()}).eq('id', S.quoteKey))) { S.qDraft = null; toast('انحفظ', 'ok'); await refresh(); } },
-  qDelete: () => confirmBox('حذف العرض', 'بينحذف عرض السعر نهائياً.', async () => { if (await run(sb.from('quotes').delete().eq('id', S.quoteKey))) { S.quoteKey = null; S.qDraft = null; S.cliTab = 'quotes'; toast('انحذف'); await refresh(); } }, 'حذف'),
+  qDelete: () => confirmBox('حذف العرض', 'بينحذف عرض السعر نهائياً.', async () => { if (await run(sb.from('quotes').delete().eq('id', S.quoteKey))) { S.quoteKey = null; S.qDraft = null; toast('انحذف'); await refresh(); } }, 'حذف'),
   payRemind: async el => { const p = projById(el.dataset.id); if (!p || !p.payDue) return; const row = {title: tr('مطالبة دفعة — {p}', {p: p.name}), unit: defaultUnit(), priority: 'high', status: 'backlog', due_date: p.payDue, description: p.payNote || '', assignee_id: S.me, project: p.name, project_id: p.id, sop_checklist: [false, false, false, false]}; if (S.v3t) row.assignee_ids = [S.me]; if (S.v6) row.remind_before = 0; if (await run(sb.from('tasks').insert(row))) { toast(tr('رح ذكّرك {d}', {d: fmtDate(p.payDue)}), 'ok'); await refresh(); } },
   cmpClose: () => closeComposer(), cmpSave, cmpDel: () => cmpDelete(), cmpChip: el => cmpChip(el.dataset.k), cmpMore: () => { cmpReadMore(); C.more = !C.more; C.pop = ''; cmpRenderAll(); },
   cmpDate: el => { cmpReadMore(); const d = el.dataset.d; if (C.pop === 'deadline') C.v.deadline = d; else { C.v.due = d; C.src.due = 'manual'; if (!d) { C.v.time = ''; C.src.time = 'manual'; } } C.dirty = true; C.pop = ''; cmpRenderAll(); byId('cmpInput').focus(); },
@@ -2970,6 +3005,11 @@ document.addEventListener('click', e => {
   const fn = A[el.dataset.action]; if (fn) { fn(el, e); }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.brand) { (async () => { const k = e.target.dataset.brand, f = e.target.files && e.target.files[0]; if (!f || !isAdmin() || !['sign', 'stamp'].includes(k)) return;
+    if (f.type !== 'image/png') { toast('لازم تكون صورة PNG', 'err'); return; } if (f.size > 280000) { toast('الصورة كبيرة، لازم تكون أقل من 280KB', 'err'); return; }
+    const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.readAsDataURL(f); });
+    if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data)) { toast('الصورة مو مزبوطة', 'err'); return; }
+    if (await run(sb.from('brand_assets').upsert({key: k, data, updated_at: new Date().toISOString()}))) { S.brand = Object.assign({}, S.brand, {[k]: data}); toast('انحفظ', 'ok'); renderQuotes(); icons(); } })(); return; }
   const el = e.target.closest('[data-change]'); if (!el) return;
   const k = el.dataset.change;
   if (k === 'lkActive') { lkUpdate(el.dataset.id, {active: el.checked}, el.checked ? 'الرابط شغّال' : 'الرابط انوقف'); return; }
@@ -2990,7 +3030,7 @@ document.addEventListener('change', e => {
 });
 let searchT = 0;
 document.addEventListener('input', e => { if (e.target.id === 'cmpInput') { C.dirty = true; cmpParse(); byId('cmpChips').innerHTML = cmpChips(); byId('cmpPreview').innerHTML = C.kind === 'task' && !C.id ? cmpPreviewText() : ''; icons(); return; } });
-document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.input === 'search') { clearTimeout(searchT); searchT = setTimeout(renderSearch, 120); } else if (e.target.id === 'archQ') { S.archQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('archQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 200); } else if (e.target.id === 'cliQ') { S.cliQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('cliQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 150); } });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.input === 'search') { clearTimeout(searchT); searchT = setTimeout(renderSearch, 120); } else if (e.target.id === 'archQ') { S.archQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('archQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 200); } else if (e.target.id === 'qSearch') { S.qSearch = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderQuotes(); icons(); const q = byId('qSearch'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 200); } else if (e.target.id === 'cliQ') { S.cliQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('cliQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 150); } });
 byId('drawer').addEventListener('input', () => { D.dirty = true; });
 document.addEventListener('submit', e => {
   const f = e.target; if (!(f instanceof HTMLFormElement)) return;
