@@ -119,6 +119,38 @@
     A(cp, 'فيديو اليوم الأول', 'u-samer', 'approved', 2); A(cp, 'فيديو الختام', 'u-majd', 'approved', 1);
     DB.activity.push({ id: uid(), task_id: null, actor: null, kind: 'client_comment', detail: 'الشعار صغير', targets: [ME], created_at: ago(2), project_id: hp.id, meta: { client_name: 'سلمى', asset: sq, asset_title: 'نسخة مربعة 1:1' } });
   })();
+  (function () {
+    function pr(n) { return DB.projects.filter(function (x) { return x.name === n; })[0] || {}; }
+    var G = [['Sony FX3', 'كاميرا'], ['عدسة 24–70', 'عدسة'], ['Sony V5', 'كاميرا'], ['عدسة 70–200', 'عدسة'], ['DJI Ronin', 'غيمبل'], ['ترايبود', 'حامل'], ['كاميرا 360', 'كاميرا'], ['إضاءة', 'إضاءة']];
+    DB.gear = G.map(function (g) { return { id: uid(), name: g[0], kind: g[1], active: true, created_at: ago(500) }; });
+    function gid(n) { return DB.gear.filter(function (g) { return g.name === n; })[0].id; }
+    var menu = pr('إعلان المنيو الجديد'), heal = pr('حملة توعية صحية'), kanaf = pr('كنف في سوريا');
+    DB.shoots = [
+      { id: uid(), project_id: menu.id, title: 'تصوير المنيو الجديد', date: iso(0), call_time: '10:00', location: 'مطعم بيت جدي — باب توما', map_url: 'https://maps.google.com/?q=Bab+Touma', contact: 'أبو سامي · 0955 000 777', notes: 'الإضاءة طبيعية قبل 12. اللبس أسود.', crew: [ME, 'u-samer'],
+        shots: [{ id: 's1', text: 'لقطة عامة للمطعم من الباب', done: true }, { id: 's2', text: 'الطبق الرئيسي — بطيء 120fps', done: false }, { id: 's3', text: 'الشيف عم يحضّر — يدين قريبة', done: false }, { id: 's4', text: 'ضحكة الزبائن عالطاولة', done: false }], created_by: ME, created_at: ago(30) },
+      { id: uid(), project_id: heal.id, title: 'تصوير حملة التوعية — اليوم الأول', date: iso(3), call_time: '08:30', location: 'مستوصف المزة', contact: 'د. ريم', notes: '', crew: ['u-samer', 'u-leen', 'u-majd'], shots: [], created_by: ME, created_at: ago(20) },
+      { id: uid(), project_id: kanaf.id, title: 'مقابلات كنف — حمص', date: iso(7), call_time: '09:00', location: 'حمص — مركز كنف', contact: '', notes: '', crew: ['u-samer'], shots: [], created_by: ME, created_at: ago(10) }
+    ];
+    DB.gear_bookings = [];
+    [['Sony FX3', 0], ['عدسة 24–70', 0], ['DJI Ronin', 0], ['إضاءة', 0], ['Sony V5', 1], ['عدسة 70–200', 1], ['ترايبود', 1], ['Sony FX3', 2]].forEach(function (x) { var sh = DB.shoots[x[1]]; DB.gear_bookings.push({ id: uid(), gear_id: gid(x[0]), shoot_id: sh.id, project_id: sh.project_id, date_from: sh.date, date_to: sh.date, holder: sh.crew[0], note: sh.title, created_by: ME, created_at: ago(5) }); });
+    DB.gear_bookings.push({ id: uid(), gear_id: gid('كاميرا 360'), shoot_id: null, project_id: null, date_from: iso(1), date_to: iso(2), holder: 'u-samer', note: 'تجربة لقطات 360 للمكتب', created_by: ME, created_at: ago(3) });
+    var cs = DB.clients.filter(function (c) { return c.name === 'منظمة شريكة'; })[0], cr = DB.clients.filter(function (c) { return c.name === 'مطعم بيت جدي'; })[0], ck = DB.clients.filter(function (c) { return c.internal; })[0];
+    DB.content_items = [
+      { id: uid(), client_id: cs.id, date: iso(0), platform: 'instagram', kind: 'reel', title: 'ريل إطلاق الحملة', status: 'approved', owner_id: 'u-leen', created_at: ago(40) },
+      { id: uid(), client_id: cs.id, date: iso(2), platform: 'facebook', kind: 'post', title: 'بوست معلومة صحية #1', status: 'ready', owner_id: 'u-majd', created_at: ago(40) },
+      { id: uid(), client_id: cs.id, date: iso(5), platform: 'instagram', kind: 'carousel', title: 'كاروسيل نصائح الشتاء', status: 'making', owner_id: 'u-majd', created_at: ago(40) },
+      { id: uid(), client_id: cr.id, date: iso(1), platform: 'instagram', kind: 'reel', title: 'ريل الطبق الجديد', status: 'making', owner_id: 'u-rahaf', created_at: ago(40) },
+      { id: uid(), client_id: cr.id, date: iso(4), platform: 'tiktok', kind: 'video', title: 'كواليس المطبخ', status: 'planned', owner_id: 'u-samer', created_at: ago(40) },
+      { id: uid(), client_id: ck.id, date: iso(-2), platform: 'instagram', kind: 'reel', title: 'ريل آسكون التعريفي', status: 'published', owner_id: ME, link: 'https://instagram.com/askon', created_at: ago(60) },
+      { id: uid(), client_id: ck.id, date: iso(9), platform: 'linkedin', kind: 'post', title: 'إعلان خدمة الإدارة الشهرية', status: 'planned', owner_id: ME, created_at: ago(5) }
+    ];
+    DB.quotes = [
+      { id: uid(), seq: 12, client_id: cr.id, title: 'باقة تصوير منتجات شهرية', items: [{ d: 'جلسة تصوير منتجات (20 صورة)', q: 1, p: 250 }, { d: 'ريل قصير مع مونتاج', q: 2, p: 150 }, { d: 'إدارة صفحة انستغرام — شهر', q: 1, p: 200 }], currency: 'USD', discount: 50, status: 'sent', valid_until: iso(10), notes: 'الدفع 50% مقدّم و50% عند التسليم.', created_by: ME, created_at: ago(48) },
+      { id: uid(), seq: 11, client_id: cs.id, title: 'حملة توعية صحية', items: [{ d: 'ريل 60 ثانية', q: 1, p: 900 }, { d: 'نسخة مربعة', q: 1, p: 200 }, { d: 'بوستر', q: 1, p: 150 }], currency: 'USD', discount: 0, status: 'accepted', project_id: heal.id, created_by: ME, created_at: ago(400) }
+    ];
+    DB.client_links = [];
+    heal.pay_due = iso(4); heal.pay_note = 'الدفعة التانية 50% عند التسليم';
+  })();
   DB.tasks.forEach(function (t, i) { if (t.due_time) t.remind_before = 30; });
   DB.notes.forEach(function (n, i) { n.created_by = ['u-leen', 'u-nour', 'u-rahaf', 'u-samer', 'u-leen', 'u-rahaf'][i] || ME; });
 
@@ -131,12 +163,13 @@
   Query.prototype['delete'] = function () { this.op = 'delete'; return this; };
   Query.prototype.upsert = function (row) { this.op = 'upsert'; this.p = row; return this; };
   Query.prototype.eq = function (c, v) { this.f.push([c, v]); return this; };
+  Query.prototype['in'] = function (c, v) { this.f.push([c, v, 'in']); return this; };
   Query.prototype.order = function (c, o) { this.ord = [c, o && o.ascending === false ? -1 : 1]; return this; };
   Query.prototype.limit = function (n) { this.lim = n; return this; };
   Query.prototype.maybeSingle = function () { this.one = true; return this; };
   Query.prototype.then = function (res, rej) { var self = this; return new Promise(function (r) { setTimeout(function () { r(self.run()); }, 60); }).then(res, rej); };
   Query.prototype.run = function () {
-    var db = DB[this.t] || (DB[this.t] = []), f = this.f, match = function (r) { return f.every(function (x) { return r[x[0]] === x[1]; }); }, out;
+    var db = DB[this.t] || (DB[this.t] = []), f = this.f, match = function (r) { return f.every(function (x) { return x[2] === 'in' ? x[1].indexOf(r[x[0]]) >= 0 : r[x[0]] === x[1]; }); }, out;
     if (this.op === 'insert') {
       out = this.p.map(function (row) {
         var r = Object.assign({ id: uid(), created_at: new Date().toISOString() }, clone(row));
@@ -162,6 +195,7 @@
   function client() {
     return {
       from: function (t) { return new Query(t); },
+      rpc: function () { return Promise.resolve({ data: null, error: null }); },
       auth: {
         getSession: function () { return Promise.resolve({ data: { session: session } }); },
         signInWithPassword: function () { return Promise.resolve({ data: session, error: null }); },
@@ -204,7 +238,7 @@ const UNITS = {
   events:{name:'تنظيم الفعاليات والتجارب',cls:'u-events',icon:'sparkles'},
   language:{name:'الخدمات اللغوية والتواصل',cls:'u-language',icon:'languages'}
 };
-const BOARDS = [['studio','الاستوديو','clapperboard'],['projects','العملاء والمشاريع','building-2'],['ideas','الأفكار','lightbulb'],['agenda','الأجندة','calendar-days']];
+const BOARDS = [['studio','اليوم','sun'],['projects','العملاء والمشاريع','building-2'],['production','الإنتاج والمعدات','clapperboard'],['content','تقويم المحتوى','layout-grid'],['ideas','الأفكار','lightbulb'],['agenda','الأجندة','calendar-days']];
 const LEVELS = {none:'ممنوع', view:'مشاهدة', edit:'عمل وتعديل'};
 const PRESETS = {
   full:{label:'وصول كامل', access:{studio:'edit',projects:'edit',ideas:'edit',agenda:'edit'}},
@@ -213,7 +247,7 @@ const PRESETS = {
   none:{label:'بدون وصول', access:{studio:'none',projects:'none',ideas:'none',agenda:'none'}}
 };
 /* المفاتيح القديمة قبل التحديث → الجديدة */
-const OLD_KEYS = {studio:['today'], projects:['projects','board','table'], ideas:['notes'], agenda:['calendar']};
+const OLD_KEYS = {studio:['today'], projects:['projects','board','table'], production:['projects'], content:['projects'], ideas:['notes'], agenda:['calendar']};
 const TAG_COLORS = ['#AD2074','#6f55c9','#3a6fd8','#1f8f8a','#2f8f6a','#b8862f','#c2621f','#c2264f'];
 const PRI = {urgent:'عاجل جدًا',high:'مرتفع',medium:'متوسط',low:'عادي'};
 const STATUS = {backlog:'جديدة',in_progress:'قيد التنفيذ',review:'مراجعة الجودة',completed:'مكتملة'};
@@ -221,7 +255,7 @@ const NOTE_COLORS = ['note-yellow','note-pink','note-blue','note-green','note-pu
 const NOTE_PICK = ['note-yellow','note-pink','note-blue','note-green','note-purple','note-orange'];
 const STICKERS = ['💡','🎬','📸','🎯','🔥','⭐','❤️','🚀','🎨','✅','⚡','🎤'];
 const REACTS = ['👍','❤️','🔥','💡','👏'];
-const VIEW_TITLES = {studio:'الاستوديو',projects:'العملاء',ideas:'الأفكار',agenda:'الأجندة',admin:'الإدارة',finance:'المالية'};
+const VIEW_TITLES = {studio:'اليوم',production:'الإنتاج',content:'المحتوى',projects:'العملاء',ideas:'الأفكار',agenda:'الأجندة',admin:'الإدارة',finance:'المالية'};
 /* امتداد → نوع MIME معتمد (يطابق قائمة السيرفر) */
 const FILE_TYPES = {
   jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',pdf:'application/pdf',
@@ -437,7 +471,7 @@ function buildEditor(host, placeholder) {
 /* ==========================================================================
    الحالة
    ========================================================================== */
-const S = {
+const S = {gear:[], shoots:[], bookings:[], quotes:[], cLinks:[], content:[], prodTab:'shoots', cliTab:'projects', contentClient:'', contentMonth:'',
   team:[], tasks:[], notes:[], attachments:[], attOn:true, v3t:true, v3n:true, noteFilter:'all',
   projects:[], comments:[], activity:[], v4:false, seenAt:0, projKey:null, projFilter:'active', cliQ:'', clientKey:null,
   view:'studio', me:null, tags:[], v5:false, ideaSel:null, ideaSort:'hot', ideaUnit:'ALL', agWho:'me', agWeek:0, agTag:'', adminTab:'approvals', projStatus:'active', filters:{search:'',unit:'ALL',assignee:'ALL',priority:'ALL'},
@@ -471,7 +505,7 @@ const fromAtt = r => ({id:safeId(r.id), taskId:safeId(r.task_id), name:String(r.
 
 const fromProject = r => ({id:safeId(r.id), name:String(r.name||'').slice(0,120), deadline:isDateStr(r.deadline)?String(r.deadline).slice(0,10):'', status:['proposed','active','delivered','done','rejected'].includes(r.status)?r.status:(r.status==='archived'?'done':'active'), createdAt:String(r.created_at||''),
   proposedBy:r.proposed_by?safeId(r.proposed_by):'', reviewNote:String(r.review_note||'').slice(0,400), ideaId:r.idea_id?safeId(r.idea_id):'', description:String(r.description||'').slice(0,2000), clientId:r.client_id?safeId(r.client_id):'', client:'',
-  leadId:r.lead_id?safeId(r.lead_id):'', team:(Array.isArray(r.team)?r.team:[]).filter(x=>x&&x.id).map(x=>({id:safeId(x.id), role:String(x.role||'').slice(0,40)})).slice(0,20),
+  leadId:r.lead_id?safeId(r.lead_id):'', payDue:isDateStr(r.pay_due)?String(r.pay_due).slice(0,10):'', payNote:String(r.pay_note||'').slice(0,300), team:(Array.isArray(r.team)?r.team:[]).filter(x=>x&&x.id).map(x=>({id:safeId(x.id), role:String(x.role||'').slice(0,40)})).slice(0,20),
   milestones:(Array.isArray(r.milestones)?r.milestones:[]).filter(x=>x&&x.label).map(x=>({id:String(x.id||Math.random().toString(36).slice(2,9)).replace(/[^\w-]/g,'').slice(0,20), label:String(x.label).slice(0,60), date:isDateStr(x.date)?String(x.date).slice(0,10):'', done:x.done===true})).slice(0,20),
   links:(Array.isArray(r.links)?r.links:[]).filter(x=>x&&/^https?:\/\//i.test(String(x.url||''))).map(x=>({label:String(x.label||x.url).slice(0,60), url:String(x.url).slice(0,500)})).slice(0,12)});
 const fromComment = r => ({id:safeId(r.id), taskId:r.task_id?safeId(r.task_id):'', noteId:r.note_id?safeId(r.note_id):'', author:safeId(r.author), body:String(r.body||'').slice(0,2000), mentions:Array.isArray(r.mentions)?r.mentions.map(safeId):[], at:String(r.created_at||'')});
@@ -546,7 +580,7 @@ async function startSession(user) {
     S.me = user.id; initSeen();
     await loadAll();
     applyRole(); populateAssignees(); renderAll(); subscribeRealtime();
-    registerSW(); ensureCronLink(); setTimeout(() => { handleHash(); checkReminders(); }, 300);
+    registerSW(); ensureCronLink(); setTimeout(() => { const u = new URLSearchParams(location.search); if (u.get('view') && (BOARDS.some(b => b[0] === u.get('view')) || ['agenda','finance'].includes(u.get('view')))) setView(u.get('view')); if (u.get('new')) A.newAny && A.newAny(); if (u.get('view') || u.get('new')) { u.delete('view'); u.delete('new'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } handleHash(); checkReminders(); }, 300);
     lastActive = Date.now();
     if (window.AskonFinance && !S.demo) window.AskonFinance.boot();
   } catch (err) {
@@ -604,7 +638,7 @@ async function loadAll() {
     S.tags = tg.data.map(r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 40), color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#AD2074', by: r.created_by ? safeId(r.created_by) : ''}));
     S.v5 = true;
   } catch (e) { S.tags = []; S.v5 = false; }
-  await loadV6();
+  await loadV6(); await loadV9();
 }
 async function refresh() {
   try { await loadAll(); applyRole(); populateAssignees(); renderAll(); refreshDrawerExtras(); }
@@ -667,8 +701,10 @@ function renderCurrent() {
   const v = S.view;
   if (v === 'studio') renderStudio(); else if (v === 'projects') renderProjects(); else if (v === 'ideas') renderIdeas();
   else if (v === 'agenda') renderAgenda(); else if (v === 'admin') renderAdmin();
+  else if (v === 'production') renderProduction(); else if (v === 'content') renderContent();
 }
 function renderKpis() {
+  const nf = byId('navFinance'); $$('.nav-fin').forEach(x => { x.hidden = !nf || nf.hidden; });
   const set = (id, n) => { const el = byId(id); if (el) { el.textContent = n; el.hidden = !n; } };
   set('badgeStudio', myAlerts().length);
   set('badgeAdmin', isAdmin() ? S.projects.filter(p => p.status === 'proposed').length : 0);
@@ -721,7 +757,7 @@ function setView(v) {
   if (v === 'admin' && S.me && !isAdmin()) { toast('الإدارة للمدير بس', 'err'); return; }
   if (S.me && v !== 'finance' && v !== 'admin' && !canSee(v)) { toast('ما عندك صلاحية على هذه اللوحة', 'err'); return; }
   if (v === 'projects' && S.view === 'projects') S.projKey = null;
-  S.view = v; renderCurrent();
+  S.view = v; closeMore(); const tt = byId('tlTitle'); if (tt) tt.textContent = tr(VIEW_TITLES[v]); renderCurrent();
   $$('.view').forEach(x => { const on = x.id === 'view-' + v; x.classList.toggle('active', on); if (on) { x.classList.remove('enter'); void x.offsetWidth; x.classList.add('enter'); } });
   $$('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === v));
   document.title = 'AskON OS | ' + tr(VIEW_TITLES[v]);
@@ -729,6 +765,7 @@ function setView(v) {
   if (v === 'finance' && window.AskonFinance) window.AskonFinance.show();
   syncReadOnly();
 }
+function closeMore() { const w = byId('moreSheet'); if (w) w.hidden = true; }
 function syncReadOnly() { document.body.classList.toggle('ro', !!S.me && S.view !== 'finance' && level(S.view) === 'view'); }
 function setSidebar(on) { document.body.classList.toggle('sb-open', !!on); }
 const syncScroll = () => document.body.classList.toggle('no-scroll', drawerOpen() || !!$('.modal.open') || C.open);
@@ -1223,12 +1260,20 @@ function qaOpen(ctx) {
    أنواع: مهمة، مشروع، عميل، فكرة، تسليم
    ========================================================================== */
 const C = {open: false, kind: '', id: null, pop: '', more: false, v: {}, src: {}, pending: [], dirty: false, ed: null};
-const CK = {task: ['مهمة جديدة', 'تعديل'], project: ['مشروع جديد', 'إعدادات المشروع'], client: ['عميل جديد', 'تعديل العميل'], idea: ['فكرة جديدة', 'تعديل الفكرة'], asset: ['تسليم جديد', 'تعديل التسليم']};
-const CPH = {task: 'شو بدك تضيف؟ مثلاً: موعد مع المحامي الخميس 12:30 مع كريم #قانوني', project: 'اسم المشروع… مثلاً: ريل إطلاق الحملة', client: 'اسم العميل… مثلاً: مطعم بيت جدي', idea: 'شو الفكرة؟', asset: 'شو التسليم؟ مثلاً: ريل الإطلاق ٩:١٦'};
+const CK = {task: ['مهمة جديدة', 'تعديل'], project: ['مشروع جديد', 'إعدادات المشروع'], client: ['عميل جديد', 'تعديل العميل'], idea: ['فكرة جديدة', 'تعديل الفكرة'], asset: ['تسليم جديد', 'تعديل التسليم'], shoot: ['يوم تصوير جديد', 'تعديل التصوير'], content: ['محتوى جديد', 'تعديل المحتوى'], gear: ['قطعة معدات جديدة', 'تعديل القطعة'], booking: ['حجز معدات', 'تعديل الحجز']};
+const CKIND = [['task', 'مهمة', 'check-square'], ['shoot', 'تصوير', 'clapperboard'], ['content', 'محتوى', 'layout-grid'], ['project', 'مشروع', 'folder'], ['client', 'عميل', 'building-2'], ['idea', 'فكرة', 'lightbulb']];
+const CPH = {task: 'شو بدك تضيف؟ مثلاً: موعد مع المحامي الخميس 12:30 مع كريم #قانوني', project: 'اسم المشروع… مثلاً: ريل إطلاق الحملة', client: 'اسم العميل… مثلاً: مطعم بيت جدي', idea: 'شو الفكرة؟', asset: 'شو التسليم؟ مثلاً: ريل الإطلاق ٩:١٦', shoot: 'شو التصوير؟ مثلاً: تصوير المنيو الأحد 10:00', content: 'شو المحتوى؟ مثلاً: ريل العرض الجديد الخميس', gear: 'اسم القطعة… مثلاً: مايك لاسلكي', booking: 'ليش الحجز؟ مثلاً: تصوير خارجي'};
 const actMembers = () => S.team.filter(m => m.active);
 const firstOf = n => String(n || '').trim().split(/\s+/)[0] || '';
 const dueLabel = (d, t) => !d ? '' : (d === TODAY ? tr('اليوم') : d === addDays(TODAY, 1) ? tr('بكرا') : dayName(d) + ' ' + fmtDate(d)) + (t ? ' · ' + t : '');
 
+const PLATFORMS = {instagram: ['انستغرام', 'instagram'], facebook: ['فيسبوك', 'facebook'], tiktok: ['تيك توك', 'music-2'], youtube: ['يوتيوب', 'youtube'], linkedin: ['لينكدإن', 'linkedin'], x: ['إكس', 'twitter'], other: ['غير', 'globe']};
+const CKINDS = {reel: 'ريل', post: 'بوست', story: 'ستوري', carousel: 'كاروسيل', video: 'فيديو'};
+const CSTATUS = {planned: ['مخطط', ''], making: ['عم ينعمل', 'blue'], ready: ['جاهز للمراجعة', 'gold'], approved: ['موافق', 'pos'], published: ['انتشر', 'fu']};
+function gearBusy(gearId, from, to, ex = {}) {
+  return S.bookings.find(b => b.gearId === gearId && b.from <= to && b.to >= from && (!ex.shoot || b.shootId !== ex.shoot) && (!ex.booking || b.id !== ex.booking)) || null;
+}
+function busyText(b) { const sh = b.shootId && S.shoots.find(x => x.id === b.shootId), h = mem(b.holder); return [sh ? sh.title : b.note, h ? firstOf(h.name) : ''].filter(Boolean).join(' · '); }
 function openComposer(kind, opts = {}) {
   if (!CK[kind]) return;
   closeAllLayers();
@@ -1237,31 +1282,51 @@ function openComposer(kind, opts = {}) {
   if (kind === 'task') {
     const t = C.id ? S.tasks.find(x => x.id === C.id) : null; if (C.id && !t) return;
     if (t) { text = t.title; Object.assign(v, {due: t.dueDate, time: t.allDay ? '' : (t.dueTime || ''), allDay: t.allDay, people: t.assigneeIds.filter(id => mem(id)), project: projName(t), remind: t.remindBefore == null ? '' : String(t.remindBefore), tags: [...t.tags], urgent: t.priority === 'urgent', done: t.status === 'completed', blocked: t.blocked, loc: t.location, desc: t.description}); C.more = !!(t.location || htmlText(t.description || '').trim()); }
-    else { text = opts.title || ''; Object.assign(v, {due: opts.due || '', time: opts.time || '', allDay: !!opts.allDay, people: opts.people || (S.me ? [S.me] : []), project: opts.projectName || '', remind: '', tags: opts.tags || [], urgent: false, done: false, blocked: false, loc: '', desc: opts.desc || ''}); if (v.due) C.src.due = 'manual'; if (v.time) C.src.time = 'manual'; }
+    else { text = opts.title || opts.text || ''; Object.assign(v, {due: opts.due || '', time: opts.time || '', allDay: !!opts.allDay, people: opts.people || (S.me ? [S.me] : []), project: opts.projectName || '', remind: '', tags: opts.tags || [], urgent: false, done: false, blocked: false, loc: '', desc: opts.desc || ''}); if (v.due) C.src.due = 'manual'; if (v.time) C.src.time = 'manual'; }
     v.manualTags = [...v.tags]; v.status0 = t ? t.status : (STATUS[opts.status] ? opts.status : 'backlog');
   } else if (kind === 'project') {
     const p = C.id ? projById(C.id) : null; if (C.id && !p) return;
-    text = p ? p.name : (opts.name || '');
+    text = p ? p.name : (opts.name || opts.text || '');
     Object.assign(v, {client: p ? p.clientId : (opts.clientId || S.clientKey || ''), newClient: '', deadline: p ? p.deadline : '', lead: p ? p.leadId : S.me, team: p ? p.team.map(x => ({...x})) : [], status: p ? p.status : 'active', desc: p ? p.description : (opts.desc || ''), ideaId: opts.ideaId || ''});
     C.more = !!v.desc;
   } else if (kind === 'client') {
     const c = C.id ? S.clients.find(x => x.id === C.id) : null; if (C.id && !c) return;
-    text = c ? c.name : '';
+    text = c ? c.name : (opts.text || '');
     Object.assign(v, {sector: c ? c.sector : '', contact: c ? c.contact : '', phone: c ? c.phone : '', email: c ? c.email : '', owner: c ? c.ownerId : S.me, notes: c ? c.notes : ''});
     C.more = !!v.notes;
   } else if (kind === 'idea') {
     const n = C.id ? S.notes.find(x => x.id === C.id) : null; if (C.id && !n) return;
-    text = n ? n.title : (opts.title || '');
+    text = n ? n.title : (opts.title || opts.text || '');
     Object.assign(v, {color: n ? n.color : NOTE_PICK[Math.floor(Math.random() * NOTE_PICK.length)], sticker: n ? n.sticker : '', pinned: !!(n && n.pinned), desc: n ? n.content : ''});
     C.more = !!htmlText(v.desc || '').trim();
+  } else if (kind === 'shoot') {
+    const sh = C.id ? S.shoots.find(x => x.id === C.id) : null; if (C.id && !sh) return;
+    text = sh ? sh.title : (opts.text || '');
+    Object.assign(v, {due: sh ? sh.date : (opts.due || ''), time: sh ? sh.call : '', project: sh ? (projById(sh.projectId) || {}).name || '' : (opts.projectName || ''), loc: sh ? sh.location : '', map: sh ? sh.map : '', contact: sh ? sh.contact : '', people: sh ? [...sh.crew] : (S.me ? [S.me] : []), gear: sh ? S.bookings.filter(b => b.shootId === sh.id).map(b => b.gearId) : [], notes: sh ? sh.notes : ''});
+    if (v.due) C.src.due = 'manual'; if (v.time) C.src.time = 'manual'; C.more = !!v.notes;
+  } else if (kind === 'content') {
+    const ci = C.id ? S.content.find(x => x.id === C.id) : null; if (C.id && !ci) return;
+    text = ci ? ci.title : (opts.text || '');
+    Object.assign(v, {client: ci ? ci.clientId : (opts.clientId || S.clientKey || S.contentClient || ''), due: ci ? ci.date : (opts.due || ''), platform: ci ? ci.platform : 'instagram', ckind: ci ? ci.kind : 'reel', owner: ci ? ci.ownerId : S.me, cstatus: ci ? ci.status : 'planned', asset: ci ? ci.assetId : '', caption: ci ? ci.caption : '', link: ci ? ci.link : ''});
+    if (v.due) C.src.due = 'manual'; C.more = !!(v.caption || v.link);
+  } else if (kind === 'gear') {
+    const g = C.id ? S.gear.find(x => x.id === C.id) : null; if (C.id && !g) return;
+    text = g ? g.name : (opts.text || ''); Object.assign(v, {gkind: g ? g.kind : '', serial: g ? g.serial : '', active: g ? g.active : true, notes: g ? g.notes : ''});
+  } else if (kind === 'booking') {
+    const b = C.id ? S.bookings.find(x => x.id === C.id) : null; if (C.id && !b) return;
+    text = b ? b.note : (opts.text || '');
+    Object.assign(v, {gearId: b ? b.gearId : (opts.gearId || ''), from: b ? b.from : (opts.from || TODAY), to: b ? b.to : (opts.to || opts.from || TODAY), holder: b ? b.holder : S.me, project: b ? (projById(b.projectId) || {}).name || '' : ''});
   } else if (kind === 'asset') {
     const a = C.id ? S.rAssets.find(x => x.id === C.id) : null;
     text = a ? a.title : ''; Object.assign(v, {owner: a ? a.ownerId : S.me, due: a ? a.due : '', projectId: a ? a.projectId : (curProject() || {}).id || ''});
   }
   byId('cmpKind').textContent = tr(CK[kind][C.id ? 1 : 0]);
+  C.switch = !!opts.switch && !C.id;
+  byId('cmpKinds').innerHTML = C.switch ? CKIND.filter(([k]) => k !== 'client' || canEditProj()).map(([k, l, ic]) => `<button type="button" class="ck ${k === kind ? 'on' : ''}" data-action="cmpKindSw" data-k="${k}"><i data-lucide="${ic}"></i><span>${esc(tr(l))}</span></button>`).join('') : '';
+  byId('cmpKinds').hidden = !C.switch; byId('cmpKind').hidden = C.switch;
   const inp = byId('cmpInput'); inp.value = text; inp.placeholder = tr(CPH[kind]); inp.maxLength = kind === 'task' ? 240 : 160;
   byId('cmpNote').hidden = !(kind === 'project' && !C.id && !isAdmin());
-  if (kind === 'task' && !C.id && text) cmpParse();
+  if (['task', 'shoot', 'content'].includes(kind) && !C.id && text) cmpParse();
   cmpRenderAll();
   const w = byId('composer'); w.hidden = false; requestAnimationFrame(() => w.classList.add('open')); syncScroll();
   setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 60);
@@ -1273,6 +1338,12 @@ function closeComposer(force) {
 }
 /* فهم السطر وإنت عم تكتب (للمهام) */
 function cmpParse() {
+  if (C.kind === 'shoot' || C.kind === 'content') {
+    const v = C.v, q = parseQuick(byId('cmpInput').value);
+    const set = (k, val) => { if (val) { v[k] = val; C.src[k] = 'text'; } else if (C.src[k] === 'text') { v[k] = ''; C.src[k] = null; } };
+    set('due', q.due); if (C.kind === 'shoot') set('time', q.time);
+    return;
+  }
   if (C.kind !== 'task') return;
   const v = C.v, raw = byId('cmpInput').value, q = parseQuick(raw);
   const set = (k, val) => { if (val) { v[k] = val; C.src[k] = 'text'; } else if (C.src[k] === 'text') { v[k] = ''; C.src[k] = null; } };
@@ -1284,6 +1355,7 @@ function cmpParse() {
 }
 function cmpTitle() {
   let s = byId('cmpInput').value;
+  if (C.kind === 'shoot' || C.kind === 'content') return parseQuick(s).title;
   if (C.kind === 'task') { s = parseQuick(s).title; actMembers().forEach(m => { const f = firstOf(m.name); if (f.length > 1) s = s.replace(new RegExp('(^|\\s)(@|مع\\s+)' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$|،)', 'g'), ' '); }); }
   return s.replace(/\s+/g, ' ').trim();
 }
@@ -1323,7 +1395,33 @@ function cmpChips() {
     const ow = mem(v.owner); out.push(chip('owner', 'scissors', ow ? tr('المونتير: {n}', {n: firstOf(ow.name)}) : tr('المونتير'), !!ow));
     out.push(chip('due', 'calendar', v.due ? tr('موعدو {d}', {d: fmtDate(v.due)}) : tr('موعد'), !!v.due));
   }
-  if (k !== 'asset') out.push(`<button type="button" class="cc ghost ${C.more ? 'act' : ''}" data-action="cmpMore"><i data-lucide="${C.more ? 'chevron-up' : 'align-left'}"></i><span>${esc(tr(k === 'idea' ? 'الشرح' : k === 'client' ? 'ملاحظات' : 'تفاصيل'))}</span></button>`);
+  if (k === 'shoot') {
+    out.push(chip('due', 'calendar', v.due ? dueLabel(v.due, v.time) : tr('اليوم والساعة'), !!v.due));
+    out.push(chip('project', 'folder', v.project || tr('مشروع'), !!v.project));
+    out.push(chip('loc', 'map-pin', v.loc || tr('المكان'), !!v.loc));
+    const ppl = cmpPeople(); out.push(chip('people', 'users', ppl.length ? ppl.map(id => firstOf(mem(id).name)).join('، ') : tr('الفريق'), ppl.length > 0));
+    out.push(chip('gear', 'camera', v.gear.length ? tr('معدات ({n})', {n: v.gear.length}) : tr('المعدات'), v.gear.length > 0));
+    out.push(chip('contact', 'phone', v.contact || tr('الشخص بالموقع'), !!v.contact));
+  } else if (k === 'content') {
+    const c = S.clients.find(x => x.id === v.client);
+    out.push(chip('client', 'building-2', c ? c.name : tr('العميل'), !!c));
+    out.push(chip('due', 'calendar', v.due ? dueLabel(v.due) : tr('موعد النشر'), !!v.due));
+    out.push(chip('platform', PLATFORMS[v.platform][1], tr(PLATFORMS[v.platform][0]), true));
+    out.push(chip('ckind', 'film', tr(CKINDS[v.ckind]), true));
+    out.push(chip('cstatus', 'circle-dot', tr(CSTATUS[v.cstatus][0]), v.cstatus !== 'planned'));
+    const ow = mem(v.owner); out.push(chip('owner', 'user', ow ? firstOf(ow.name) : tr('مين؟'), !!ow));
+    const a = v.asset && S.rAssets.find(x => x.id === v.asset); out.push(chip('asset', 'play-square', a ? a.title : tr('ربط بتسليم'), !!a));
+  } else if (k === 'gear') {
+    out.push(chip('gkind', 'tag', v.gkind || tr('النوع'), !!v.gkind));
+    out.push(chip('serial', 'hash', v.serial || tr('الرقم التسلسلي'), !!v.serial));
+    if (C.id) out.push(chip('active', 'power', tr(v.active ? 'شغّالة' : 'موقّفة'), v.active, {cls: v.active ? 'pos' : 'hot'}));
+  } else if (k === 'booking') {
+    const g = S.gear.find(x => x.id === v.gearId); out.push(chip('gearOne', 'camera', g ? g.name : tr('القطعة'), !!g));
+    out.push(chip('range', 'calendar-range', v.from === v.to ? fmtDate(v.from) : fmtDate(v.from) + ' ← ' + fmtDate(v.to), true));
+    const h = mem(v.holder); out.push(chip('owner', 'user', h ? tr('مع {n}', {n: firstOf(h.name)}) : tr('مع مين؟'), !!h));
+    out.push(chip('project', 'folder', v.project || tr('مشروع'), !!v.project));
+  }
+  if (!['asset', 'gear', 'booking'].includes(k)) out.push(`<button type="button" class="cc ghost ${C.more ? 'act' : ''}" data-action="cmpMore"><i data-lucide="${C.more ? 'chevron-up' : 'align-left'}"></i><span>${esc(tr(k === 'idea' ? 'الشرح' : k === 'client' ? 'ملاحظات' : 'تفاصيل'))}</span></button>`);
   return out.join('');
 }
 function memberBtns(sel, multi, act) {
@@ -1363,6 +1461,22 @@ function cmpPopHtml() {
   if (p === 'email') return textPop('email', 'الإيميل', v.email, 'email', 'name@example.com');
   if (p === 'color') return `<div class="cp-q">${NOTE_PICK.map(c => `<button type="button" class="cp-sw ${c} ${v.color === c ? 'on' : ''}" data-action="cmpColor" data-c="${c}" aria-label="${esc(tr('لون'))}" aria-pressed="${v.color === c}"></button>`).join('')}</div>`;
   if (p === 'sticker') return `<div class="cp-q"><button type="button" class="cp-b ${!v.sticker ? 'on' : ''}" data-action="cmpSticker" data-s="">∅</button>${STICKERS.map(s => `<button type="button" class="cp-b stk ${v.sticker === s ? 'on' : ''}" data-action="cmpSticker" data-s="${s}">${s}</button>`).join('')}</div>`;
+  if (p === 'loc') return textPop('loc', 'المكان', v.loc, 'text', 'استوديو، مطعم الشام، المزة…') + `<form class="cp-text" data-cmp-text="map" autocomplete="off"><label><span class="sr">${esc(tr('رابط الخريطة'))}</span><input type="url" class="input ltr" id="cmpTxt2" value="${esc(v.map || '')}" placeholder="${esc(tr('رابط الخريطة (اختياري)'))}"></label><button type="submit" class="btn btn-ghost sm">${esc(tr('حفظ الرابط'))}</button></form>`;
+  if (p === 'gear') {
+    const d = v.due || TODAY;
+    return `<div class="cp-ms">${S.gear.filter(g => g.active).map(g => { const on = v.gear.includes(g.id), busy = !on && gearBusy(g.id, d, d, {shoot: C.id});
+      return `<button type="button" class="cp-m ${on ? 'on' : ''} ${busy ? 'busy' : ''}" data-action="cmpGear" data-id="${esc(g.id)}" ${busy ? 'disabled' : ''} aria-pressed="${on}"><i data-lucide="${busy ? 'lock' : 'camera'}"></i><span class="cp-n">${esc(g.name)}${busy ? `<small>${esc(tr('محجوزة: {w}', {w: busyText(busy)}))}</small>` : ''}</span>${on ? '<i data-lucide="check"></i>' : ''}</button>`; }).join('') || `<div class="muted small">${esc(tr('ما في معدات مسجّلة'))}</div>`}</div><div class="muted small" style="margin-top:8px">${esc(tr('الحجز على يوم {d}', {d: fmtDate(d)}))}</div>`;
+  }
+  if (p === 'gearOne') return `<div class="cp-ms">${S.gear.filter(g => g.active).map(g => { const busy = gearBusy(g.id, v.from, v.to, {booking: C.id}), on = v.gearId === g.id;
+    return `<button type="button" class="cp-m ${on ? 'on' : ''} ${busy && !on ? 'busy' : ''}" data-action="cmpGearOne" data-id="${esc(g.id)}" ${busy && !on ? 'disabled' : ''}><i data-lucide="${busy && !on ? 'lock' : 'camera'}"></i><span class="cp-n">${esc(g.name)}${busy && !on ? `<small>${esc(busyText(busy))}</small>` : ''}</span></button>`; }).join('')}</div>`;
+  if (p === 'range') return `<div class="cp-row"><label class="cp-l"><span>${esc(tr('من'))}</span><input type="date" class="input ltr" value="${esc(v.from)}" data-change="cmpFrom"></label><label class="cp-l"><span>${esc(tr('لـ'))}</span><input type="date" class="input ltr" value="${esc(v.to)}" data-change="cmpTo"></label></div>`;
+  if (p === 'platform') return `<div class="cp-q">${Object.entries(PLATFORMS).map(([k, [l]]) => `<button type="button" class="cp-b ${v.platform === k ? 'on' : ''}" data-action="cmpSet" data-f="platform" data-v="${k}">${esc(tr(l))}</button>`).join('')}</div>`;
+  if (p === 'ckind') return `<div class="cp-q">${Object.entries(CKINDS).map(([k, l]) => `<button type="button" class="cp-b ${v.ckind === k ? 'on' : ''}" data-action="cmpSet" data-f="ckind" data-v="${k}">${esc(tr(l))}</button>`).join('')}</div>`;
+  if (p === 'cstatus') return `<div class="cp-q">${Object.entries(CSTATUS).map(([k, [l]]) => `<button type="button" class="cp-b ${v.cstatus === k ? 'on' : ''}" data-action="cmpSet" data-f="cstatus" data-v="${k}">${esc(tr(l))}</button>`).join('')}</div>`;
+  if (p === 'asset') { const ps = S.projects.filter(x => x.clientId === v.client).map(x => x.id), as = S.rAssets.filter(a => ps.includes(a.projectId));
+    return `<div class="cp-list">${as.map(a => `<button type="button" class="cp-li ${v.asset === a.id ? 'on' : ''}" data-action="cmpSet" data-f="asset" data-v="${esc(a.id)}"><b>${esc(a.title)}</b><small>${esc((projById(a.projectId) || {}).name || '')}</small></button>`).join('') || `<div class="muted small">${esc(tr(v.client ? 'ما في تسليمات لهالعميل بعد' : 'اختار العميل أول'))}</div>`}${v.asset ? `<button type="button" class="cp-li" data-action="cmpSet" data-f="asset" data-v=""><b>${esc(tr('بلا ربط'))}</b></button>` : ''}</div>`; }
+  if (p === 'gkind') return textPop('gkind', 'النوع', v.gkind, 'text', 'كاميرا، عدسة، إضاءة، صوت…');
+  if (p === 'serial') return textPop('serial', 'الرقم التسلسلي', v.serial, 'text', 'اختياري');
   return '';
 }
 function cmpMoreHtml() {
@@ -1370,6 +1484,8 @@ function cmpMoreHtml() {
   if (k === 'task') return `<div id="cmpEd"></div><div class="cm-row"><label class="cm-l"><i data-lucide="map-pin"></i><span class="sr">${esc(tr('المكان'))}</span><input type="text" class="input" id="cmpLoc" maxlength="160" value="${esc(v.loc || '')}" placeholder="${esc(tr('المكان (اختياري)'))}"></label>
     ${S.attOn ? `<label class="cm-file btn btn-ghost"><i data-lucide="paperclip"></i><span>${esc(tr(C.pending.length ? '{n} ملفات' : 'ملفات', {n: C.pending.length}))}</span><input type="file" multiple id="cmpFiles" data-change="cmpFiles" hidden></label>` : ''}</div>`;
   if (k === 'idea') return `<div id="cmpEd"></div>`;
+  if (k === 'shoot') return `<textarea class="input" id="cmpDesc" rows="4" maxlength="3000" placeholder="${esc(tr('ملاحظات للفريق: اللبس، الدخول، الموقف، قائمة اللقطات بتنضاف من ورقة التصوير…'))}">${esc(v.notes || '')}</textarea>`;
+  if (k === 'content') return `<textarea class="input" id="cmpDesc" rows="4" maxlength="4000" placeholder="${esc(tr('الكابشن…'))}">${esc(v.caption || '')}</textarea><input type="url" class="input ltr" id="cmpLink" maxlength="500" value="${esc(v.link || '')}" placeholder="${esc(tr('رابط البوست بعد النشر (اختياري)'))}">`;
   if (k === 'project') return `<textarea class="input" id="cmpDesc" rows="3" maxlength="2000" placeholder="${esc(tr('شو المطلوب؟ سطرين بيفهّموا أي حدا شو القصة…'))}">${esc(v.desc || '')}</textarea>`;
   if (k === 'client') return `<textarea class="input" id="cmpDesc" rows="3" maxlength="2000" placeholder="${esc(tr('طريقة الدفع، شو بيحب، شو بيزعّلو…'))}">${esc(v.notes || '')}</textarea>`;
   return '';
@@ -1381,7 +1497,7 @@ function cmpRenderAll() {
   if (C.more) { if (!more.dataset.k || more.dataset.k !== C.kind + (C.id || '')) { more.innerHTML = cmpMoreHtml(); more.dataset.k = C.kind + (C.id || ''); cmpMountEd(); } more.hidden = false; }
   else { more.hidden = true; }
   if (!C.more) { more.innerHTML = ''; more.dataset.k = ''; }
-  const canDel = C.id && ((C.kind === 'task') || (C.kind === 'project' && isAdmin()) || (C.kind === 'client' && isAdmin() && !(S.clients.find(c => c.id === C.id) || {}).internal) || (C.kind === 'idea') || (C.kind === 'asset' && (isAdmin() || (S.rAssets.find(a => a.id === C.id) || {}).createdBy === S.me)));
+  const canDel = C.id && ((C.kind === 'task') || (C.kind === 'project' && isAdmin()) || (C.kind === 'client' && isAdmin() && !(S.clients.find(c => c.id === C.id) || {}).internal) || (C.kind === 'idea') || ['shoot', 'content', 'booking'].includes(C.kind) || (C.kind === 'gear' && isAdmin()) || (C.kind === 'asset' && (isAdmin() || (S.rAssets.find(a => a.id === C.id) || {}).createdBy === S.me)));
   byId('cmpDel').hidden = !canDel;
   byId('cmpPreview').innerHTML = C.kind === 'task' && !C.id ? cmpPreviewText() : '';
   icons();
@@ -1399,12 +1515,13 @@ function cmpReadMore() {
   if (!C.more) return;
   if (C.ed && byId('cmpEd')) C.v.desc = C.ed.isEmpty() ? '' : C.ed.getHTML();
   const loc = byId('cmpLoc'); if (loc) C.v.loc = loc.value.trim().slice(0, 160);
-  const d = byId('cmpDesc'); if (d) { if (C.kind === 'client') C.v.notes = d.value.trim().slice(0, 2000); else C.v.desc = d.value.trim().slice(0, 2000); }
+  const d = byId('cmpDesc'); if (d) { if (C.kind === 'client' || C.kind === 'shoot') C.v.notes = d.value.trim().slice(0, 3000); else if (C.kind === 'content') C.v.caption = d.value.trim().slice(0, 4000); else C.v.desc = d.value.trim().slice(0, 2000); }
+  const lk = byId('cmpLink'); if (lk) C.v.link = lk.value.trim().slice(0, 500);
   $$('#cmpPop [data-role]').forEach(i => { const x = C.v.team && C.v.team.find(t => t.id === i.dataset.role); if (x) x.role = i.value.trim().slice(0, 40); });
 }
 function cmpChip(k) {
   cmpReadMore(); const v = C.v;
-  const toggles = {urgent: 'urgent', done: 'done', blocked: 'blocked', pinned: 'pinned'};
+  const toggles = {urgent: 'urgent', done: 'done', blocked: 'blocked', pinned: 'pinned', active: 'active'};
   if (toggles[k]) { v[toggles[k]] = !v[toggles[k]]; C.dirty = true; C.pop = ''; cmpRenderAll(); return; }
   $$('#cmpPop [data-role]').forEach(i => { const x = v.team && v.team.find(t => t.id === i.dataset.role); if (x) x.role = i.value.trim().slice(0, 40); });
   C.pop = C.pop === k ? '' : k; cmpRenderAll();
@@ -1413,6 +1530,7 @@ function cmpChip(k) {
 function cmpSetText(key, val) {
   const v = C.v; val = String(val || '').trim();
   if (key === 'newtag') { const n = val.replace(/^#/, '').replace(/\s+/g, '_').slice(0, 40); if (n && !v.tags.includes(n)) { v.manualTags.push(n); v.tags.push(n); } C.dirty = true; cmpRenderAll(); return; }
+  if (key === 'map') { if (val && !/^https?:\/\//i.test(val)) { toast('الرابط لازم يبلّش بـ https://', 'err'); return; } C.v.map = val.slice(0, 500); C.dirty = true; C.pop = ''; cmpRenderAll(); return; }
   if (key === 'newclient') { if (!val) return; const ex = S.clients.find(c => c.name === val); if (ex) { v.client = ex.id; v.newClient = ''; } else { v.client = '__new'; v.newClient = val.slice(0, 120); } }
   else if (key === 'email') { if (val && !/^\S+@\S+\.\S+$/.test(val)) { toast('الإيميل مو مزبوط', 'err'); return; } v.email = val.slice(0, 120); }
   else v[key] = val.slice(0, key === 'phone' ? 40 : 120);
@@ -1429,6 +1547,10 @@ async function cmpSave() {
     else if (k === 'client') await cmpSaveClient(title);
     else if (k === 'idea') await cmpSaveIdea(title);
     else if (k === 'asset') await cmpSaveAsset(title);
+    else if (k === 'shoot') await cmpSaveShoot(title);
+    else if (k === 'content') await cmpSaveContent(title);
+    else if (k === 'gear') await cmpSaveGear(title);
+    else if (k === 'booking') await cmpSaveBooking(title);
   } finally { btn.disabled = false; }
 }
 async function cmpSaveTask(title) {
@@ -1498,6 +1620,37 @@ async function cmpSaveAsset(title) {
   const d = await run(sb.from('review_assets').insert({...row, project_id: v.projectId, created_by: S.me})); if (!d) return;
   closeComposer(true); await refresh(); openReview(d[0].id);
 }
+async function cmpSaveShoot(title) {
+  const v = C.v; if (!v.due) { toast('حدّد يوم التصوير', 'err'); C.pop = 'due'; cmpRenderAll(); return; }
+  const pid = v.project ? (findProjByName(v.project) || {}).id || null : null;
+  const row = {title: title.slice(0, 160), date: v.due, call_time: v.time || null, location: v.loc || null, map_url: v.map || null, contact: v.contact || null, notes: v.notes || null, crew: cmpPeople().slice(0, 30), project_id: pid};
+  let id = C.id; const d = await run(id ? sb.from('shoots').update(row).eq('id', id) : sb.from('shoots').insert(row)); if (!d) return; id = id || d[0].id;
+  const had = S.bookings.filter(b => b.shootId === id), keep = v.gear;
+  const rm = had.filter(b => !keep.includes(b.gearId) || b.from !== v.due).map(b => b.id);
+  if (rm.length) await run(sb.from('gear_bookings').delete().in('id', rm));
+  const add = keep.filter(g => !had.some(b => b.gearId === g && b.from === v.due && !rm.includes(b.id)));
+  if (add.length) await run(sb.from('gear_bookings').insert(add.map(g => ({gear_id: g, shoot_id: id, project_id: pid, date_from: v.due, date_to: v.due, holder: S.me, note: row.title}))));
+  if (!C.id) { const others = cmpPeople().filter(x => x !== S.me); if (others.length) { try { await sb.from('activity').insert({actor: S.me, kind: 'assigned', detail: row.title, targets: others, project_id: pid}); } catch (e) {} } }
+  const wasNew = !C.id; closeComposer(true); toast(wasNew ? tr('انحجز يوم التصوير {d}', {d: fmtDate(v.due)}) : 'انحفظ', 'ok');
+  if (wasNew) { S.shootKey = id; if (S.view !== 'production') { await refresh(); setView('production'); return; } } await refresh();
+}
+async function cmpSaveContent(title) {
+  const v = C.v; if (!v.client) { toast('اختار العميل', 'err'); C.pop = 'client'; cmpRenderAll(); return; }
+  if (!v.due) { toast('حدّد موعد النشر', 'err'); C.pop = 'due'; cmpRenderAll(); return; }
+  const row = {title: title.slice(0, 160), client_id: v.client, date: v.due, platform: v.platform, kind: v.ckind, status: v.cstatus, owner_id: v.owner || null, asset_id: v.asset || null, caption: v.caption || null, link: v.link && /^https?:\/\//i.test(v.link) ? v.link : null};
+  if (await run(C.id ? sb.from('content_items').update(row).eq('id', C.id) : sb.from('content_items').insert(row))) { closeComposer(true); toast('انحفظ', 'ok'); await refresh(); }
+}
+async function cmpSaveGear(name) {
+  const v = C.v, row = {name: name.slice(0, 80), kind: v.gkind || null, serial: v.serial || null, active: v.active !== false};
+  if (await run(C.id ? sb.from('gear').update(row).eq('id', C.id) : sb.from('gear').insert(row))) { closeComposer(true); toast('انحفظ', 'ok'); await refresh(); }
+}
+async function cmpSaveBooking(note) {
+  const v = C.v; if (!v.gearId) { toast('اختار القطعة', 'err'); C.pop = 'gearOne'; cmpRenderAll(); return; }
+  if (v.to < v.from) { toast('تاريخ النهاية قبل البداية', 'err'); return; }
+  const busy = gearBusy(v.gearId, v.from, v.to, {booking: C.id}); if (busy) { toast(tr('القطعة محجوزة: {w}', {w: busyText(busy)}), 'err'); return; }
+  const row = {gear_id: v.gearId, date_from: v.from, date_to: v.to, holder: v.holder || null, note: note.slice(0, 200), project_id: v.project ? (findProjByName(v.project) || {}).id || null : null};
+  if (await run(C.id ? sb.from('gear_bookings').update(row).eq('id', C.id) : sb.from('gear_bookings').insert(row))) { closeComposer(true); toast('انحجزت', 'ok'); await refresh(); }
+}
 function cmpDelete() {
   const k = C.kind, id = C.id; if (!id) return;
   if (k === 'task') { closeComposer(true); D.id = id; deleteTask(); return; }
@@ -1505,12 +1658,260 @@ function cmpDelete() {
   if (k === 'client') { closeComposer(true); deleteClient(id); return; }
   if (k === 'idea') { closeComposer(true); confirmBox('حذف الفكرة', 'بتنحذف الفكرة نهائياً.', async () => { if (await run(sb.from('notes').delete().eq('id', id))) { toast('انحذفت'); await refresh(); } }, 'حذف'); return; }
   if (k === 'asset') { closeComposer(true); RV.id = id; rvDelAsset(); }
+  const del = (tbl, msg) => { closeComposer(true); confirmBox('حذف', msg, async () => { if (await run(sb.from(tbl).delete().eq('id', id))) { toast('انحذف'); await refresh(); } }, 'حذف'); };
+  if (k === 'shoot') del('shoots', 'بينحذف يوم التصوير وحجوزات المعدات تبعو.');
+  if (k === 'content') del('content_items', 'بينحذف هالمحتوى من التقويم.');
+  if (k === 'gear') del('gear', 'بتنحذف القطعة وكل حجوزاتها. إذا بدك توقّفها بس، علّمها «موقّفة».');
+  if (k === 'booking') del('gear_bookings', 'بينحذف الحجز.');
 }
 async function cmpFiles(list) {
   const files = [...list]; if (!files.length) return;
   if (C.pending.length + files.length > MAX_PER_TASK) { toast(tr('الحد الأقصى {n} ملفاً لكل مهمة', {n: MAX_PER_TASK}), 'err'); return; }
   for (const f of files) { const err = await validateFile(f); if (err) toast(`${f.name}: ${err}`, 'err'); else C.pending.push(f); }
   C.dirty = true; const lbl = $('.cm-file span'); if (lbl) lbl.textContent = tr(C.pending.length ? '{n} ملفات' : 'ملفات', {n: C.pending.length});
+}
+
+/* ==========================================================================
+   v9 — الإنتاج: أيام التصوير (ورقة التصوير) + حجز المعدات
+   ========================================================================== */
+const crewOf = sh => sh.crew.map(id => mem(id)).filter(Boolean);
+const gearOfShoot = sh => S.bookings.filter(b => b.shootId === sh.id).map(b => S.gear.find(g => g.id === b.gearId)).filter(Boolean);
+const dayShort = d => new Date(d + 'T00:00:00').toLocaleDateString(loc(), {weekday: 'short'});
+function date9(d) { return `<span class="date9 ${d === TODAY ? 'today' : ''}"><b class="ltr">${esc(String(+d.slice(8, 10)))}</b><small>${esc(d === TODAY ? tr('اليوم') : dayShort(d))}</small></span>`; }
+function shootRow(sh) {
+  const p = projById(sh.projectId), crew = crewOf(sh), gear = gearOfShoot(sh), done = sh.shots.filter(x => x.done).length;
+  return `<button type="button" class="row9 shoot-row" data-action="openShoot" data-id="${esc(sh.id)}">${date9(sh.date)}
+    <span class="r-main"><b>${esc(sh.title)}</b><small>${esc([sh.call ? tr('الساعة {t}', {t: sh.call}) : '', sh.location, p ? p.name : ''].filter(Boolean).join(' · ') || '—')}</small></span>
+    <span class="r-side">${gear.length ? `<span class="pill9"><i data-lucide="camera"></i>${gear.length}</span>` : ''}${sh.shots.length ? `<span class="pill9 ${done === sh.shots.length ? 'pos' : ''}"><i data-lucide="list-checks"></i>${done}/${sh.shots.length}</span>` : ''}${crew.length ? avStack(crew, 4) : ''}</span>
+    <i data-lucide="chevron-left" class="flip-r"></i></button>`;
+}
+function renderProduction() {
+  const box = byId('prodBox'); if (!box || !S.me) return;
+  if (!S.v9) { box.innerHTML = `<div class="ph9"><div><h1>${esc(tr('الإنتاج'))}</h1></div></div><div class="notice">${esc(tr('صفحة الإنتاج بتشتغل بعد تحديث الداتابيس (ملف supabase/2026-12-19-v9-production-money-content.sql).'))}</div>`; return; }
+  if (S.shootKey) { const sh = S.shoots.find(x => x.id === S.shootKey); if (sh) { renderShootSheet(box, sh); return; } S.shootKey = null; }
+  const up = S.shoots.filter(x => x.date >= TODAY).sort((a, b) => (a.date + a.call).localeCompare(b.date + b.call));
+  const past = S.shoots.filter(x => x.date < TODAY).sort((a, b) => b.date.localeCompare(a.date));
+  const wk = up.filter(x => x.date <= addDays(TODAY, 6)).length, busyToday = S.gear.filter(g => g.active && gearBusy(g.id, TODAY, TODAY)).length;
+  const canE = level('production') === 'edit', tab = S.prodTab === 'gear' ? 'gear' : 'shoots';
+  box.innerHTML = `
+  <div class="ph9"><div><h1>${esc(tr('الإنتاج'))}</h1><p>${esc([wk ? tr('{n} تصويرات هالأسبوع', {n: wk}) : tr('ما في تصوير هالأسبوع'), tr('{n} من {m} قطع محجوزة اليوم', {n: busyToday, m: S.gear.filter(g => g.active).length})].join(' · '))}</p></div><span class="grow"></span>
+    ${canE ? `<button type="button" class="btn btn-ghost" data-action="newBooking"><i data-lucide="calendar-plus"></i><span>${esc(tr('حجز معدات'))}</span></button><button type="button" class="btn btn-rec" data-action="newShoot"><i data-lucide="clapperboard"></i><span>${esc(tr('يوم تصوير'))}</span></button>` : ''}</div>
+  <div class="tabs9" role="tablist"><button type="button" class="${tab === 'shoots' ? 'on' : ''}" data-action="prodTab" data-t="shoots"><i data-lucide="clapperboard"></i>${esc(tr('أيام التصوير'))}<em>${up.length}</em></button><button type="button" class="${tab === 'gear' ? 'on' : ''}" data-action="prodTab" data-t="gear"><i data-lucide="camera"></i>${esc(tr('المعدات'))}<em>${S.gear.filter(g => g.active).length}</em></button></div>
+  ${tab === 'shoots' ? `
+    <section class="card9"><div class="sec-h"><h2>${esc(tr('الجاي'))}</h2></div>${up.length ? up.map(shootRow).join('') : `<div class="vw-empty">${esc(tr('ما في تصوير محجوز. «يوم تصوير» بيعمل ورقة تصوير فيها المكان والفريق والمعدات واللقطات.'))}</div>`}</section>
+    ${past.length ? `<section class="card9" style="margin-top:14px"><div class="sec-h"><h2>${esc(tr('صار'))}</h2><span class="muted small">${past.length}</span></div>${past.slice(0, 8).map(shootRow).join('')}</section>` : ''}`
+  : gearBoard()}`;
+}
+function gearBoard() {
+  const off = S.gearOff || 0, start = addDays(TODAY, off * 7), days = [...Array(7)].map((_, i) => addDays(start, i));
+  const gear = S.gear.filter(g => g.active || isAdmin()), canE = level('production') === 'edit';
+  return `<section class="card9 gb">
+    <div class="sec-h"><h2>${esc(tr('مين ماسك شو'))}</h2><span class="muted small">${esc(fmtDate(days[0]) + ' ← ' + fmtDate(days[6]))}</span><span class="grow"></span>
+      <div class="seg sm"><button type="button" data-action="gearOff" data-d="-1" aria-label="${esc(tr('الأسبوع القبل'))}"><i data-lucide="chevron-right" class="flip"></i></button><button type="button" class="${off === 0 ? 'on' : ''}" data-action="gearOff" data-d="0">${esc(tr('هالأسبوع'))}</button><button type="button" data-action="gearOff" data-d="1" aria-label="${esc(tr('الأسبوع الجاي'))}"><i data-lucide="chevron-left" class="flip"></i></button></div>
+      ${isAdmin() ? `<button type="button" class="link" data-action="newGear"><i data-lucide="plus"></i>${esc(tr('قطعة جديدة'))}</button>` : ''}</div>
+    <div class="gb-scroll"><div class="gb-grid" style="--d:7">
+      <div class="gb-h gb-corner"></div>${days.map(d => `<div class="gb-h ${d === TODAY ? 'today' : ''}"><b>${esc(dayShort(d))}</b><span class="ltr">${esc(d.slice(8, 10))}</span></div>`).join('')}
+      ${gear.map(g => `<button type="button" class="gb-name ${g.active ? '' : 'off'}" ${isAdmin() ? `data-action="editGear" data-id="${esc(g.id)}"` : 'disabled'}><b>${esc(g.name)}</b><small>${esc(g.active ? g.kind : tr('موقّفة'))}</small></button>
+        ${days.map(d => { const b = gearBusy(g.id, d, d); if (!b) return `<button type="button" class="gb-c free" ${canE && g.active ? `data-action="bookCell" data-g="${esc(g.id)}" data-d="${d}" aria-label="${esc(tr('احجز {g} يوم {d}', {g: g.name, d: fmtDate(d)}))}"` : 'disabled'}><i data-lucide="plus"></i></button>`;
+          const sh = b.shootId && S.shoots.find(x => x.id === b.shootId), h = mem(b.holder), first = b.from === d || d === days[0];
+          return `<button type="button" class="gb-c busy ${sh ? 'sh' : ''}" data-action="${sh ? 'openShoot' : 'editBooking'}" data-id="${esc(sh ? sh.id : b.id)}" title="${esc(busyText(b))}">${first ? `<span>${esc((sh ? sh.title : b.note) || '—')}</span>${h ? `<small>${esc(firstOf(h.name))}</small>` : ''}` : ''}</button>`; }).join('')}`).join('')}
+    </div></div>
+    <div class="gb-legend"><span><i class="lg sh"></i>${esc(tr('محجوزة لتصوير'))}</span><span><i class="lg bk"></i>${esc(tr('حجز لحالو'))}</span>${canE ? `<span class="muted">${esc(tr('كبسة على خانة فاضية بتحجز'))}</span>` : ''}</div>
+  </section>`;
+}
+function renderShootSheet(box, sh) {
+  const p = projById(sh.projectId), c = p ? clientOf(p) : null, crew = crewOf(sh), gear = gearOfShoot(sh), canE = level('production') === 'edit';
+  const done = sh.shots.filter(x => x.done).length, d = new Date(sh.date + 'T00:00:00'), left = dayDiff(TODAY, sh.date);
+  box.innerHTML = `
+  <nav class="crumb"><button type="button" class="link" data-action="closeShoot">${esc(tr('الإنتاج'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b>${esc(sh.title)}</b></nav>
+  <section class="cs-hero">
+    <div class="cs-date"><span class="cs-dn">${esc(d.toLocaleDateString(loc(), {weekday: 'long'}))}</span><b class="ltr">${esc(String(d.getDate()))}</b><span>${esc(d.toLocaleDateString(loc(), {month: 'long'}))}</span></div>
+    <div class="cs-main"><div class="cs-kick">${esc(tr('ورقة التصوير'))}${left === 0 ? ' · ' + esc(tr('اليوم')) : left > 0 ? ' · ' + esc(leftText(left)) : ''}</div><h1>${esc(sh.title)}</h1>
+      <div class="cs-facts">
+        ${sh.call ? `<span><i data-lucide="clock-3"></i>${esc(tr('التجمّع {t}', {t: sh.call}))}</span>` : ''}
+        ${sh.location ? `<span><i data-lucide="map-pin"></i>${esc(sh.location)}</span>` : ''}
+        ${sh.contact ? `<span><i data-lucide="phone"></i>${esc(sh.contact)}</span>` : ''}
+        ${p ? `<button type="button" class="link" data-action="openProject" data-key="${esc(p.id)}"><i data-lucide="folder"></i>${esc(p.name)}${c && !c.internal ? ' · ' + esc(c.name) : ''}</button>` : ''}
+      </div></div>
+    <div class="cs-acts">${sh.map ? `<a class="btn btn-ghost sm" href="${esc(sh.map)}" target="_blank" rel="noopener"><i data-lucide="navigation"></i>${esc(tr('الخريطة'))}</a>` : ''}
+      <button type="button" class="btn btn-ghost sm" data-action="shareShoot" data-id="${esc(sh.id)}"><i data-lucide="send"></i>${esc(tr('ابعتها للفريق'))}</button>
+      <button type="button" class="btn btn-ghost sm" data-action="printPage"><i data-lucide="printer"></i>${esc(tr('اطبع'))}</button>
+      ${canE ? `<button type="button" class="btn btn-rec sm" data-action="editShoot" data-id="${esc(sh.id)}"><i data-lucide="pencil"></i>${esc(tr('تعديل'))}</button>` : ''}</div>
+  </section>
+  <div class="cs-grid">
+    <section class="card9 cs-shots"><div class="sec-h"><h2>${esc(tr('قائمة اللقطات'))}</h2>${sh.shots.length ? `<span class="pill9 ${done === sh.shots.length ? 'pos' : ''}">${done}/${sh.shots.length}</span>` : ''}</div>
+      <div class="shot-list">${sh.shots.map((x, i) => `<div class="shot ${x.done ? 'dn' : ''}"><button type="button" class="shot-ck" data-action="shotToggle" data-i="${i}" aria-pressed="${x.done}" aria-label="${esc(x.text)}"><i data-lucide="check"></i></button><span class="shot-n ltr">${pad(i + 1)}</span><span class="shot-t">${esc(x.text)}</span>${canE ? `<button type="button" class="icon-btn sm" data-action="shotDel" data-i="${i}" aria-label="${esc(tr('احذف'))}"><i data-lucide="x"></i></button>` : ''}</div>`).join('') || `<div class="vw-empty">${esc(tr('اكتب اللقطات اللي لازم تنصوّر، ووقت التصوير علّم عاللي خلص.'))}</div>`}</div>
+      ${canE ? `<form class="shot-add" data-shot-form autocomplete="off"><input class="input" id="shotIn" maxlength="200" placeholder="${esc(tr('لقطة جديدة… واضغط Enter'))}" aria-label="${esc(tr('لقطة جديدة'))}"><button type="submit" class="btn btn-ghost sm"><i data-lucide="plus"></i></button></form>` : ''}
+    </section>
+    <div class="cs-side">
+      <section class="card9"><div class="sec-h"><h2>${esc(tr('الفريق'))}</h2><span class="muted small">${crew.length}</span></div>${crew.map(m => `<div class="tm-row">${avatar(m.name, m.id)}<b>${esc(m.name)}</b><span class="muted">${esc(m.role || '')}</span></div>`).join('') || `<div class="vw-empty">—</div>`}</section>
+      <section class="card9"><div class="sec-h"><h2>${esc(tr('المعدات'))}</h2><span class="muted small">${gear.length}</span></div>${gear.map(g => `<div class="tm-row"><span class="gi"><i data-lucide="camera"></i></span><b>${esc(g.name)}</b><span class="muted">${esc(g.kind)}</span></div>`).join('') || `<div class="vw-empty">${esc(tr('ما انحجز شي. من «تعديل» ← المعدات.'))}</div>`}</section>
+      ${sh.notes ? `<section class="card9"><div class="sec-h"><h2>${esc(tr('ملاحظات'))}</h2></div><p class="brief">${esc(sh.notes)}</p></section>` : ''}
+    </div>
+  </div>`;
+}
+async function saveShots(sh, list) { if (await run(sb.from('shoots').update({shots: list}).eq('id', sh.id))) { sh.shots = list; renderProduction(); icons(); } }
+function shootText(sh) {
+  const p = projById(sh.projectId), crew = crewOf(sh).map(m => m.name), gear = gearOfShoot(sh).map(g => g.name);
+  return [`🎬 ${sh.title}`, `📅 ${fullDate(sh.date)}${sh.call ? ' — ' + tr('التجمّع {t}', {t: sh.call}) : ''}`, sh.location ? `📍 ${sh.location}` : '', sh.map || '', p ? `📁 ${p.name}` : '',
+    crew.length ? `👥 ${crew.join('، ')}` : '', gear.length ? `🎥 ${gear.join('، ')}` : '', sh.contact ? `📞 ${sh.contact}` : '', sh.notes ? `\n${sh.notes}` : '',
+    sh.shots.length ? '\n' + tr('اللقطات:') + '\n' + sh.shots.map((x, i) => `${i + 1}. ${x.text}`).join('\n') : ''].filter(Boolean).join('\n');
+}
+async function shareShoot(id) {
+  const sh = S.shoots.find(x => x.id === id); if (!sh) return; const text = shootText(sh);
+  if (navigator.share) { try { await navigator.share({title: sh.title, text}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('انتسخت — الصقها بغروب الفريق', 'ok'); } catch (e) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); }
+}
+
+/* ==========================================================================
+   v9 — تقويم المحتوى (سوشال ميديا) لكل العملاء
+   ========================================================================== */
+function contentChip(ci, withClient) {
+  const c = S.clients.find(x => x.id === ci.clientId), st = CSTATUS[ci.status];
+  return `<button type="button" class="ct-chip st-${ci.status}" data-action="editContent" data-id="${esc(ci.id)}" title="${esc(ci.title + ' — ' + tr(st[0]))}"><i data-lucide="${PLATFORMS[ci.platform][1]}"></i><span>${esc(ci.title)}</span>${withClient && c ? `<small>${esc(c.name)}</small>` : ''}</button>`;
+}
+function renderContent() {
+  const box = byId('contentBox'); if (!box || !S.me) return;
+  if (!S.v9) { box.innerHTML = `<div class="ph9"><div><h1>${esc(tr('المحتوى'))}</h1></div></div><div class="notice">${esc(tr('تقويم المحتوى بيشتغل بعد تحديث الداتابيس (ملف supabase/2026-12-19-v9-production-money-content.sql).'))}</div>`; return; }
+  const ym = S.contentMonth || TODAY.slice(0, 7), [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1), daysIn = new Date(y, m, 0).getDate();
+  const startDow = (first.getDay() + 1) % 7; /* الأسبوع بيبلّش السبت */
+  const cf = S.contentClient, items = S.content.filter(ci => (!cf || ci.clientId === cf) && ci.date.slice(0, 7) === ym);
+  const clientsWith = S.clients.filter(c => S.content.some(ci => ci.clientId === c.id));
+  const counts = Object.keys(CSTATUS).map(k => [k, items.filter(ci => ci.status === k).length]);
+  const canE = level('content') === 'edit';
+  const cells = []; for (let i = 0; i < startDow; i++) cells.push('<div class="ct-day pad"></div>');
+  for (let d = 1; d <= daysIn; d++) { const ds = `${ym}-${pad(d)}`, list = items.filter(ci => ci.date === ds);
+    cells.push(`<div class="ct-day ${ds === TODAY ? 'today' : ''} ${ds < TODAY ? 'past' : ''}"><div class="ct-dh"><span class="ltr">${d}</span>${canE ? `<button type="button" class="ct-add" data-action="newContentOn" data-d="${ds}" aria-label="${esc(tr('أضف محتوى يوم {d}', {d: fmtDate(ds)}))}"><i data-lucide="plus"></i></button>` : ''}</div>${list.map(ci => contentChip(ci, !cf)).join('')}</div>`); }
+  const monthName = first.toLocaleDateString(loc(), {month: 'long', year: 'numeric'});
+  const byDay = [...new Set(items.map(ci => ci.date))].sort();
+  box.innerHTML = `
+  <div class="ph9"><div><h1>${esc(tr('المحتوى'))}</h1><p>${esc(items.length ? tr('{n} منشورات بـ{m}', {n: items.length, m: first.toLocaleDateString(loc(), {month: 'long'})}) : tr('ما في محتوى مخطط لهالشهر'))}</p></div><span class="grow"></span>
+    ${canE ? `<button type="button" class="btn btn-rec" data-action="newContent"><i data-lucide="plus"></i><span>${esc(tr('محتوى جديد'))}</span></button>` : ''}</div>
+  <div class="ct-bar">
+    <div class="ct-clients"><button type="button" class="nf-chip ${!cf ? 'on' : ''}" data-action="contentClient" data-id="">${esc(tr('كل العملاء'))}</button>${clientsWith.map(c => `<button type="button" class="nf-chip ${cf === c.id ? 'on' : ''}" data-action="contentClient" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>
+    <span class="grow"></span>
+    <div class="ct-month"><button type="button" class="icon-btn" data-action="contentMonth" data-d="-1" aria-label="${esc(tr('الشهر القبل'))}"><i data-lucide="chevron-right" class="flip"></i></button><b>${esc(monthName)}</b><button type="button" class="icon-btn" data-action="contentMonth" data-d="1" aria-label="${esc(tr('الشهر الجاي'))}"><i data-lucide="chevron-left" class="flip"></i></button>${ym !== TODAY.slice(0, 7) ? `<button type="button" class="link" data-action="contentMonth" data-d="0">${esc(tr('هالشهر'))}</button>` : ''}</div>
+  </div>
+  <div class="ct-legend">${counts.map(([k, n]) => `<span class="st-${k}"><i></i>${esc(tr(CSTATUS[k][0]))} <b class="ltr">${n}</b></span>`).join('')}</div>
+  <section class="ct-cal card9"><div class="ct-wd">${['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'].map(w => `<span>${esc(tr(w))}</span>`).join('')}</div><div class="ct-grid">${cells.join('')}</div></section>
+  <section class="ct-list card9">${byDay.length ? byDay.map(ds => `<div class="ct-lday"><div class="ct-lh">${date9(ds)}<b>${esc(fullDate(ds))}</b></div>${items.filter(ci => ci.date === ds).map(ci => { const c = S.clients.find(x => x.id === ci.clientId), st = CSTATUS[ci.status];
+      return `<button type="button" class="row9" data-action="editContent" data-id="${esc(ci.id)}"><span class="ct-pi st-${ci.status}"><i data-lucide="${PLATFORMS[ci.platform][1]}"></i></span><span class="r-main"><b>${esc(ci.title)}</b><small>${esc([c ? c.name : '', tr(CKINDS[ci.kind]), tr(PLATFORMS[ci.platform][0])].filter(Boolean).join(' · '))}</small></span><span class="pill9 ${st[1]}">${esc(tr(st[0]))}</span></button>`; }).join('')}</div>`).join('') : `<div class="vw-empty">${esc(tr('ما في محتوى مخطط لهالشهر'))}</div>`}</section>`;
+}
+
+/* ==========================================================================
+   v9 — بوابة الزبون، محتوى العميل، عروض الأسعار، الأرشيف، الدفعات
+   ========================================================================== */
+const portalUrl = tok => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}portal.html#${tok}`;
+function portalCard(c) {
+  const l = S.cLinks.find(x => x.clientId === c.id && x.active);
+  if (!l) return `<section class="card9 portal-card"><div class="pc-ic"><i data-lucide="globe"></i></div><div class="grow"><b>${esc(tr('بوابة الزبون'))}</b><p class="muted">${esc(tr('رابط واحد لـ«{c}» بيشوف فيه كل مشاريعو وتسليماتو ومحتواه، وبيوافق ويعلّق من نفس المكان. ما بيحتاج حساب.', {c: c.name}))}</p></div><button type="button" class="btn btn-rec" data-action="portalCreate" data-id="${esc(c.id)}"><i data-lucide="link"></i><span>${esc(tr('اعمل الرابط'))}</span></button></section>`;
+  const url = portalUrl(l.token), phone = (c.phone || '').replace(/[^\d]/g, '');
+  const msg = tr('أهلاً، هاد رابطكن الخاص لمتابعة شغلكن مع آسكون: {u}', {u: url});
+  return `<section class="card9 portal-card on"><div class="pc-ic"><i data-lucide="globe"></i></div><div class="grow"><b>${esc(tr('بوابة الزبون شغّالة'))}</b><div class="lk-url ltr">${esc(url)}</div></div>
+    <div class="pc-acts"><button type="button" class="btn btn-ghost sm" data-action="copyText" data-t="${esc(url)}"><i data-lucide="copy"></i>${esc(tr('انسخ'))}</button>
+    <a class="btn btn-ghost sm" href="https://wa.me/${esc(phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a>
+    <a class="btn btn-ghost sm" href="${esc(url)}" target="_blank" rel="noopener"><i data-lucide="external-link"></i>${esc(tr('شوفها'))}</a>
+    <button type="button" class="btn btn-ghost sm danger-txt" data-action="portalOff" data-id="${esc(l.id)}"><i data-lucide="link-2-off"></i>${esc(tr('وقّف الرابط'))}</button></div></section>`;
+}
+function clientContentTab(c) {
+  const list = S.content.filter(ci => ci.clientId === c.id).sort((a, b) => a.date.localeCompare(b.date));
+  const up = list.filter(ci => ci.date >= TODAY), past = list.filter(ci => ci.date < TODAY).reverse().slice(0, 8);
+  const row = ci => { const st = CSTATUS[ci.status], a = ci.assetId && S.rAssets.find(x => x.id === ci.assetId);
+    return `<button type="button" class="row9" data-action="editContent" data-id="${esc(ci.id)}">${date9(ci.date)}<span class="r-main"><b>${esc(ci.title)}</b><small>${esc([tr(CKINDS[ci.kind]), tr(PLATFORMS[ci.platform][0]), a ? tr('مربوط بـ«{a}»', {a: a.title}) : ''].filter(Boolean).join(' · '))}</small></span><span class="pill9 ${st[1]}">${esc(tr(st[0]))}</span></button>`; };
+  return `<section class="card9"><div class="sec-h"><h2>${esc(tr('الجاي'))}</h2><span class="grow"></span>${level('content') === 'edit' ? `<button type="button" class="link" data-action="newContentFor" data-id="${esc(c.id)}"><i data-lucide="plus"></i>${esc(tr('محتوى جديد'))}</button>` : ''}<button type="button" class="link" data-action="contentOf" data-id="${esc(c.id)}"><i data-lucide="calendar"></i>${esc(tr('افتح بالتقويم'))}</button></div>
+    ${up.length ? up.map(row).join('') : `<div class="vw-empty">${esc(tr('ما في محتوى مخطط لهالعميل'))}</div>`}</section>
+    ${past.length ? `<section class="card9" style="margin-top:14px"><div class="sec-h"><h2>${esc(tr('انتشر مؤخراً'))}</h2></div>${past.map(row).join('')}</section>` : ''}`;
+}
+/* عروض الأسعار */
+const qNum = q => 'Q-' + String(q.seq || 0).padStart(4, '0');
+const qSub = q => q.items.reduce((a, x) => a + x.q * x.p, 0);
+const qTotal = q => Math.max(0, qSub(q) - q.discount);
+const QST = {draft: ['مسودة', ''], sent: ['انبعت', 'blue'], accepted: ['انقبل', 'pos'], rejected: ['انرفض', 'err']};
+const money9 = (n, cur) => (cur === 'SYP' ? new Intl.NumberFormat('en-US', {maximumFractionDigits: 0}).format(n) + ' ل.س' : (cur === 'EUR' ? '€' : '$') + new Intl.NumberFormat('en-US', {maximumFractionDigits: 2}).format(n));
+function clientQuotesTab(c) {
+  const list = S.quotes.filter(q => q.clientId === c.id);
+  return `<section class="card9"><div class="sec-h"><h2>${esc(tr('عروض الأسعار'))}</h2><span class="grow"></span><button type="button" class="btn btn-rec sm" data-action="newQuote" data-id="${esc(c.id)}"><i data-lucide="plus"></i><span>${esc(tr('عرض سعر'))}</span></button></div>
+    ${list.length ? list.map(q => `<button type="button" class="row9" data-action="openQuote" data-id="${esc(q.id)}"><span class="q-num ltr">${esc(qNum(q))}</span><span class="r-main"><b>${esc(q.title)}</b><small>${esc([fmtDate(q.at.slice(0, 10)), q.items.length ? tr('{n} بنود', {n: q.items.length}) : '', q.projectId && projById(q.projectId) ? tr('صار مشروع') : ''].filter(Boolean).join(' · '))}</small></span><b class="ltr q-amt">${esc(money9(qTotal(q), q.currency))}</b><span class="pill9 ${QST[q.status][1]}">${esc(tr(QST[q.status][0]))}</span></button>`).join('') : `<div class="vw-empty">${esc(tr('ما في عروض أسعار لهالعميل. عرض السعر لما ينقبل بيصير مشروع لحالو، ومعو سطر بالملف المالي.'))}</div>`}</section>`;
+}
+function renderQuote(box, q) {
+  const c = S.clients.find(x => x.id === q.clientId), d = S.qDraft && S.qDraft.id === q.id ? S.qDraft : (S.qDraft = JSON.parse(JSON.stringify(q)));
+  const locked = d.status === 'accepted', sub = qSub(d), total = qTotal(d), proj = d.projectId && projById(d.projectId);
+  box.innerHTML = `
+  <nav class="crumb"><button type="button" class="link" data-action="goClients">${esc(tr('العملاء'))}</button><i data-lucide="chevron-left" class="flip-r"></i>${c ? `<button type="button" class="link" data-action="quoteBack">${esc(c.name)}</button><i data-lucide="chevron-left" class="flip-r"></i>` : ''}<b class="ltr">${esc(qNum(d))}</b></nav>
+  <div class="q-bar"><span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
+    ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="qSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
+    <button type="button" class="btn btn-ghost sm" data-action="qPrint"><i data-lucide="file-down"></i>${esc(tr('PDF / طباعة'))}</button>
+    ${d.status === 'draft' ? `<button type="button" class="btn btn-ghost sm" data-action="qStatus" data-s="sent"><i data-lucide="send"></i>${esc(tr('علّمو انبعت'))}</button>` : ''}
+    ${!locked && d.status !== 'rejected' ? `<button type="button" class="btn btn-ghost sm danger-txt" data-action="qStatus" data-s="rejected">${esc(tr('انرفض'))}</button><button type="button" class="btn btn-rec sm" data-action="qAccept"><i data-lucide="check"></i>${esc(tr('الزبون وافق ← اعمل مشروع'))}</button>` : ''}
+    ${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : ''}</div>
+  <article class="q-doc" id="qDoc">
+    <header class="q-head"><div class="q-brand">${byId('app').querySelector('.side-brand svg.logo') ? byId('app').querySelector('.side-brand svg.logo').outerHTML : 'ASKON'}<small>Askon Creative Agency · askonltd.com</small></div>
+      <div class="q-meta"><b>${esc(tr('عرض سعر'))}</b><span class="ltr">${esc(qNum(d))}</span><span>${esc(fullDate(d.at ? d.at.slice(0, 10) : TODAY))}</span></div></header>
+    <div class="q-to"><span class="muted">${esc(tr('إلى'))}</span><b>${esc(c ? c.name : '')}</b>${c && c.contact ? `<span>${esc(c.contact)}</span>` : ''}</div>
+    <input class="q-title" data-q="title" value="${esc(d.title)}" maxlength="160" ${locked ? 'readonly' : ''} aria-label="${esc(tr('عنوان العرض'))}">
+    <table class="q-items"><thead><tr><th>${esc(tr('البند'))}</th><th class="n">${esc(tr('الكمية'))}</th><th class="n">${esc(tr('السعر'))}</th><th class="n">${esc(tr('المجموع'))}</th><th class="x"></th></tr></thead>
+      <tbody>${d.items.map((x, i) => `<tr><td><input data-qi="${i}" data-k="d" value="${esc(x.d)}" maxlength="300" placeholder="${esc(tr('وصف البند…'))}" ${locked ? 'readonly' : ''}></td><td class="n"><input class="ltr" type="number" min="0" step="1" data-qi="${i}" data-k="q" value="${x.q}" ${locked ? 'readonly' : ''}></td><td class="n"><input class="ltr" type="number" min="0" step="0.01" data-qi="${i}" data-k="p" value="${x.p}" ${locked ? 'readonly' : ''}></td><td class="n ltr">${esc(money9(x.q * x.p, d.currency))}</td><td class="x">${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelItem" data-i="${i}" aria-label="${esc(tr('احذف البند'))}"><i data-lucide="x"></i></button>` : ''}</td></tr>`).join('')}</tbody></table>
+    ${!locked ? `<button type="button" class="link q-addrow" data-action="qAddItem"><i data-lucide="plus"></i>${esc(tr('بند جديد'))}</button>` : ''}
+    <div class="q-foot">
+      <div class="q-side"><label><span>${esc(tr('العملة'))}</span><select class="input sm" data-q="currency" ${locked ? 'disabled' : ''}>${['USD', 'SYP', 'EUR'].map(k => `<option value="${k}" ${d.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+        <label><span>${esc(tr('صالح لـ'))}</span><input type="date" class="input sm ltr" data-q="validUntil" value="${esc(d.validUntil)}" ${locked ? 'readonly' : ''}></label>
+        <label class="wide"><span>${esc(tr('ملاحظات وشروط'))}</span><textarea class="input" data-q="notes" rows="3" maxlength="3000" placeholder="${esc(tr('الدفع، مدة التسليم، عدد التعديلات…'))}" ${locked ? 'readonly' : ''}>${esc(d.notes)}</textarea></label></div>
+      <div class="q-sum"><div><span>${esc(tr('المجموع'))}</span><b class="ltr">${esc(money9(sub, d.currency))}</b></div>
+        <div><span>${esc(tr('خصم'))}</span><input class="ltr" type="number" min="0" step="0.01" data-q="discount" value="${d.discount}" ${locked ? 'readonly' : ''} aria-label="${esc(tr('خصم'))}"></div>
+        <div class="tot"><span>${esc(tr('الإجمالي'))}</span><b class="ltr">${esc(money9(total, d.currency))}</b></div></div>
+    </div>
+    ${d.validUntil ? `<p class="q-valid">${esc(tr('العرض صالح لغاية {d}', {d: fullDate(d.validUntil)}))}</p>` : ''}
+    <footer class="q-sign"><span>${esc(tr('آسكون كرييتف — دمشق'))}</span><span class="ltr">askonltd.com</span></footer>
+  </article>`;
+}
+function qRead() {
+  const d = S.qDraft; if (!d) return;
+  $$('#qDoc [data-q]').forEach(el => { const k = el.dataset.q; d[k] = k === 'discount' ? Math.max(0, +el.value || 0) : el.value; });
+  $$('#qDoc [data-qi]').forEach(el => { const it = d.items[+el.dataset.qi]; if (!it) return; const k = el.dataset.k; it[k] = k === 'd' ? el.value.slice(0, 300) : Math.max(0, +el.value || 0); });
+}
+async function qSave(quiet) {
+  qRead(); const d = S.qDraft; if (!d) return false;
+  if (!d.title.trim()) { toast('اكتب عنوان العرض', 'err'); return false; }
+  const row = {title: d.title.trim().slice(0, 160), items: d.items.filter(x => x.d.trim() || x.p), currency: d.currency, discount: d.discount, valid_until: d.validUntil || null, notes: d.notes.trim() || null, updated_at: new Date().toISOString()};
+  const ok = await run(sb.from('quotes').update(row).eq('id', d.id)); if (!ok) return false;
+  if (!quiet) toast('انحفظ', 'ok'); await refresh(); return true;
+}
+async function qAccept() {
+  if (!(await qSave(true))) return; const q = S.quotes.find(x => x.id === S.quoteKey), c = q && S.clients.find(x => x.id === q.clientId); if (!q || !c) return;
+  confirmBox('الزبون وافق', tr('بينعمل مشروع «{t}» تحت «{c}» بقيمة {m}، وبينضاف سطر بالملف المالي.', {t: q.title, c: c.name, m: money9(qTotal(q), q.currency)}), async () => {
+    const desc = q.items.map(x => `• ${x.d}${x.q > 1 ? ' ×' + x.q : ''}`).join('\n').slice(0, 2000);
+    const d = await run(sb.from('projects').insert({name: q.title.slice(0, 120), client_id: c.id, status: 'active', description: desc, lead_id: S.me, proposed_by: S.me, approved_by: S.me, approved_at: new Date().toISOString()})); if (!d) return;
+    await run(sb.from('quotes').update({status: 'accepted', project_id: d[0].id, updated_at: new Date().toISOString()}).eq('id', q.id));
+    let fin = '';
+    if (q.currency === 'USD' && window.AskonFinance && window.AskonFinance.canWrite && window.AskonFinance.canWrite()) {
+      try { const r = await window.AskonFinance.addProject({name: q.title, client: c.name, contract: qTotal(q), service: q.items[0] ? q.items[0].d.slice(0, 60) : ''}); fin = r && r.code ? ' · ' + r.code : ''; } catch (e) { toast('انعمل المشروع، بس ما انضاف للملف المالي — ضيفو من المالية', 'err'); }
+    }
+    toast(tr('صار مشروع{f}', {f: fin}), 'ok'); S.quoteKey = null; S.qDraft = null; S.projKey = d[0].id; S.clientKey = c.id; await refresh();
+  }, 'اعمل المشروع');
+}
+function clientArchiveTab(c, ps) {
+  const q = (S.archQ || '').trim().toLowerCase();
+  const list = S.rAssets.filter(a => a.status === 'approved' && ps.some(p => p.id === a.projectId)).map(a => ({a, p: projById(a.projectId), v: rvLatest(a.id), l: S.rLinks.find(k => k.assetId === a.id && k.approvedAt)}))
+    .filter(x => !q || (x.a.title + ' ' + (x.p ? x.p.name : '') + ' ' + x.a.rawLoc).toLowerCase().includes(q))
+    .sort((x, y) => ((y.l && y.l.approvedAt) || '').localeCompare((x.l && x.l.approvedAt) || ''));
+  return `<section class="card9"><div class="sec-h"><h2>${esc(tr('التسليمات النهائية'))}</h2><span class="muted small">${esc(tr('كل فيديو وافق عليه الزبون'))}</span><span class="grow"></span>
+    <label class="cl-search sm"><i data-lucide="search"></i><span class="sr">${esc(tr('دوّر'))}</span><input type="search" id="archQ" value="${esc(S.archQ || '')}" placeholder="${esc(tr('دوّر بالأرشيف…'))}"></label></div>
+    ${list.length ? list.map(({a, p, v, l}) => `<div class="row9 arch-row"><button type="button" class="dl-th ${v ? '' : 'empty'}" data-action="openReview" data-id="${esc(a.id)}" aria-label="${esc(a.title)}"><i data-lucide="${v ? 'play' : 'film'}"></i></button>
+      <span class="r-main"><b>${esc(a.title)}</b><small>${esc([p ? p.name : '', v ? 'V' + v.n : '', l ? tr('وافق {d}', {d: fmtDate(l.approvedAt.slice(0, 10))}) : ''].filter(Boolean).join(' · '))}</small></span>
+      <label class="arch-raw"><i data-lucide="hard-drive"></i><span class="sr">${esc(tr('وين المادة الخام'))}</span><input class="input sm" data-change="rawLoc" data-id="${esc(a.id)}" value="${esc(a.rawLoc)}" maxlength="300" placeholder="${esc(tr('وين الخام؟ هارد 2 / فولدر…'))}"></label></div>`).join('')
+      : `<div class="vw-empty">${esc(tr(q ? 'ما في نتيجة' : 'لسا ما في تسليمات موافق عليها لهالعميل'))}</div>`}</section>`;
+}
+function paymentsCard(p) {
+  return `<section class="pj-card pay-card"><div class="sec-h"><h2>${esc(tr('الدفعات'))}</h2><span class="lock-tag"><i data-lucide="lock"></i>${esc(tr('للمدير بس'))}</span></div>
+    <div class="pay-grid"><div class="pay-n" id="payFin"><span>${esc(tr('العقد · المحصّل · الباقي'))}</span><b class="ltr">…</b></div>
+      <label class="pay-f"><span>${esc(tr('الدفعة الجاية'))}</span><input type="date" class="input sm ltr" data-change="payDue" data-id="${esc(p.id)}" value="${esc(p.payDue)}"></label>
+      <label class="pay-f wide"><span>${esc(tr('ملاحظة'))}</span><input class="input sm" data-change="payNote" data-id="${esc(p.id)}" value="${esc(p.payNote)}" maxlength="300" placeholder="${esc(tr('مثلاً: 50% عند التسليم'))}"></label>
+      ${p.payDue ? `<button type="button" class="btn btn-ghost sm" data-action="payRemind" data-id="${esc(p.id)}"><i data-lucide="bell-plus"></i>${esc(tr('ذكّرني بالمطالبة'))}</button>` : ''}</div></section>`;
+}
+async function fillPayFin(p) {
+  const el = byId('payFin'); if (!el) return; const f = window.AskonFinance && window.AskonFinance.peek ? await window.AskonFinance.peek() : null, b = el && el.querySelector('b'); if (!b) return;
+  const norm = x => String(x || '').trim().toLowerCase(), fp = f && f.projects.find(x => norm(x.name) === norm(p.name));
+  b.textContent = fp ? `${f.money(fp.contract)} · ${f.money(fp.collected)} · ${f.money(Math.max(0, (+fp.contract || 0) - (+fp.collected || 0)))}` : tr('مو بالملف المالي');
 }
 
 /* ---------- بحث شامل ---------- */
@@ -1520,10 +1921,13 @@ function renderSearch() {
   const ts = S.tasks.filter(t => (t.title + ' ' + projName(t) + ' ' + t.descText + ' ' + t.tags.join(' ') + ' ' + t.location).toLowerCase().includes(q)).slice(0, 7);
   const ps = S.projects.filter(p => (p.name + ' ' + p.client).toLowerCase().includes(q)).slice(0, 4);
   const cs = (S.clients || []).filter(c => (c.name + ' ' + c.contact).toLowerCase().includes(q)).slice(0, 3);
+  const shs = (S.shoots || []).filter(x => (x.title + ' ' + x.location).toLowerCase().includes(q)).slice(0, 3), cis = (S.content || []).filter(ci => ci.title.toLowerCase().includes(q)).slice(0, 3);
   const ns = S.notes.filter(n => n.title.toLowerCase().includes(q)).slice(0, 4);
   const ms = S.team.filter(m => m.name.toLowerCase().includes(q)).slice(0, 3);
   const sec = (h, items) => items ? `<div class="sp-h">${esc(tr(h))}</div>${items}` : '';
   const html = sec('بنود', ts.map(t => `<button type="button" class="sp-i" data-action="openTask" data-id="${esc(t.id)}"><i class="sp-dot" style="background:${esc(itemColor(t))}"></i><b>${esc(t.title)}</b><small>${esc([projName(t), t.dueDate ? fmtDate(t.dueDate) : ''].filter(Boolean).join(' · '))}</small></button>`).join(''))
+    + sec('تصوير', shs.map(x => `<button type="button" class="sp-i" data-action="openShoot" data-id="${esc(x.id)}"><i data-lucide="clapperboard"></i><b>${esc(x.title)}</b><small>${esc(fmtDate(x.date))}</small></button>`).join(''))
+    + sec('محتوى', cis.map(ci => `<button type="button" class="sp-i" data-action="editContent" data-id="${esc(ci.id)}"><i data-lucide="layout-grid"></i><b>${esc(ci.title)}</b><small>${esc(fmtDate(ci.date))}</small></button>`).join(''))
     + sec('عملاء', cs.map(c => `<button type="button" class="sp-i" data-action="openClient" data-id="${esc(c.id)}"><i data-lucide="building-2"></i><b>${esc(c.name)}</b><small>${esc(c.sector || c.contact)}</small></button>`).join(''))
     + sec('مشاريع', ps.map(p => `<button type="button" class="sp-i" data-action="openProject" data-key="${esc(p.id)}"><i data-lucide="film"></i><b>${esc(p.name)}</b><small>${esc(p.client)}</small></button>`).join(''))
     + sec('أفكار', ns.map(n => `<button type="button" class="sp-i" data-action="openIdea" data-id="${esc(n.id)}"><i data-lucide="lightbulb"></i><b>${esc(n.title)}</b></button>`).join(''))
@@ -1564,10 +1968,13 @@ function renderAgenda() {
   const pm = person && person !== S.me ? mem(person) : null;
   const dayBlocks = days.map(d => {
     const items = pool.filter(t => onDay(t, d)).sort(byTime);
-    if (!items.length && d !== TODAY) return '';
+    const shs = (S.shoots || []).filter(x => x.date === d && (!person || x.crew.includes(person))), cts = (S.content || []).filter(ci => ci.date === d && (!person || ci.ownerId === person) && !S.agTag);
+    if (!items.length && !shs.length && !cts.length && d !== TODAY) return '';
     return `<section class="ag-day ${d === TODAY ? 'today' : ''}" aria-label="${esc(dayName(d))}">
       <h3><b class="ltr">${dayNum(d)}</b>${esc(dayName(d))}${d === TODAY ? ` · ${esc(tr('اليوم'))}` : ''}<span class="grow"></span><button type="button" class="icon-btn sm" data-action="addOnDay" data-d="${d}" aria-label="${esc(tr('أضف بهاليوم'))}"><i data-lucide="plus"></i></button></h3>
-      ${items.length ? items.map(t => itemRow(t, {})).join('') : `<div class="vw-empty">${esc(tr('يومك فاضي'))}</div>`}</section>`;
+      ${shs.map(x => `<button type="button" class="ag-x ag-shoot" data-action="openShoot" data-id="${esc(x.id)}"><span class="ag-xt ltr">${esc(x.call || '')}</span><i data-lucide="clapperboard"></i><span class="r-main"><b>${esc(x.title)}</b><small>${esc([tr('تصوير'), x.location].filter(Boolean).join(' · '))}</small></span></button>`).join('')}
+      ${items.length ? items.map(t => itemRow(t, {})).join('') : (shs.length || cts.length ? '' : `<div class="vw-empty">${esc(tr('يومك فاضي'))}</div>`)}
+      ${cts.map(ci => { const c = S.clients.find(x => x.id === ci.clientId); return `<button type="button" class="ag-x st-${ci.status}" data-action="editContent" data-id="${esc(ci.id)}"><span class="ag-xt"></span><i data-lucide="${PLATFORMS[ci.platform][1]}"></i><span class="r-main"><b>${esc(ci.title)}</b><small>${esc([tr('نشر'), c ? c.name : '', tr(CSTATUS[ci.status][0])].filter(Boolean).join(' · '))}</small></span></button>`; }).join('')}</section>`;
   }).join('');
   const undated = pool.filter(t => !t.dueDate && !t.startDate && isOpen(t)).slice(0, 30);
   const range = `${fmtDate(ws)} – ${fmtDate(addDays(ws, 6))}`;
@@ -1653,6 +2060,7 @@ function projPill(p, x) {
 
 function renderProjects() {
   const box = byId('projBox'); if (!box || !S.me) return;
+  if (S.quoteKey) { const q = S.quotes.find(x => x.id === S.quoteKey); if (q && isAdmin()) { renderQuote(box, q); return; } S.quoteKey = null; S.qDraft = null; }
   if (S.projKey) { const p = curProject(); if (p) { renderProjectPage(p); return; } S.projKey = null; }
   if (S.clientKey) { const c = S.clients.find(x => x.id === S.clientKey); if (c) { renderClientPage(c); return; } S.clientKey = null; }
   renderClientList();
@@ -1700,6 +2108,7 @@ function renderClientPage(c) {
   ps.forEach(p => tasksOf(p).filter(t => t.blocked && isOpen(t)).forEach(t => need.push({k: 'blocked', html: `<span class="tg hot">${esc(tr('عالق'))}</span><span class="nd-t">${esc(t.title)} <small>${esc(p.name)}</small></span>`, act: `data-action="openTask" data-id="${esc(t.id)}"`})));
   act.forEach(p => { const x = st.get(p.id); if (p.deadline && x.left !== null && x.left <= 3) need.push({k: 'due', html: `<span class="tg ${x.left < 0 ? 'hot' : 'blue'}">${esc(tr('تسليم'))}</span><span class="nd-t">${esc(tr('«{p}» — التسليم النهائي {d}', {p: p.name, d: leftText(x.left)}))}</span>`, act: `data-action="openProject" data-key="${esc(p.id)}"`});
     p.milestones.filter(m => !m.done && m.date && dayDiff(TODAY, m.date) <= 2).forEach(m => need.push({k: 'ms', html: `<span class="tg blue">${esc(tr('موعد'))}</span><span class="nd-t">${esc(m.label)} · ${esc(leftText(dayDiff(TODAY, m.date)))} <small>${esc(p.name)}</small></span>`, act: `data-action="openProject" data-key="${esc(p.id)}"`})); });
+  if (isAdmin()) ps.filter(p => p.payDue && dayDiff(TODAY, p.payDue) <= 3 && ['active', 'delivered'].includes(p.status)).forEach(p => need.push({k: 'pay', html: `<span class="tg gold">${esc(tr('دفعة'))}</span><span class="nd-t">${esc(tr('«{p}» — {d}', {p: p.name, d: leftText(dayDiff(TODAY, p.payDue))}))}${p.payNote ? ` <small>${esc(p.payNote)}</small>` : ''}</span>`, act: `data-action="openProject" data-key="${esc(p.id)}"`}));
   const waiting = ps.reduce((n, p) => n + st.get(p.id).waiting, 0);
   const phone = (c.phone || '').replace(/[^\d]/g, '');
   box.innerHTML = `
@@ -1709,6 +2118,7 @@ function renderClientPage(c) {
     <div class="cp-n"><h1>${esc(c.name)}</h1><p>${esc([c.internal ? tr('شغل آسكون الداخلي') : c.sector, c.at ? tr('عميل من {d}', {d: sinceText(c.at)}) : '', own ? tr('المسؤول عنه عندنا: {n}', {n: own.name}) : ''].filter(Boolean).join(' · '))}</p></div>
     <span class="grow"></span>
     ${!c.internal ? `<div class="cp-contact">${c.contact ? `<b>${esc(c.contact)}</b>` : `<span class="muted">${esc(tr('ما في شخص تواصل'))}</span>`}${c.phone ? `<span class="ltr muted">${esc(c.phone)}</span>` : ''}<span class="cp-btns">${phone ? `<a class="btn btn-ghost sm" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a>` : ''}${c.email ? `<a class="btn btn-ghost sm" href="mailto:${esc(c.email)}"><i data-lucide="mail"></i>${esc(tr('إيميل'))}</a>` : ''}</span></div>` : ''}
+    ${canE && !c.internal && S.v9 ? `<button type="button" class="btn btn-ghost sm cp-portal-btn" data-action="portalToggle"><i data-lucide="globe"></i>${esc(tr('بوابة الزبون'))}</button>` : ''}
     ${canE ? `<button type="button" class="icon-btn" data-action="editClient" data-id="${esc(c.id)}" aria-label="${esc(tr('تعديل العميل'))}" title="${esc(tr('تعديل العميل'))}"><i data-lucide="pencil"></i></button>` : ''}
   </section>
   ${c.notes ? `<div class="cp-notes"><i data-lucide="sticky-note"></i><span>${esc(c.notes)}</span></div>` : ''}
@@ -1718,7 +2128,10 @@ function renderClientPage(c) {
     <div><span>${esc(tr('مشاريع خلصت'))}</span><b class="ltr">${done.length + del.length}</b></div>
     ${isAdmin() ? `<div class="fin" id="cpFin"><span>${esc(tr('العقود / المحصّل · للمدير'))}</span><b class="ltr">…</b></div>` : ''}
   </div>
+  ${S.portalOpen && canE && !c.internal ? portalCard(c) : ''}
   ${need.length ? `<section class="cp-need"><div class="sec-h"><h2>${esc(tr('بدها منّا شي هلأ'))}</h2><span class="muted small">${esc(tr('من كل مشاريع هالعميل'))}</span></div>${need.slice(0, 8).map(n => `<button type="button" class="nd" ${n.act}>${n.html}<i data-lucide="chevron-left" class="flip-r"></i></button>`).join('')}</section>` : ''}
+  <div class="tabs9">${[['projects', 'المشاريع', 'folder', ps.length], ['content', 'المحتوى', 'layout-grid', S.content.filter(ci => ci.clientId === c.id && ci.date >= TODAY).length], ...(isAdmin() ? [['quotes', 'عروض الأسعار', 'receipt', S.quotes.filter(q => q.clientId === c.id).length]] : []), ['archive', 'الأرشيف', 'archive', S.rAssets.filter(a => a.status === 'approved' && ps.some(p => p.id === a.projectId)).length]].filter(t => S.v9 || t[0] === 'projects').map(([k, l, ic, n]) => `<button type="button" class="${S.cliTab === k ? 'on' : ''}" data-action="cliTab" data-t="${k}"><i data-lucide="${ic}"></i>${esc(tr(l))}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>
+  ${S.cliTab === 'content' ? clientContentTab(c) : S.cliTab === 'quotes' && isAdmin() ? clientQuotesTab(c) : S.cliTab === 'archive' ? clientArchiveTab(c, ps) : `
   <div class="sec-h cp-sec"><h2>${esc(tr('شغّالة'))}</h2><span class="tg">${act.length}</span><span class="grow"></span>${canE || !isAdmin() ? `<button type="button" class="link" data-action="newProjectFor" data-id="${esc(c.id)}"><i data-lucide="plus"></i>${esc(tr(isAdmin() ? 'مشروع جديد لهالعميل' : 'اقترح مشروع لهالعميل'))}</button>` : ''}</div>
   <div class="pc-grid">${act.length ? act.map(p => projCard(p, st.get(p.id))).join('') : `<div class="vw-empty">${esc(tr('ما في شغل شغّال مع هالعميل حالياً.'))}</div>`}</div>
   ${prop.length ? `<div class="sec-h cp-sec"><h2>${esc(tr('مقترحة'))}</h2><span class="tg gold">${prop.length}</span></div><div class="pc-grid">${prop.map(p => projCard(p, st.get(p.id))).join('')}</div>` : ''}
@@ -1726,7 +2139,7 @@ function renderClientPage(c) {
     <div class="ptable">${del.map(p => { const x = st.get(p.id); return `<button type="button" class="pt-row" data-action="openProject" data-key="${esc(p.id)}"><b>${esc(p.name)}</b><span>${x.as.length ? esc(tr('{a} من {b} تسليمات موافق عليها', {a: x.ok, b: x.as.length})) : '—'}</span><span class="muted">${esc(p.deadline ? fmtDate(p.deadline) : '')}</span><i data-lucide="chevron-left" class="flip-r"></i></button>`; }).join('')}</div>` : ''}
   ${done.length ? `<div class="sec-h cp-sec"><h2>${esc(tr('منتهية'))}</h2><span class="tg">${done.length}</span></div>
     <div class="ptable">${(S.showAllDone ? done : done.slice(0, 5)).map(p => { const x = st.get(p.id); return `<button type="button" class="pt-row" data-action="openProject" data-key="${esc(p.id)}"><b>${esc(p.name)}</b><span>${esc(x.as.length ? tr('{n} تسليمات', {n: x.as.length}) : tr('{n} بنود', {n: x.ts.length}))}</span><span class="muted">${esc(p.deadline ? sinceText(p.deadline + 'T00:00:00') : '')}</span><i data-lucide="chevron-left" class="flip-r"></i></button>`; }).join('')}
-    ${done.length > 5 ? `<button type="button" class="link pt-more" data-action="showAllDone">${esc(tr(S.showAllDone ? 'أقل' : 'عرض الكل ({n})', {n: done.length}))}</button>` : ''}</div>` : ''}`;
+    ${done.length > 5 ? `<button type="button" class="link pt-more" data-action="showAllDone">${esc(tr(S.showAllDone ? 'أقل' : 'عرض الكل ({n})', {n: done.length}))}</button>` : ''}</div>` : ''}`}`;
   if (isAdmin()) (async () => { const f = window.AskonFinance && window.AskonFinance.peek ? await window.AskonFinance.peek() : null, el = byId('cpFin'); if (!el) return;
     const b = el.querySelector('b'); if (!f) { b.textContent = '—'; return; }
     const norm = s => String(s || '').trim().toLowerCase(), fs = f.projects.filter(x => ps.some(p => norm(p.name) === norm(x.name)) || norm(x.client) === norm(c.name));
@@ -1818,13 +2231,14 @@ function renderProjectPage(p) {
     <div class="kb-board">${cols.map(([k, l, f]) => { const items = x.ts.filter(f).sort(ord); return `<div class="col kb-col" data-status="${k}"><div class="kb-h"><b>${esc(tr(l))}</b><em class="ltr">${items.length}</em></div>${items.slice(0, k === 'completed' ? 6 : 40).map(card).join('') || `<div class="kb-empty">—</div>`}${k === 'completed' && items.length > 6 ? `<div class="muted small kb-more">${esc(tr('و{n} كمان', {n: items.length - 6}))}</div>` : ''}</div>`; }).join('')}</div>
   </section>
 
+  ${isAdmin() && S.v9 ? paymentsCard(p) : ''}
   <div class="pj-2">
     <section class="pj-card"><div class="sec-h"><h2>${esc(tr('الفريق'))}</h2><span class="grow"></span>${canE ? `<button type="button" class="link" data-action="editProject" data-id="${esc(p.id)}"><i data-lucide="pencil"></i>${esc(tr('تعديل'))}</button>` : ''}</div>
       ${team.length ? team.map(t => `<div class="tm-row">${avatar(t.m.name, t.m.id)}<b>${esc(t.m.name)}</b><span class="muted">${esc(t.role || t.m.role || '')}</span></div>`).join('') : `<div class="vw-empty">${esc(tr('ما حدا على هالمشروع بعد'))}</div>`}</section>
     <section class="pj-card"><div class="sec-h"><h2>${esc(tr('آخر شي صار'))}</h2></div>
       ${acts.length ? acts.map(a => `<div class="ac-row"><span>${projActLine(a)}</span><time>${esc(agoText(a.at))}</time></div>`).join('') : `<div class="vw-empty">—</div>`}</section>
   </div>` : ''}`;
-  if (isAdmin() && live) fillProjectFinance(p);
+  if (isAdmin() && live) { fillProjectFinance(p); if (S.v9) fillPayFin(p); }
 }
 async function fillProjectFinance(p) {
   const el = byId('ppFin'); if (!el) return;
@@ -2008,11 +2422,35 @@ const rvAssetsOf = pid => S.rAssets.filter(a => a.projectId === pid);
 const rvVersionsOf = aid => S.rVersions.filter(v => v.assetId === aid).sort((a, b) => a.n - b.n);
 const rvLatest = aid => { const v = rvVersionsOf(aid).filter(x => x.state === 'ready'); return v[v.length - 1] || null; };
 const rvOpenClient = aid => S.rComments.filter(c => !c.resolved && c.source === 'client' && rvVersionsOf(aid).some(v => v.id === c.versionId)).length;
-const fromRA = r => ({id: safeId(r.id), projectId: safeId(r.project_id), title: String(r.title || '').slice(0, 160), due: isDateStr(r.due) ? String(r.due).slice(0, 10) : '', ownerId: r.owner_id ? safeId(r.owner_id) : '', status: RV_STATUS[r.status] ? r.status : 'internal', createdBy: r.created_by ? safeId(r.created_by) : '', at: String(r.created_at || ''), upd: String(r.updated_at || '')});
+const fromRA = r => ({id: safeId(r.id), projectId: safeId(r.project_id), title: String(r.title || '').slice(0, 160), due: isDateStr(r.due) ? String(r.due).slice(0, 10) : '', rawLoc: String(r.raw_location || '').slice(0, 300), ownerId: r.owner_id ? safeId(r.owner_id) : '', status: RV_STATUS[r.status] ? r.status : 'internal', createdBy: r.created_by ? safeId(r.created_by) : '', at: String(r.created_at || ''), upd: String(r.updated_at || '')});
 const fromRV = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), n: +r.n || 1, fileKey: String(r.file_key || ''), fileName: String(r.file_name || ''), size: +r.file_size || 0, duration: +r.duration || 0, origKey: String(r.orig_key || ''), origName: String(r.orig_name || ''), origSize: +r.orig_size || 0, state: r.state === 'ready' ? 'ready' : r.state === 'archived' ? 'archived' : 'uploading', shared: r.shared === true, note: String(r.note || '').slice(0, 400), by: r.uploaded_by ? safeId(r.uploaded_by) : '', at: String(r.created_at || '')});
 const fromRC = r => ({id: safeId(r.id), versionId: safeId(r.version_id), t: +r.t || 0, body: String(r.body || '').slice(0, 2000), source: r.source === 'client' ? 'client' : 'team', author: r.author ? safeId(r.author) : '', clientName: String(r.client_name || '').slice(0, 60), resolved: r.resolved === true, at: String(r.created_at || '')});
 const fromRL = r => ({id: safeId(r.id), assetId: safeId(r.asset_id), token: String(r.token || '').replace(/[^a-f0-9]/g, ''), label: String(r.label || '').slice(0, 80), active: r.active !== false, expires: isDateStr(r.expires_at) ? String(r.expires_at).slice(0, 10) : '', hasPass: !!r.pass_hash, dl: r.allow_download !== false, dlAfter: !!r.download_after_approve, approvedV: r.approved_version ? safeId(r.approved_version) : '', approvedName: String(r.approved_name || '').slice(0, 60), approvedAt: String(r.approved_at || ''), at: String(r.created_at || '')});
 const fromClient = r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 120), sector: String(r.sector || '').slice(0, 80), ownerId: r.owner_id ? safeId(r.owner_id) : '', internal: r.internal === true, at: String(r.created_at || ''), contact: String(r.contact || '').slice(0, 120), phone: String(r.phone || '').slice(0, 40), email: String(r.email || '').slice(0, 120), notes: String(r.notes || '').slice(0, 2000)});
+/* ---------- v9: الإنتاج، المعدات، المحتوى، عروض الأسعار، روابط البوابة ---------- */
+const hhmm = t => t ? String(t).slice(0, 5) : '';
+const fromGear = r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 80), kind: String(r.kind || '').slice(0, 40), serial: String(r.serial || '').slice(0, 80), notes: String(r.notes || '').slice(0, 400), active: r.active !== false});
+const fromShoot = r => ({id: safeId(r.id), projectId: r.project_id ? safeId(r.project_id) : '', title: String(r.title || '').slice(0, 160), date: isDateStr(r.date) ? String(r.date).slice(0, 10) : '', call: hhmm(r.call_time), end: hhmm(r.end_time),
+  location: String(r.location || '').slice(0, 200), map: /^https?:\/\//i.test(String(r.map_url || '')) ? String(r.map_url) : '', contact: String(r.contact || '').slice(0, 160), notes: String(r.notes || '').slice(0, 3000),
+  shots: (Array.isArray(r.shots) ? r.shots : []).filter(x => x && x.text).map(x => ({id: String(x.id || Math.random().toString(36).slice(2, 9)).replace(/[^\w-]/g, '').slice(0, 20), text: String(x.text).slice(0, 200), done: x.done === true})).slice(0, 80),
+  crew: (Array.isArray(r.crew) ? r.crew : []).map(safeId).filter(Boolean), createdBy: r.created_by ? safeId(r.created_by) : ''});
+const fromBooking = r => ({id: safeId(r.id), gearId: safeId(r.gear_id), shootId: r.shoot_id ? safeId(r.shoot_id) : '', projectId: r.project_id ? safeId(r.project_id) : '', from: String(r.date_from || '').slice(0, 10), to: String(r.date_to || '').slice(0, 10), holder: r.holder ? safeId(r.holder) : '', note: String(r.note || '').slice(0, 200)});
+const fromQuote = r => ({id: safeId(r.id), seq: +r.seq || 0, clientId: safeId(r.client_id), projectId: r.project_id ? safeId(r.project_id) : '', title: String(r.title || '').slice(0, 160),
+  items: (Array.isArray(r.items) ? r.items : []).map(x => ({d: String((x && x.d) || '').slice(0, 300), q: Math.max(0, +((x && x.q)) || 0), p: Math.max(0, +((x && x.p)) || 0)})).slice(0, 60),
+  currency: ['USD', 'SYP', 'EUR'].includes(r.currency) ? r.currency : 'USD', discount: Math.max(0, +r.discount || 0), status: ['draft', 'sent', 'accepted', 'rejected'].includes(r.status) ? r.status : 'draft',
+  validUntil: isDateStr(r.valid_until) ? String(r.valid_until).slice(0, 10) : '', notes: String(r.notes || '').slice(0, 3000), at: String(r.created_at || '')});
+const fromCLink = r => ({id: safeId(r.id), clientId: safeId(r.client_id), token: /^[a-f0-9]{36}$/.test(r.token) ? r.token : '', active: r.active !== false});
+const fromContent = r => ({id: safeId(r.id), clientId: safeId(r.client_id), projectId: r.project_id ? safeId(r.project_id) : '', date: isDateStr(r.date) ? String(r.date).slice(0, 10) : '', platform: PLATFORMS[r.platform] ? r.platform : 'other', kind: CKINDS[r.kind] ? r.kind : 'post',
+  title: String(r.title || '').slice(0, 160), caption: String(r.caption || '').slice(0, 4000), status: CSTATUS[r.status] ? r.status : 'planned', assetId: r.asset_id ? safeId(r.asset_id) : '', ownerId: r.owner_id ? safeId(r.owner_id) : '', link: /^https?:\/\//i.test(String(r.link || '')) ? String(r.link).slice(0, 500) : ''});
+async function loadV9() {
+  S.gear = []; S.shoots = []; S.bookings = []; S.quotes = []; S.cLinks = []; S.content = []; S.v9 = false;
+  try {
+    const [g, sh, b, ci, cl] = await Promise.all([sb.from('gear').select('*').order('name'), sb.from('shoots').select('*').order('date'), sb.from('gear_bookings').select('*').order('date_from'), sb.from('content_items').select('*').order('date'), sb.from('client_links').select('*').order('created_at')]);
+    if (g.error || sh.error || b.error || ci.error) throw g.error || sh.error || b.error || ci.error;
+    S.gear = g.data.map(fromGear); S.shoots = sh.data.map(fromShoot); S.bookings = b.data.map(fromBooking); S.content = ci.data.map(fromContent); S.cLinks = cl.error ? [] : cl.data.map(fromCLink); S.v9 = true;
+    if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); }
+  } catch (e) { S.v9 = false; }
+}
 async function loadV6() {
   try {
     const [ra, rv, rc, cl] = await Promise.all([sb.from('review_assets').select('*').order('created_at'), sb.from('review_versions').select('*').order('n'), sb.from('review_comments').select('*').order('t').limit(5000), sb.from('clients').select('*').order('name')]);
@@ -2044,10 +2482,12 @@ function renderStudio() {
   bits.push(today.length ? tr('عندك {n} شغلات اليوم', {n: today.length}) : tr('يومك فاضي'));
   if (nextT) bits.push(tr('الجاي: {t} الساعة {h}', {t: nextT.title, h: nextT.dueTime}));
   if (tmr) bits.push(tr('وبكرا {n}', {n: tmr}));
+  const shToday = S.shoots.filter(x => x.date === TODAY && (isAdmin() || x.crew.includes(S.me)));
+  if (shToday.length) bits.push(tr('وعندك تصوير: {t}', {t: shToday[0].title}));
   /* يومي بالساعات */
   const hrs = timed.map(t => +t.dueTime.slice(0, 2)), nowH = h + new Date().getMinutes() / 60;
   const h0 = Math.min(9, ...hrs, Math.floor(nowH)), h1 = Math.max(18, ...hrs.map(x => x + 1), Math.ceil(nowH));
-  const H = 52, lanes = []; const placed = timed.map(t => { const mm = (+t.dueTime.slice(0, 2) - h0) * 60 + +t.dueTime.slice(3, 5); let ln = lanes.findIndex(e => e <= mm); if (ln < 0) { ln = lanes.length; lanes.push(0); } lanes[ln] = mm + 50; return {t, top: mm / 60 * H, ln}; });
+  const H = 44, lanes = []; const placed = timed.map(t => { const mm = (+t.dueTime.slice(0, 2) - h0) * 60 + +t.dueTime.slice(3, 5); let ln = lanes.findIndex(e => e <= mm); if (ln < 0) { ln = lanes.length; lanes.push(0); } lanes[ln] = mm + 50; return {t, top: mm / 60 * H, ln}; });
   const nl = Math.max(1, lanes.length);
   const day = `<div class="md-hours" style="height:${(h1 - h0) * H}px">
       ${[...Array(h1 - h0 + 1)].map((_, i) => `<div class="md-h" style="top:${i * H}px"><span class="ltr">${pad(h0 + i)}:00</span></div>`).join('')}
@@ -2058,6 +2498,8 @@ function renderStudio() {
   const att = [];
   late.slice(0, 4).forEach(t => att.push({ic: 'alert-triangle', cls: 'hot', html: `<b>${esc(t.title)}</b><small>${esc(tr('متأخرة من {d}', {d: fmtDate(t.dueDate)}))}</small>`, act: `data-action="openTask" data-id="${esc(t.id)}"`}));
   S.tasks.filter(t => t.blocked && isOpen(t) && (isAdmin() || isMine(t))).slice(0, 3).forEach(t => att.push({ic: 'octagon-alert', cls: 'hot', html: `<b>${esc(tr('عالق: {t}', {t: t.title}))}</b><small>${esc(projName(t) || '')}</small>`, act: `data-action="openTask" data-id="${esc(t.id)}"`}));
+  if (isAdmin()) S.projects.filter(p => p.payDue && p.payDue <= TODAY && ['active', 'delivered'].includes(p.status)).slice(0, 3).forEach(p => att.push({ic: 'wallet', cls: 'gold', html: `<b>${esc(tr('دفعة مستحقة: {p}', {p: p.name}))}</b><small>${esc(p.payNote || p.client || '')}</small>`, act: `data-action="openProject" data-key="${esc(p.id)}"`}));
+  S.content.filter(ci => ci.status === 'ready' && ci.date >= TODAY && (isAdmin() || ci.ownerId === S.me)).slice(0, 3).forEach(ci => { const c = S.clients.find(x => x.id === ci.clientId); att.push({ic: 'layout-grid', cls: '', html: `<b>${esc(tr('محتوى ناطر مراجعة: {t}', {t: ci.title}))}</b><small>${esc([c ? c.name : '', fmtDate(ci.date)].filter(Boolean).join(' · '))}</small>`, act: `data-action="editContent" data-id="${esc(ci.id)}"`}); });
   if (late.length > 4) att.push({ic: 'list', cls: 'hot', html: `<b>${esc(tr('و{n} متأخرات كمان', {n: late.length - 4}))}</b>`, act: 'data-action="view" data-view="agenda"'});
   myAlerts().slice(0, 4).forEach(a => { const it = S.tasks.find(x => x.id === a.taskId); const w = mem(a.actor);
     if (it) att.push({ic: a.kind === 'mention' ? 'at-sign' : 'message-circle', cls: '', html: `<b>${esc(alertLine(a))}</b><small>${esc(it.title)}${a.detail && ['mention', 'comment'].includes(a.kind) ? ' — ' + esc(a.detail.slice(0, 70)) : ''}</small>`, act: `data-action="openTask" data-id="${esc(it.id)}"`});
@@ -2079,17 +2521,21 @@ function renderStudio() {
   box.innerHTML = `
   <div class="today-line"><div><div class="kick ltr">${esc(new Date().toLocaleDateString('en-GB', {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase())}</div>
     <h1>${esc(tr(greet))} ${esc(m.name)}</h1><p>${esc(bits.join('، '))}.</p></div>
-    <div class="tl-stats"><div><b class="ltr">${today.length}</b><span>${esc(tr('اليوم'))}</span></div><div><b class="ltr">${mine.filter(isOpen).length}</b><span>${esc(tr('مفتوح'))}</span></div><div class="${late.length ? 'hot' : ''}"><b class="ltr">${late.length}</b><span>${esc(tr('متأخر'))}</span></div></div></div>
+    <div class="tl-stats"><div><b class="ltr">${today.length}</b><span>${esc(tr('اليوم'))}</span></div><div><b class="ltr">${mine.filter(isOpen).length}</b><span>${esc(tr('مفتوح'))}</span></div><div class="${late.length ? 'hot' : ''}"><b class="ltr">${late.length}</b><span>${esc(tr('متأخر'))}</span></div>${shToday.length ? `<div class="fu"><b class="ltr">${shToday.length}</b><span>${esc(tr('تصوير'))}</span></div>` : ''}</div></div>
   ${level('studio') === 'edit' ? quickBox('studio') : ''}
   <div class="st2">
     <section class="panel5 myday" aria-labelledby="mdH"><div class="sec-h"><h2 id="mdH">${esc(tr('يومي'))}</h2><span class="muted small">${esc(fullDate(TODAY))}</span><span class="grow"></span><button type="button" class="link" data-action="addOnDay" data-d="${TODAY}"><i data-lucide="plus"></i>${esc(tr('أضف لليوم'))}</button></div>
       ${timed.length ? day : `<div class="vw-empty">${esc(tr('ما في مواعيد بوقت محدد اليوم'))}</div>`}
       ${loose.length ? `<div class="md-loose"><div class="pg-h">${esc(tr('بأي وقت اليوم'))}</div>${loose.map(t => itemRow(t, {time: false})).join('')}</div>` : ''}
     </section>
-    <section class="panel5 attn" aria-labelledby="atH"><div class="sec-h"><h2 id="atH">${esc(tr('بدها انتباه'))}</h2>${att.length ? `<em class="cnt">${att.length}</em>` : ''}<span class="grow"></span>${myAlerts().length ? `<button type="button" class="link" data-action="markSeen">${esc(tr('علّم كمقروء'))}</button>` : ''}</div>
-      ${att.length ? att.map(x => `<button type="button" class="at-i ${x.cls}" ${x.act}><i data-lucide="${x.ic}"></i><span>${x.html}</span></button>`).join('') : `<div class="all-good"><i data-lucide="badge-check"></i><b>${esc(tr('كلشي تمام'))}</b><span>${esc(tr('ما في شي بدو تصرّف منك هلأ'))}</span></div>`}
+    <section class="panel5 attn" aria-labelledby="atH"><div class="sec-h"><h2 id="atH">${esc(tr('بدها انتباه'))}</h2>${att.length ? `<em class="cnt">${att.length}</em>` : ''}<span class="grow"></span>${att.length > 7 ? `<button type="button" class="link" data-action="toggleNotif">${esc(tr('و{n} كمان', {n: att.length - 7}))}</button>` : ''}${myAlerts().length ? `<button type="button" class="link" data-action="markSeen">${esc(tr('علّم كمقروء'))}</button>` : ''}</div>
+      ${att.length ? att.slice(0, 7).map(x => `<button type="button" class="at-i ${x.cls}" ${x.act}><i data-lucide="${x.ic}"></i><span>${x.html}</span></button>`).join('') : `<div class="all-good"><i data-lucide="badge-check"></i><b>${esc(tr('كلشي تمام'))}</b><span>${esc(tr('ما في شي بدو تصرّف منك هلأ'))}</span></div>`}
     </section>
   </div>
+  ${S.v9 ? (() => { const shs = S.shoots.filter(x => x.date >= TODAY && x.date <= addDays(TODAY, 7)).sort((a, b) => (a.date + a.call).localeCompare(b.date + b.call)).slice(0, 4);
+      const cts = S.content.filter(ci => ci.date >= TODAY && ci.date <= addDays(TODAY, 2) && ci.status !== 'published').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+      return `<div class="st3"><section class="panel5"><div class="sec-h"><h2>${esc(tr('تصوير قريب'))}</h2><span class="grow"></span><button type="button" class="link" data-action="view" data-view="production">${esc(tr('الإنتاج'))}</button></div>${shs.length ? shs.map(shootRow).join('') : `<div class="vw-empty">${esc(tr('ما في تصوير هالأسبوع'))}</div>`}</section>
+        <section class="panel5"><div class="sec-h"><h2>${esc(tr('محتوى اليوم وبكرا'))}</h2><span class="grow"></span><button type="button" class="link" data-action="view" data-view="content">${esc(tr('التقويم'))}</button></div>${cts.length ? cts.map(ci => { const c = S.clients.find(x => x.id === ci.clientId), st = CSTATUS[ci.status]; return `<button type="button" class="row9" data-action="editContent" data-id="${esc(ci.id)}"><span class="ct-pi st-${ci.status}"><i data-lucide="${PLATFORMS[ci.platform][1]}"></i></span><span class="r-main"><b>${esc(ci.title)}</b><small>${esc([c ? c.name : '', ci.date === TODAY ? tr('اليوم') : dayName(ci.date)].filter(Boolean).join(' · '))}</small></span><span class="pill9 ${st[1]}">${esc(tr(st[0]))}</span></button>`; }).join('') : `<div class="vw-empty">${esc(tr('ما في نشر قريب'))}</div>`}</section></div>`; })() : ''}
   <section class="strip5" aria-labelledby="psH"><div class="sec-h"><h2 id="psH">${esc(tr('المشاريع الشغّالة'))}</h2><span class="muted small">${act.length}</span><span class="grow"></span><button type="button" class="link" data-action="view" data-view="projects">${esc(tr('كل المشاريع'))}</button></div>
     <div class="ps-row">${strip || `<div class="vw-empty">${esc(tr('ما في مشاريع شغّالة'))}</div>`}</div></section>
   <section class="tl5 ${weekOpen ? '' : 'folded'}" aria-labelledby="tl5H"><div class="sec-h"><button type="button" class="fold" data-action="toggleWeek" aria-expanded="${weekOpen}"><i data-lucide="chevron-down"></i><h2 id="tl5H">${esc(tr('هالأسبوع'))}</h2></button><span class="ltr muted small">WEEK ${esc(isoWeek(weekStart(0)))}</span><span class="grow"></span><button type="button" class="link" data-action="view" data-view="agenda">${esc(tr('افتح الأجندة'))}</button></div>
@@ -2426,7 +2872,7 @@ const A = {
   markSeen: () => { markSeen(); renderCurrent(); renderNotifs(); renderKpis(); icons(); },
   goDay: el => { S.agWeek = Math.floor(dayDiff(weekStart(0), el.dataset.d) / 7); setView('agenda'); },
   projFilter: el => { S.projStatus = el.dataset.f; renderProjects(); icons(); },
-  openProject: el => { byId('searchPop').hidden = true; S.projKey = el.dataset.key; if (S.view !== 'projects') { S.view = ''; setView('projects'); } else { renderProjects(); icons(); window.scrollTo({top: 0}); } },
+  openProject: el => { byId('searchPop').hidden = true; S.projKey = el.dataset.key; S.quoteKey = null; S.qDraft = null; if (S.view !== 'projects') { S.view = ''; setView('projects'); } else { renderProjects(); icons(); window.scrollTo({top: 0}); } },
   qaOpen: el => qaOpen(el.dataset.ctx), toggleDone: el => toggleDone(el.dataset.id), startItem: el => startItem(el.dataset.id),
   agWho: el => { S.agWho = el.dataset.w; renderAgenda(); icons(); }, agWeek: el => { const d = +el.dataset.d; S.agWeek = d === 0 ? 0 : S.agWeek + d; renderAgenda(); icons(); },
   agTag: el => { S.agTag = S.agTag === el.dataset.t ? '' : el.dataset.t; renderAgenda(); icons(); },
@@ -2452,8 +2898,8 @@ const A = {
   rvSeek: el => rvSeek(el.dataset.t), rvSend, rvResolve: el => rvResolve(el.dataset.id), rvDelComment: el => rvDelComment(el.dataset.id), rvDownload, rvDelAsset, rvDropVersion: el => rvDropVersion(el.dataset.id),
   toggleWeek: () => { try { localStorage.setItem('askon_week', localStorage.getItem('askon_week') === '0' ? '1' : '0'); } catch (e) {} renderStudio(); icons(); },
   adminGo: el => { S.adminTab = el.dataset.t; setView('admin'); },
-  openClient: el => { byId('searchPop').hidden = true; S.clientKey = el.dataset.id; S.projKey = null; if (S.view !== 'projects') { S.view = ''; setView('projects'); } else { renderProjects(); icons(); window.scrollTo({top: 0}); } },
-  goClients: () => { S.clientKey = null; S.projKey = null; renderProjects(); icons(); window.scrollTo({top: 0}); },
+  openClient: el => { byId('searchPop').hidden = true; if (S.clientKey !== el.dataset.id) { S.cliTab = 'projects'; S.portalOpen = false; } S.clientKey = el.dataset.id; S.projKey = null; S.quoteKey = null; if (S.view !== 'projects') { S.view = ''; setView('projects'); } else { renderProjects(); icons(); window.scrollTo({top: 0}); } },
+  goClients: () => { S.clientKey = null; S.projKey = null; S.quoteKey = null; S.qDraft = null; renderProjects(); icons(); window.scrollTo({top: 0}); },
   newClient: () => openComposer('client'), editClient: el => openComposer('client', {id: el.dataset.id}),
   newProjectFor: el => openComposer('project', {clientId: el.dataset.id}), setPStatus: el => setProjectStatus(el.dataset.id, el.dataset.s),
   msToggle: el => msToggle(el.dataset.id), msDel: el => msDel(el.dataset.id), msAdd: () => msAdd(), editBrief: () => { S.briefEdit = true; renderProjects(); icons(); }, saveBrief, cancelBrief: () => { S.briefEdit = false; renderProjects(); icons(); },
@@ -2461,6 +2907,41 @@ const A = {
   weekOff: el => { S.weekOff = +el.dataset.o; renderAdmin(); icons(); }, printWeekly: () => { document.body.classList.add('print-weekly'); window.print(); setTimeout(() => document.body.classList.remove('print-weekly'), 500); },
   pushToggle,
   closeProject: () => { const p = curProject(); S.projKey = null; if (p && p.clientId) S.clientKey = p.clientId; renderProjects(); icons(); window.scrollTo({top: 0}); },
+  cmpKindSw: el => { const t = byId('cmpInput').value; C.dirty = false; openComposer(el.dataset.k, {switch: true, text: t, title: t, name: t}); },
+  cmpGear: el => { const id = el.dataset.id, v = C.v; v.gear = v.gear.includes(id) ? v.gear.filter(x => x !== id) : [...v.gear, id]; C.dirty = true; cmpRenderAll(); },
+  cmpGearOne: el => { C.v.gearId = el.dataset.id; C.dirty = true; C.pop = ''; cmpRenderAll(); },
+  cmpSet: el => { C.v[el.dataset.f] = el.dataset.v; C.dirty = true; C.pop = ''; cmpRenderAll(); },
+  newAny: () => { closeMore(); const v = S.view, p = v === 'projects' ? curProject() : null;
+    const kind = v === 'ideas' ? 'idea' : v === 'content' ? 'content' : v === 'production' ? 'shoot' : 'task';
+    openComposer(kind, Object.assign({switch: true}, p ? {projectName: p.name} : {}, v === 'projects' && S.clientKey && !p ? {clientId: S.clientKey} : {})); },
+  openMore: () => { const w = byId('moreSheet'); w.hidden = false; icons(); }, closeMore: () => closeMore(),
+  newShoot: () => openComposer('shoot'), editShoot: el => openComposer('shoot', {id: el.dataset.id}), newBooking: () => openComposer('booking'), editBooking: el => openComposer('booking', {id: el.dataset.id}),
+  newGear: () => openComposer('gear'), editGear: el => openComposer('gear', {id: el.dataset.id}),
+  bookCell: el => openComposer('booking', {gearId: el.dataset.g, from: el.dataset.d, to: el.dataset.d}),
+  openShoot: el => { byId('searchPop').hidden = true; S.shootKey = el.dataset.id; if (S.view !== 'production') { setView('production'); } else { renderProduction(); icons(); } window.scrollTo({top: 0}); },
+  closeShoot: () => { S.shootKey = null; renderProduction(); icons(); }, prodTab: el => { S.prodTab = el.dataset.t; S.shootKey = null; renderProduction(); icons(); },
+  gearOff: el => { const d = +el.dataset.d; S.gearOff = d === 0 ? 0 : (S.gearOff || 0) + d; renderProduction(); icons(); },
+  shotToggle: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i; saveShots(sh, sh.shots.map((x, j) => j === i ? {...x, done: !x.done} : x)); },
+  shotDel: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i; saveShots(sh, sh.shots.filter((x, j) => j !== i)); },
+  shareShoot: el => shareShoot(el.dataset.id), printPage: () => window.print(),
+  newContent: () => openComposer('content', {clientId: S.view === 'content' ? S.contentClient : ''}), newContentOn: el => openComposer('content', {due: el.dataset.d, clientId: S.view === 'content' ? S.contentClient : S.clientKey || ''}), editContent: el => openComposer('content', {id: el.dataset.id}),
+  contentClient: el => { S.contentClient = el.dataset.id; renderContent(); icons(); },
+  contentMonth: el => { const d = +el.dataset.d; if (!d) S.contentMonth = ''; else { const [y, m] = (S.contentMonth || TODAY.slice(0, 7)).split('-').map(Number), n = new Date(y, m - 1 + d, 1); S.contentMonth = `${n.getFullYear()}-${pad(n.getMonth() + 1)}`; } renderContent(); icons(); },
+  cliTab: el => { S.cliTab = el.dataset.t; renderProjects(); icons(); },
+  portalToggle: () => { S.portalOpen = !S.portalOpen; renderProjects(); icons(); },
+  portalCreate: async el => { const d = await run(sb.from('client_links').insert({client_id: el.dataset.id, created_by: S.me})); if (d) { toast('صار في رابط للزبون', 'ok'); await refresh(); } },
+  portalOff: el => confirmBox('وقّف الرابط', 'الزبون ما رح يقدر يفتح البوابة بهالرابط بعد هلأ. فيك تعمل رابط جديد بأي وقت.', async () => { if (await run(sb.from('client_links').update({active: false}).eq('id', el.dataset.id))) { toast('توقّف'); await refresh(); } }, 'وقّف'),
+  copyText: async el => { try { await navigator.clipboard.writeText(el.dataset.t); toast('انتسخ', 'ok'); } catch (e) { toast('ما قدرت أنسخ', 'err'); } },
+  newContentFor: el => openComposer('content', {clientId: el.dataset.id}), contentOf: el => { S.contentClient = el.dataset.id; setView('content'); },
+  newQuote: async el => { const d = await run(sb.from('quotes').insert({client_id: el.dataset.id, title: tr('عرض سعر جديد'), items: [{d: '', q: 1, p: 0}], valid_until: addDays(TODAY, 14)})); if (!d) return; await refresh(); S.quoteKey = d[0].id; S.qDraft = null; renderProjects(); icons(); setTimeout(() => { const t = $('.q-title'); if (t) { t.focus(); t.select(); } }, 60); },
+  openQuote: el => { S.quoteKey = el.dataset.id; S.qDraft = null; renderProjects(); icons(); window.scrollTo({top: 0}); },
+  quoteBack: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); S.quoteKey = null; S.qDraft = null; S.cliTab = 'quotes'; renderProjects(); icons(); },
+  qSave: () => qSave(), qAccept, qPrint: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); document.body.classList.add('print-q'); window.print(); setTimeout(() => document.body.classList.remove('print-q'), 800); },
+  qAddItem: () => { qRead(); S.qDraft.items.push({d: '', q: 1, p: 0}); renderProjects(); icons(); const ins = $$('#qDoc [data-k="d"]'); if (ins.length) ins[ins.length - 1].focus(); },
+  qDelItem: el => { qRead(); S.qDraft.items.splice(+el.dataset.i, 1); renderProjects(); icons(); },
+  qStatus: async el => { if (!(await qSave(true))) return; if (await run(sb.from('quotes').update({status: el.dataset.s, updated_at: new Date().toISOString()}).eq('id', S.quoteKey))) { S.qDraft = null; toast('انحفظ', 'ok'); await refresh(); } },
+  qDelete: () => confirmBox('حذف العرض', 'بينحذف عرض السعر نهائياً.', async () => { if (await run(sb.from('quotes').delete().eq('id', S.quoteKey))) { S.quoteKey = null; S.qDraft = null; S.cliTab = 'quotes'; toast('انحذف'); await refresh(); } }, 'حذف'),
+  payRemind: async el => { const p = projById(el.dataset.id); if (!p || !p.payDue) return; const row = {title: tr('مطالبة دفعة — {p}', {p: p.name}), unit: defaultUnit(), priority: 'high', status: 'backlog', due_date: p.payDue, description: p.payNote || '', assignee_id: S.me, project: p.name, project_id: p.id, sop_checklist: [false, false, false, false]}; if (S.v3t) row.assignee_ids = [S.me]; if (S.v6) row.remind_before = 0; if (await run(sb.from('tasks').insert(row))) { toast(tr('رح ذكّرك {d}', {d: fmtDate(p.payDue)}), 'ok'); await refresh(); } },
   cmpClose: () => closeComposer(), cmpSave, cmpDel: () => cmpDelete(), cmpChip: el => cmpChip(el.dataset.k), cmpMore: () => { cmpReadMore(); C.more = !C.more; C.pop = ''; cmpRenderAll(); },
   cmpDate: el => { cmpReadMore(); const d = el.dataset.d; if (C.pop === 'deadline') C.v.deadline = d; else { C.v.due = d; C.src.due = 'manual'; if (!d) { C.v.time = ''; C.src.time = 'manual'; } } C.dirty = true; C.pop = ''; cmpRenderAll(); byId('cmpInput').focus(); },
   cmpPerson: el => { const id = el.dataset.id, v = C.v; if (cmpPeople().includes(id)) { v.people = (v.people || []).filter(x => x !== id); v.textPeople = (v.textPeople || []).filter(x => x !== id); } else v.people = [...(v.people || []), id]; C.dirty = true; cmpRenderAll(); },
@@ -2496,6 +2977,10 @@ document.addEventListener('change', e => {
   if (k === 'lkExp') { lkUpdate(el.dataset.id, {expires_at: el.value ? el.value + 'T23:59:59' : null}); return; }
   if (k === 'lkPass') { (async () => { const {error} = await sb.rpc('review_set_pass', {p_link: el.dataset.id, p_pass: el.value}); if (error) toast(error.message, 'err'); else { const l = S.rLinks.find(x => x.id === el.dataset.id); if (l) l.hasPass = !!el.value; toast(el.value ? 'انحطت كلمة السر' : 'انشالت كلمة السر'); el.value = ''; rvShowLinks(); } })(); return; }
   if (k === 'agPerson') { if (el.value) { S.agWho = el.value; renderAgenda(); icons(); } return; }
+  if (k === 'rawLoc') { (async () => { if (await run(sb.from('review_assets').update({raw_location: el.value.trim().slice(0, 300) || null}).eq('id', el.dataset.id))) { const a = S.rAssets.find(x => x.id === el.dataset.id); if (a) a.rawLoc = el.value.trim(); toast('انحفظ', 'ok'); } })(); return; }
+  if (k === 'payDue' || k === 'payNote') { (async () => { const col = k === 'payDue' ? 'pay_due' : 'pay_note', val = k === 'payDue' ? (el.value || null) : (el.value.trim().slice(0, 300) || null); if (await run(sb.from('projects').update({[col]: val}).eq('id', el.dataset.id))) { const p = projById(el.dataset.id); if (p) { if (k === 'payDue') p.payDue = el.value; else p.payNote = el.value.trim(); } toast('انحفظ', 'ok'); if (k === 'payDue') { renderProjects(); icons(); } } })(); return; }
+  if (k === 'cmpFrom') { C.v.from = el.value; if (C.v.to < el.value) C.v.to = el.value; C.dirty = true; byId('cmpChips').innerHTML = cmpChips(); icons(); return; }
+  if (k === 'cmpTo') { C.v.to = el.value; C.dirty = true; byId('cmpChips').innerHTML = cmpChips(); icons(); return; }
   if (k === 'cmpDateIn') { if (C.pop === 'deadline') C.v.deadline = el.value; else { C.v.due = el.value; C.src.due = 'manual'; } C.dirty = true; cmpRenderAll(); return; }
   if (k === 'cmpTimeIn') { C.v.time = el.value; C.src.time = 'manual'; if (el.value && !C.v.due) { C.v.due = TODAY; C.src.due = 'manual'; } if (el.value && C.src.remind !== 'manual' && !C.id) C.v.remind = '30'; C.dirty = true; byId('cmpChips').innerHTML = cmpChips(); icons(); return; }
   if (k === 'cmpFiles') { cmpFiles(el.files); el.value = ''; return; }
@@ -2505,11 +2990,11 @@ document.addEventListener('change', e => {
 });
 let searchT = 0;
 document.addEventListener('input', e => { if (e.target.id === 'cmpInput') { C.dirty = true; cmpParse(); byId('cmpChips').innerHTML = cmpChips(); byId('cmpPreview').innerHTML = C.kind === 'task' && !C.id ? cmpPreviewText() : ''; icons(); return; } });
-document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.input === 'search') { clearTimeout(searchT); searchT = setTimeout(renderSearch, 120); } else if (e.target.id === 'cliQ') { S.cliQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('cliQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 150); } });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.input === 'search') { clearTimeout(searchT); searchT = setTimeout(renderSearch, 120); } else if (e.target.id === 'archQ') { S.archQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('archQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 200); } else if (e.target.id === 'cliQ') { S.cliQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('cliQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 150); } });
 byId('drawer').addEventListener('input', () => { D.dirty = true; });
 document.addEventListener('submit', e => {
   const f = e.target; if (!(f instanceof HTMLFormElement)) return;
-  if (f.matches('[data-ms-form]')) { e.preventDefault(); msAdd(); } else if (f.matches('[data-cmp-text]')) { e.preventDefault(); cmpSetText(f.dataset.cmpText, byId('cmpTxt').value); }
+  if (f.matches('[data-ms-form]')) { e.preventDefault(); msAdd(); } else if (f.matches('[data-shot-form]')) { e.preventDefault(); const sh = S.shoots.find(x => x.id === S.shootKey), t = byId('shotIn').value.trim().slice(0, 200); if (sh && t) { saveShots(sh, [...sh.shots, {id: Math.random().toString(36).slice(2, 9), text: t, done: false}]).then(() => { const i = byId('shotIn'); if (i) i.focus(); }); } } else if (f.matches('[data-cmp-text]')) { e.preventDefault(); cmpSetText(f.dataset.cmpText, byId('cmpTxt').value); }
 });
 setInterval(() => { if (document.hidden || S.view !== 'studio') return; $$('[data-cd]').forEach(el => { const t = S.tasks.find(x => x.id === el.dataset.cd); if (t) el.innerHTML = countdown(t); }); }, 1000);
 byId('drawer').addEventListener('change', e => { if (!e.target.matches('[data-change]')) D.dirty = true; });
@@ -2550,6 +3035,7 @@ document.addEventListener('drop', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (byId('confirmModal').classList.contains('open')) A.cfCancel();
+    else if (!byId('moreSheet').hidden) closeMore();
     else if (C.open) { if (C.pop) { C.pop = ''; cmpRenderAll(); byId('cmpInput').focus(); } else closeComposer(); }
     else if ($('.modal.open')) closeModal($('.modal.open').id);
     else if (drawerOpen()) closeDrawer();
