@@ -1884,7 +1884,7 @@ function renderQuoteQuick(box, q) {
     <div class="q-foot">
       <div class="q-side"><label><span>${esc(tr('العملة'))}</span><select class="input sm" data-q="currency" ${locked ? 'disabled' : ''}>${['USD', 'SYP', 'EUR'].map(k => `<option value="${k}" ${d.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
         <label><span>${esc(tr('صالح لـ'))}</span><input type="date" class="input sm ltr" data-q="validUntil" value="${esc(d.validUntil)}" ${locked ? 'readonly' : ''}></label>
-        <label class="wide"><span>${esc(tr('ملاحظات وشروط'))}</span><textarea class="input" data-q="notes" rows="3" maxlength="3000" placeholder="${esc(tr('الدفع، مدة التسليم، عدد التعديلات…'))}" ${locked ? 'readonly' : ''}>${esc(d.notes)}</textarea>${d.notes ? `<div class="q-notes-p">${esc(d.notes)}</div>` : ''}</label></div>
+        <label class="wide${d.notes ? '' : ' q-nonotes'}"><span>${esc(tr('ملاحظات وشروط'))}</span><textarea class="input" data-q="notes" rows="3" maxlength="3000" placeholder="${esc(tr('الدفع، مدة التسليم، عدد التعديلات…'))}" ${locked ? 'readonly' : ''}>${esc(d.notes)}</textarea>${d.notes ? `<div class="q-notes-p">${esc(d.notes)}</div>` : ''}</label></div>
       <div class="q-sum"><div><span>${esc(tr('المجموع'))}</span><b class="ltr">${esc(money9(sub, d.currency))}</b></div>
         <div><span>${esc(tr('خصم'))}</span><input class="ltr" type="number" min="0" step="0.01" data-q="discount" value="${d.discount}" ${locked ? 'readonly' : ''} aria-label="${esc(tr('خصم'))}"></div>
         <div class="tot"><span>${esc(tr('الإجمالي'))}</span><b class="ltr">${esc(money9(total, d.currency))}</b></div></div>
@@ -1966,7 +1966,7 @@ function renderProposal(box, q) {
     <div class="qp-run-h"><span>AskON Creative Agency</span><span>Integrated Technical &amp; Financial Proposal</span></div>
     <div class="qp-run-f"><span>AskON Creative Agency — Confidential</span><span class="ltr">${esc(qpNum(d))}</span></div>
 
-    <section class="qp-cover">
+    <section class="qp-cover"><svg class="qp-motif" viewBox="0 0 200 180" aria-hidden="true"><path d="M100 6 L194 174 H6 Z" fill="none" stroke="currentColor" stroke-width="1"/><path d="M100 46 L160 152 H40 Z" fill="none" stroke="currentColor" stroke-width=".6"/><circle cx="131" cy="132" r="9" fill="currentColor"/></svg>
       <div class="qp-cv-top">${brand}<span class="qp-tag"><b class="ltr">KEEP ON ASKING</b><span>خليك عم تسأل</span></span></div>
       <div class="qp-cv-mid">
         <span class="qp-kick">${esc(tr('العرض الفني والمالي المتكامل'))}</span><span class="qp-kick-en ltr">Integrated Technical &amp; Financial Proposal</span>
@@ -1980,6 +1980,7 @@ function renderProposal(box, q) {
         <div><dt>${esc(tr('تاريخ التقديم'))}</dt><dd>${esc(fullDate(d.at ? d.at.slice(0, 10) : TODAY))}</dd></div>
         <div><dt>${esc(tr('صالح لغاية'))}</dt><dd>${locked ? esc(d.validUntil ? fullDate(d.validUntil) : '—') : `<input type="date" class="qp-date ltr" data-q="validUntil" value="${esc(d.validUntil)}">`}</dd></div>
       </dl>
+      <div class="qp-cv-foot"><span>${esc(tr('أُعدّ من قِبل آسكون كرييتف — دمشق'))}</span><span class="ltr">askonltd.com</span></div>
     </section>
 
     ${!hid('intro') ? `<section class="qp-sec">${secH(tr('الملخص التنفيذي وفهم احتياج العميل'), 'Executive Summary & Client Context')}
