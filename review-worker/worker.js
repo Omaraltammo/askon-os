@@ -155,6 +155,8 @@ async function cron(env, when) {
   }
   const q = await rpc(env, 'askon_push_queue', {k: k.cron}).catch(() => []);
   for (const a of q || []) { const msg = pushText(env, a); for (const s of a.subs || []) await sendPush(env, s, msg); }
+  const mo = await rpc(env, 'askon_morning', {k: k.cron}).catch(() => []);
+  for (const m of mo || []) for (const s of m.subs || []) await sendPush(env, s, {title: '☀️ صباح الخير', body: m.body || 'يومك جاهز', url: `${OS(env)}/`, tag: 'morning'});
   const d = new Date(when || Date.now());
   if (d.getUTCDay() === 4 && d.getUTCHours() === 15 && d.getUTCMinutes() === 0) {
     const subs = await rpc(env, 'askon_admin_subs', {k: k.cron}).catch(() => []);

@@ -38,7 +38,7 @@ const tabAllowed = k => k === 'admin' ? F.access && F.access.role === 'admin' : 
 /* ---------------- lifecycle ---------------- */
 async function boot() {
   if (!API) return;
-  try { const r = await api('/me'); F.access = r.access; $('navFinance').hidden = false; icons(); }
+  try { const r = await api('/me'); F.access = r.access; $('navFinance').hidden = false; document.querySelectorAll('.nav-fin').forEach(x => { x.hidden = false; }); icons(); }
   catch (e) { F.access = null; $('navFinance').hidden = true; }
 }
 function reset() { Object.assign(F, {access: null, data: null, admin: null, tab: 'overview'}); const n = $('navFinance'); if (n) n.hidden = true; const b = $('finBox'); if (b) b.innerHTML = ''; }
@@ -406,5 +406,10 @@ async function peek() {
   const o = F.data.overview, P = F.data.projects || [];
   return {balance: o && o.totals ? o.totals.balance : null, projects: P.map(p => ({code: p.code, name: p.name, contract: p.contract, collected: p.collected, net: p.net, cashExp: p.cashExp, due: p.due})), money};
 }
-window.AskonFinance = {boot, reset, show: () => show(false), peek};
+async function addProject(p) {
+  if (!API || !F.access) throw new Error('no finance access');
+  const r = await api('/projects', {name: String(p.name || '').slice(0, 120), client: String(p.client || '').slice(0, 80), service: String(p.service || '').slice(0, 60), contract: +p.contract || 0, date: p.date || today(), status: p.status || 'معتمد'});
+  F.data = null; return r;
+}
+window.AskonFinance = {boot, reset, show: () => show(false), peek, addProject, canWrite: () => !!F.access};
 })();
