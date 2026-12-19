@@ -148,7 +148,7 @@
       { id: uid(), seq: 12, client_id: cr.id, title: 'باقة تصوير منتجات شهرية', items: [{ d: 'جلسة تصوير منتجات (20 صورة)', q: 1, p: 250 }, { d: 'ريل قصير مع مونتاج', q: 2, p: 150 }, { d: 'إدارة صفحة انستغرام — شهر', q: 1, p: 200 }], currency: 'USD', discount: 50, status: 'sent', valid_until: iso(10), notes: 'الدفع 50% مقدّم و50% عند التسليم.', created_by: ME, created_at: ago(48) },
       { id: uid(), seq: 11, client_id: cs.id, title: 'حملة توعية صحية', items: [{ d: 'ريل 60 ثانية', q: 1, p: 900 }, { d: 'نسخة مربعة', q: 1, p: 200 }, { d: 'بوستر', q: 1, p: 150 }], currency: 'USD', discount: 0, status: 'accepted', project_id: heal.id, created_by: ME, created_at: ago(400) }
     ];
-    DB.quotes.unshift({ id: uid(), seq: 13, client_id: null, to_name: 'مطعم الياسمين', to_contact: 'أبو خالد · 0944 111 222', title: 'فيديو افتتاح الفرع الجديد', items: [{ d: 'يوم تصوير افتتاح', q: 1, p: 400 }, { d: 'فيديو 90 ثانية مع مونتاج', q: 1, p: 350 }], currency: 'USD', discount: 50, status: 'sent', valid_until: iso(10), created_by: ME, created_at: ago(1) });
+    DB.quotes.unshift({ id: uid(), seq: 13, client_id: null, to_name: 'مطعم الياسمين', to_contact: 'أبو خالد · 0944 111 222', title: 'فيديو افتتاح الفرع الجديد', items: [{ d: 'يوم تصوير افتتاح', q: 1, p: 400 }, { d: 'فيديو 90 ثانية مع مونتاج', q: 1, p: 350 }], currency: 'USD', discount: 50, status: 'sent', valid_until: iso(10), created_by: ME, created_at: ago(1), doc: { mode: 'full', challenges: ['الفرع الجديد بحي ما بيعرف المطعم، والجمهور هناك أصغر عمراً.', ''] } });
     DB.client_links = []; DB.brand_assets = window.__demoBrand ? Object.keys(window.__demoBrand).map(k => ({ key: k, data: window.__demoBrand[k] })) : [];
     heal.pay_due = iso(4); heal.pay_note = 'الدفعة التانية 50% عند التسليم';
   })();
@@ -1858,11 +1858,16 @@ function renderQuotes() {
   <section class="card9">${list.length ? list.map(qRow).join('') : `<div class="vw-empty">${esc(tr(S.quotes.length ? 'ما في عروض هون' : 'ما في عروض لسا. اكبس «عرض سعر جديد» واكتب اسم الزبون.'))}</div>`}</section>`;
 }
 function renderQuote(box, q) {
+  const dd = S.qDraft && S.qDraft.id === q.id ? S.qDraft : null;
+  if ((dd ? dd.doc : q.doc).mode === 'full') { renderProposal(box, q); return; }
+  renderQuoteQuick(box, q);
+}
+function renderQuoteQuick(box, q) {
   const c = S.clients.find(x => x.id === q.clientId), d = S.qDraft && S.qDraft.id === q.id ? S.qDraft : (S.qDraft = JSON.parse(JSON.stringify(q)));
   const locked = d.status === 'accepted', sub = qSub(d), total = qTotal(d), proj = d.projectId && projById(d.projectId);
   box.innerHTML = `
   <nav class="crumb"><button type="button" class="link" data-action="quoteBack">${esc(tr('عروض الأسعار'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b class="ltr">${esc(qNum(d))}</b></nav>
-  <div class="q-bar"><span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
+  <div class="q-bar">${qModeSeg(d, locked)}<span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
     ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="qSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
     <button type="button" class="btn btn-ghost sm" data-action="qPrint"><i data-lucide="file-down"></i>${esc(tr('PDF / طباعة'))}</button>
     ${d.status === 'draft' ? `<button type="button" class="btn btn-ghost sm" data-action="qStatus" data-s="sent"><i data-lucide="send"></i>${esc(tr('علّمو انبعت'))}</button>` : ''}
@@ -1890,9 +1895,163 @@ function renderQuote(box, q) {
     <footer class="q-sign"><span>${esc(tr('آسكون كرييتف — دمشق'))}</span><span class="ltr">askonltd.com</span></footer>
   </article>`;
 }
+
+/* ===== العرض الفني والمالي المتكامل ===== */
+const QP_UNITS = [
+  ['Strategy & Consulting', 'الاستشارات والاستراتيجية', 'قيادة مرحلة الفهم والتخطيط وتصميم إطار عمل تموضع البراند والرسائل الرئيسية.', 'استراتيجية التواصل، معايير التموضع، خطة الرسائل وتحديد الجمهور المستهدف.'],
+  ['Operations & PM', 'العمليات وإدارة المشاريع', 'التنسيق اليومي، إدارة الموارد والالتزام بالجدول الزمني وضبط معايير الجودة.', 'تقارير تقدم العمل، لوحة المتابعة المشتركة، ميثاق إدارة المشروع.'],
+  ['Creative & Production', 'الإنتاج الإعلامي والإبداعي', 'تنفيذ وإنتاج المواد السمعية والبصرية والإبداعية عالية الدقة لخدمة الأهداف.', 'الهوية البصرية للمشروع، السيناريوهات المعتمدة، المواد الإعلامية والوثائقية النهائية.'],
+  ['Events Management', 'إدارة الفعاليات والتجارب', 'تصميم وإدارة أي لقاءات أو تجارب تفاعلية أو إطلاقات تخدم مخرجات المشروع.', 'تصميم تجربة الحضور، خطة الإشراف اللوجستي، مصفوفة إدارة الفعاليات الطارئة.'],
+  ['Language & Communication', 'الخدمات اللغوية والتواصل', 'صياغة المراسلات، تدقيق الرسائل، وضمان جودة الترجمة المزدوجة للمخرجات.', 'الترجمة التخصصية للتقارير، الخطابات الرسمية، والرسائل الإعلامية المزدوجة.']];
+const QP_PHASES = [
+  ['Phase I: الفهم والتصميم', 'Discovery & Design', 'عقد اجتماع الانطلاق، مراجعة الوثائق المرجعية وتطوير هيكل الحل الأولي.', 'ميثاق المشروع (Project Charter)، تقرير جلسة الاستكشاف المعتمد.', 'الأسبوع 1 - 2'],
+  ['Phase II: التطوير الإبداعي', 'Creative & Scripting', 'صياغة السيناريوهات، تطوير الاتجاهات البصرية، وتصميم خطط الاتصال الإعلامية.', 'السيناريو النهائي، الهوية البصرية، جدول إنتاج المحتوى.', 'الأسبوع 3 - 4'],
+  ['Phase III: التنفيذ والإنتاج', 'Execution & Production', 'عمليات التصوير والإنتاج، المونتاج الأولي، الترجمة والخدمات اللغوية الموازية.', 'مسودات المخرجات الإعلامية، التصاميم المفتوحة للمراجعة الفنية.', 'الأسبوع 5 - 7'],
+  ['Phase IV: مراجعة الجودة والإغلاق', 'Quality Assurance & Closure', 'تطبيق مراجعة الجودة الرباعية، دمج الملاحظات، الأرشفة الرقمية والتقييم.', 'الملفات والأصول الرقمية النهائية المعتمدة، نموذج استخلاص الدروس.', 'الأسبوع 8']];
+const QP_PAY = [[40, 'دفعة مقدمة عند توقيع العقد وبدء التشغيل الفعلي للمشروع.'], [40, 'عند اعتماد المسودات الأولية وقبل البدء بالمراجعة النهائية للعمل.'], [20, 'دفعة نهائية عند تسليم كافة الأصول الرقمية المعتمدة رسمياً للعميل.']];
+const QP_CH_PH = ['وصف دقيق للمشكلة الحقيقية المكتشفة، مثل ضعف تموضع العلامة التجارية في السوق أو عدم وضوح الرسائل الموجهة.', 'الفجوة الحالية بين الأداء المستهدف والوضع الراهن، وتأثير ذلك على الفئات المستهدفة.', 'القيود التشغيلية أو اللوجستية التي تؤثر على استمرارية أو انتشار الحلول الحالية.'];
+const QP_GOV = [['نظام مراجعة الجودة الرباعي (SOP-007)', 'لن يتم تسليم أي مسودة أو مخرج نهائي للعميل إلا بعد اجتيازه مراحل المراجعة المعتمدة: مراجعة ذاتية من المنفذ، مراجعة فنية من الزميل، مراجعة نهائية من مدير المشروع، واعتماد الإصدار النهائي.'],
+  ['السرية التامة وأمن المعلومات', 'تُعامل جميع معلومات وبيانات العميل كأصول حساسة ومحمية بالكامل، مع تفعيل بروتوكول حماية البيانات والتحقق البشري الصارم.'],
+  ['حوكمة استخدام الذكاء الاصطناعي (AI Governance)', 'الالتزام بعدم رفع أي أوراق سرية أو بيانات مالية حساسة تابعة للمشروع على منصات الذكاء الاصطناعي التوليدية المفتوحة أو العامة، وضمان الرقابة والحكم البشري المسؤول بنسبة 100% على كافة المخرجات.']];
+const QP_SECS = [['intro', 'الملخص التنفيذي'], ['solution', 'هيكل الحل'], ['timeline', 'المخطط الزمني'], ['governance', 'الجودة والبيانات']];
+const qpIntro = name => `بناءً على جلسة الاكتشاف والنقاشات المستفيضة التي أجراها فريق الاستشارات في AskON مع ممثلي شريكنا الكريم ${name || '[اسم العميل]'}، يسعدنا تقديم هذا العرض الفني والمالي المتكامل لتصميم وتطوير الحلول الاستراتيجية والإعلامية التي تلبي تطلعاتكم وتدعم حضوركم الفعال في السوق.`;
+const qStr = (v, n) => String(v ?? '').slice(0, n);
+function qDocClean(raw) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}, arr = (a, n) => (Array.isArray(a) ? a : []).slice(0, n);
+  const o = {mode: r.mode === 'full' ? 'full' : 'quick'};
+  if (r.intro != null) o.intro = qStr(r.intro, 3000);
+  if (Array.isArray(r.challenges)) o.challenges = arr(r.challenges, 12).map(x => qStr(x, 600));
+  if (Array.isArray(r.units)) o.units = arr(r.units, 12).map(u => ({en: qStr(u && u.en, 80), ar: qStr(u && u.ar, 80), role: qStr(u && u.role, 600), out: qStr(u && u.out, 600), on: !(u && u.on === false)}));
+  if (Array.isArray(r.phases)) o.phases = arr(r.phases, 12).map(x => ({name: qStr(x && x.name, 120), en: qStr(x && x.en, 120), act: qStr(x && x.act, 600), out: qStr(x && x.out, 600), when: qStr(x && x.when, 60)}));
+  if (Array.isArray(r.pay)) o.pay = arr(r.pay, 8).map(x => ({pct: Math.max(0, Math.min(100, +(x && x.pct) || 0)), label: qStr(x && x.label, 300)}));
+  o.rate = Math.max(0, +r.rate || 0);
+  o.hide = arr(r.hide, 8).filter(k => QP_SECS.some(x => x[0] === k));
+  return o;
+}
+function qpFill(doc) {
+  if (!doc.challenges) doc.challenges = ['', '', ''];
+  if (!doc.units) doc.units = QP_UNITS.map(u => ({en: u[0], ar: u[1], role: u[2], out: u[3], on: true}));
+  if (!doc.phases) doc.phases = QP_PHASES.map(x => ({name: x[0], en: x[1], act: x[2], out: x[3], when: x[4]}));
+  if (!doc.pay) doc.pay = QP_PAY.map(x => ({pct: x[0], label: x[1]}));
+  if (!doc.hide) doc.hide = [];
+  return doc;
+}
+const qpNum = q => 'AskON-P-' + (q.at ? q.at.slice(0, 4) : TODAY.slice(0, 4)) + '-' + String(q.seq || 0).padStart(3, '0');
+function qModeSeg(d, locked) {
+  if (locked) return '';
+  const m = d.doc && d.doc.mode === 'full' ? 'full' : 'quick';
+  return `<div class="seg q-mode" role="group" aria-label="${esc(tr('نوع العرض'))}"><button type="button" class="${m === 'quick' ? 'on' : ''}" data-action="qMode" data-m="quick">${esc(tr('عرض سريع'))}</button><button type="button" class="${m === 'full' ? 'on' : ''}" data-action="qMode" data-m="full">${esc(tr('عرض متكامل'))}</button></div>`;
+}
+const qpTa = (path, val, ro, ph, cls) => `<textarea class="qp-ta ${cls || ''}" data-qd="${path}" rows="1" ${ro} placeholder="${esc(ph || '')}">${esc(val)}</textarea>`;
+const qpIn = (path, val, ro, ph, cls, extra) => `<input class="qp-in ${cls || ''}" data-qd="${path}" value="${esc(val)}" ${ro} placeholder="${esc(ph || '')}" ${extra || ''}>`;
+function renderProposal(box, q) {
+  const c = q.clientId && S.clients.find(x => x.id === q.clientId), d = S.qDraft && S.qDraft.id === q.id ? S.qDraft : (S.qDraft = JSON.parse(JSON.stringify(q)));
+  const doc = qpFill(d.doc), locked = d.status === 'accepted', ro = locked ? 'readonly' : '', sub = qSub(d), total = qTotal(d), proj = d.projectId && projById(d.projectId);
+  const name = (c ? c.name : d.toName) || '', hid = k => doc.hide.includes(k), rate = doc.rate, dual = d.currency === 'USD' && rate > 0;
+  const syp = n => new Intl.NumberFormat('en-US', {maximumFractionDigits: 0}).format(n * rate) + ' ل.س';
+  let n = 0; const num = () => String(++n).padStart(2, '0');
+  const brand = byId('app').querySelector('.side-brand svg.logo') ? byId('app').querySelector('.side-brand svg.logo').outerHTML : 'ASKON';
+  const delBtn = (act, i) => locked ? '' : `<button type="button" class="icon-btn sm qp-x" data-action="${act}" data-i="${i}" aria-label="${esc(tr('احذف'))}"><i data-lucide="x"></i></button>`;
+  const secH = (t, en) => `<h2 class="qp-h"><span class="qp-n ltr">${num()}</span><span>${esc(t)}</span><small class="ltr">${esc(en)}</small></h2>`;
+  box.innerHTML = `
+  <nav class="crumb"><button type="button" class="link" data-action="quoteBack">${esc(tr('عروض الأسعار'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b class="ltr">${esc(qpNum(d))}</b></nav>
+  <div class="q-bar">${qModeSeg(d, locked)}<span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
+    ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="qSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
+    <button type="button" class="btn btn-ghost sm" data-action="qPrint"><i data-lucide="file-down"></i>${esc(tr('PDF / طباعة'))}</button>
+    ${d.status === 'draft' ? `<button type="button" class="btn btn-ghost sm" data-action="qStatus" data-s="sent"><i data-lucide="send"></i>${esc(tr('علّمو انبعت'))}</button>` : ''}
+    ${!locked && d.status !== 'rejected' ? `<button type="button" class="btn btn-ghost sm danger-txt" data-action="qStatus" data-s="rejected">${esc(tr('انرفض'))}</button><button type="button" class="btn btn-rec sm" data-action="qAccept"><i data-lucide="check"></i>${esc(tr('الزبون وافق ← اعمل مشروع'))}</button>` : ''}
+    ${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : ''}</div>
+  ${!locked ? `<div class="qp-secbar"><span class="muted small">${esc(tr('الأقسام:'))}</span>${QP_SECS.map(([k, l]) => `<button type="button" class="chip9 ${hid(k) ? '' : 'on'}" data-action="qpSec" data-k="${k}"><i data-lucide="${hid(k) ? 'eye-off' : 'check'}"></i>${esc(tr(l))}</button>`).join('')}<span class="muted small">${esc(tr('العرض المالي والموافقة دايماً موجودين'))}</span></div>` : ''}
+  <article class="q-doc qp" id="qDoc">
+    <div class="qp-run-h"><span>AskON Creative Agency</span><span>Integrated Technical &amp; Financial Proposal</span></div>
+    <div class="qp-run-f"><span>AskON Creative Agency — Confidential</span><span class="ltr">${esc(qpNum(d))}</span></div>
+
+    <section class="qp-cover">
+      <div class="qp-cv-top">${brand}<span class="qp-tag"><b class="ltr">KEEP ON ASKING</b><span>خليك عم تسأل</span></span></div>
+      <div class="qp-cv-mid">
+        <span class="qp-kick">${esc(tr('العرض الفني والمالي المتكامل'))}</span><span class="qp-kick-en ltr">Integrated Technical &amp; Financial Proposal</span>
+        <input class="q-title qp-title" data-q="title" value="${esc(d.title)}" maxlength="160" ${ro} placeholder="${esc(tr('اسم المشروع / المبادرة'))}" aria-label="${esc(tr('اسم المشروع'))}">
+        <div class="qp-for"><span>${esc(tr('مقدّم إلى'))}</span>${locked ? `<b>${esc(name)}</b>` : `<input class="q-toname" data-q="toName" list="qClients" value="${esc(name)}" maxlength="160" placeholder="${esc(tr('اسم الجهة أو الشركة…'))}" aria-label="${esc(tr('اسم الزبون'))}"><datalist id="qClients">${S.clients.filter(x => !x.internal).map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>`}
+          ${locked ? (d.toContact ? `<small>${esc(d.toContact)}</small>` : '') : `<input class="q-tocontact" data-q="toContact" value="${esc(d.toContact || (c && c.contact) || '')}" maxlength="300" placeholder="${esc(tr('عناية: الشخص المسؤول (اختياري)'))}" aria-label="${esc(tr('تواصل'))}">`}
+          ${!locked ? `<small class="q-tohint">${esc(tr(c ? 'عميل موجود عنا' : 'إذا الاسم مو من العملاء، بينعمل عميل جديد لما ينقبل العرض'))}</small>` : ''}</div>
+      </div>
+      <dl class="qp-facts">
+        <div><dt>${esc(tr('الرقم المرجعي'))}</dt><dd class="ltr">${esc(qpNum(d))}</dd></div>
+        <div><dt>${esc(tr('تاريخ التقديم'))}</dt><dd>${esc(fullDate(d.at ? d.at.slice(0, 10) : TODAY))}</dd></div>
+        <div><dt>${esc(tr('صالح لغاية'))}</dt><dd>${locked ? esc(d.validUntil ? fullDate(d.validUntil) : '—') : `<input type="date" class="qp-date ltr" data-q="validUntil" value="${esc(d.validUntil)}">`}</dd></div>
+      </dl>
+    </section>
+
+    ${!hid('intro') ? `<section class="qp-sec">${secH(tr('الملخص التنفيذي وفهم احتياج العميل'), 'Executive Summary & Client Context')}
+      <h3 class="qp-h3">${esc(tr('مقدمة'))}</h3>
+      ${qpTa('intro', doc.intro != null ? doc.intro : qpIntro(name), ro, '', 'qp-p')}
+      <h3 class="qp-h3">${esc(tr('تشخيص المشكلة وتحديد التحديات'))}</h3>
+      <p class="qp-p">تؤمن AskON بمبدأها التشغيلي الأول: <b>«ابدأ بالمشكلة، لا بالخدمة»</b>. من خلال تحليلنا الأولي لسياق عملكم، تم تحديد التحديات الرئيسية التالية التي يهدف هذا المشروع إلى معالجتها بشكل جذري:</p>
+      <ol class="qp-ch">${doc.challenges.map((x, i) => `<li><span class="qp-chn">${esc(tr(['التحدي الأول', 'التحدي الثاني', 'التحدي الثالث', 'التحدي الرابع', 'التحدي الخامس', 'التحدي السادس'][i] || 'تحدٍّ'))}</span>${qpTa('challenges.' + i, x, ro, QP_CH_PH[i] || tr('اكتب التحدي…'))}${delBtn('qpDel', 'challenges.' + i)}</li>`).join('')}</ol>
+      ${!locked ? `<button type="button" class="link q-addrow" data-action="qpAdd" data-k="challenges"><i data-lucide="plus"></i>${esc(tr('تحدٍّ جديد'))}</button>` : ''}
+    </section>` : ''}
+
+    ${!hid('solution') ? `<section class="qp-sec">${secH(tr('هيكل الحل والخدمات المقترحة'), 'Proposed Solution Architecture')}
+      <p class="qp-p">لمواجهة التحديات المذكورة، تم تصميم الحل المقترح كمنظومة متكاملة تستفيد من نموذج التكامل التشغيلي (Integration Model) لوحدات AskON، مما يضمن تقديم قيمة تفوق مجرد مخرجات معزولة:</p>
+      <div class="qp-units">${doc.units.map((u, i) => `<div class="qp-unit ${u.on ? '' : 'off'}">
+        <div class="qp-u-h">${!locked ? `<label class="qp-u-on"><input type="checkbox" data-qd="units.${i}.on" ${u.on ? 'checked' : ''}><span class="sr">${esc(tr('ضمن العرض'))}</span></label>` : ''}<b class="ltr">${esc(u.en)}</b><span>${esc(u.ar)}</span></div>
+        <div class="qp-u-b"><div><small>${esc(tr('الدور في هذا المشروع'))}</small>${qpTa(`units.${i}.role`, u.role, ro)}</div><div><small>${esc(tr('المخرجات المتوقعة'))}</small>${qpTa(`units.${i}.out`, u.out, ro)}</div></div></div>`).join('')}</div>
+    </section>` : ''}
+
+    ${!hid('timeline') ? `<section class="qp-sec">${secH(tr('المخطط الزمني ومراحل التسليم'), 'Project Timeline & Milestones')}
+      <p class="qp-p">لضمان أعلى معايير الجودة والانضباط التشغيلي، سيتم تقسيم تنفيذ المشروع إلى مراحل زمنية متتالية، تخضع كل منها لنقاط التحقق ومراجعة الجودة المعتمدة في AskON:</p>
+      <ol class="qp-tl">${doc.phases.map((x, i) => `<li><div class="qp-tl-dot ltr">${String(i + 1).padStart(2, '0')}</div><div class="qp-tl-c">
+        <div class="qp-tl-h">${qpIn(`phases.${i}.name`, x.name, ro, tr('اسم المرحلة'), 'qp-tl-name')}${qpIn(`phases.${i}.when`, x.when, ro, tr('الأسبوع…'), 'qp-tl-when')}${delBtn('qpDel', 'phases.' + i)}</div>
+        ${qpIn(`phases.${i}.en`, x.en, ro, 'English', 'qp-tl-en ltr')}
+        <div class="qp-tl-g"><div><small>${esc(tr('الأنشطة والخطوات'))}</small>${qpTa(`phases.${i}.act`, x.act, ro)}</div><div><small>${esc(tr('المخرجات الملموسة'))}</small>${qpTa(`phases.${i}.out`, x.out, ro)}</div></div></div></li>`).join('')}</ol>
+      ${!locked ? `<button type="button" class="link q-addrow" data-action="qpAdd" data-k="phases"><i data-lucide="plus"></i>${esc(tr('مرحلة جديدة'))}</button>` : ''}
+    </section>` : ''}
+
+    <section class="qp-sec qp-fin">${secH(tr('العرض المالي وشروط الدفع'), 'Financial Proposal & Payment Terms')}
+      <p class="qp-p">استناداً إلى نموذج التسعير المعتمد في AskON بما يناسب معطيات السوق، نوضح القيمة المالية للمشروع ومحطات السداد المقترحة:</p>
+      <table class="q-items"><thead><tr><th class="i">#</th><th>${esc(tr('البند / المخرج'))}</th><th class="n">${esc(tr('الكمية'))}</th><th class="n">${esc(tr('السعر'))}</th><th class="n">${esc(tr('المجموع'))}</th>${dual ? `<th class="n">${esc(tr('بالليرة السورية'))}</th>` : ''}<th class="x"></th></tr></thead>
+        <tbody>${d.items.map((x, i) => `<tr><td class="i ltr">${String(i + 1).padStart(2, '0')}</td><td><input data-qi="${i}" data-k="d" value="${esc(x.d)}" maxlength="300" placeholder="${esc(tr('وصف البند…'))}" ${ro}></td><td class="n"><input class="ltr" type="number" min="0" step="1" data-qi="${i}" data-k="q" value="${x.q}" ${ro}></td><td class="n"><input class="ltr" type="number" min="0" step="0.01" data-qi="${i}" data-k="p" value="${x.p}" ${ro}></td><td class="n ltr">${esc(money9(x.q * x.p, d.currency))}</td>${dual ? `<td class="n ltr qp-syp">${esc(syp(x.q * x.p))}</td>` : ''}<td class="x">${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelItem" data-i="${i}" aria-label="${esc(tr('احذف البند'))}"><i data-lucide="x"></i></button>` : ''}</td></tr>`).join('')}</tbody></table>
+      ${!locked ? `<button type="button" class="link q-addrow" data-action="qAddItem"><i data-lucide="plus"></i>${esc(tr('بند جديد'))}</button>` : ''}
+      <div class="q-foot">
+        <div class="q-side"><label><span>${esc(tr('العملة'))}</span><select class="input sm" data-q="currency" ${locked ? 'disabled' : ''}>${['USD', 'SYP', 'EUR'].map(k => `<option value="${k}" ${d.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+          ${d.currency === 'USD' ? `<label><span>${esc(tr('سعر الصرف (ل.س للدولار)'))}</span><input type="number" min="0" step="1" class="input sm ltr" data-qd="rate" value="${rate || ''}" placeholder="${esc(tr('اختياري، لتطلع الليرة جنب الدولار'))}" ${ro}></label>` : ''}
+          <label class="wide${d.notes ? '' : ' q-nonotes'}"><span>${esc(tr('ملاحظات وشروط إضافية'))}</span><textarea class="input" data-q="notes" rows="2" maxlength="3000" placeholder="${esc(tr('مدة التسليم، عدد التعديلات…'))}" ${ro}>${esc(d.notes)}</textarea>${d.notes ? `<div class="q-notes-p">${esc(d.notes)}</div>` : ''}</label></div>
+        <div class="q-sum"><div><span>${esc(tr('المجموع'))}</span><b class="ltr">${esc(money9(sub, d.currency))}</b></div>
+          <div><span>${esc(tr('خصم'))}</span><input class="ltr" type="number" min="0" step="0.01" data-q="discount" value="${d.discount}" ${ro} aria-label="${esc(tr('خصم'))}"></div>
+          <div class="tot"><span>${esc(tr('الإجمالي'))}</span><b class="ltr">${esc(money9(total, d.currency))}</b></div>${dual ? `<div class="qp-sum-syp"><span>${esc(tr('ما يعادل'))}</span><b class="ltr">${esc(syp(total))}</b></div>` : ''}</div>
+      </div>
+      <h3 class="qp-h3">${esc(tr('محطات السداد'))}</h3>
+      <div class="qp-pay">${doc.pay.map((x, i) => `<div class="qp-pay-r"><span class="qp-pct"><input class="ltr" type="number" min="0" max="100" data-qd="pay.${i}.pct" value="${x.pct}" ${ro} aria-label="%"><b>%</b></span>${qpTa(`pay.${i}.label`, x.label, ro, tr('متى بتندفع؟'))}<b class="ltr qp-pay-amt">${esc(money9(total * x.pct / 100, d.currency))}</b>${delBtn('qpDel', 'pay.' + i)}</div>`).join('')}
+        ${(() => { const t = doc.pay.reduce((a, x) => a + x.pct, 0); return t !== 100 ? `<div class="qp-pay-warn">${esc(tr('مجموع الدفعات {t}% — لازم يكون 100%', {t}))}</div>` : ''; })()}</div>
+      ${!locked ? `<button type="button" class="link q-addrow" data-action="qpAdd" data-k="pay"><i data-lucide="plus"></i>${esc(tr('دفعة جديدة'))}</button>` : ''}
+      ${d.validUntil ? `<p class="q-valid">${esc(tr('العرض صالح لغاية {d}', {d: fullDate(d.validUntil)}))}</p>` : ''}
+    </section>
+
+    ${!hid('governance') ? `<section class="qp-sec">${secH(tr('حوكمة جودة العمل وحماية البيانات'), 'Operational Quality & Data Governance')}
+      <p class="qp-p">تلتزم AskON بتقديم حلول مستقرة تضاهي المعايير العالمية، متمسكة في هذا المقترح بالسياسات التالية:</p>
+      <div class="qp-gov">${QP_GOV.map((g, i) => `<div><i data-lucide="${['badge-check', 'lock', 'cpu'][i]}"></i><b>${esc(g[0])}</b><p>${esc(g[1])}</p></div>`).join('')}</div>
+    </section>` : ''}
+
+    <section class="qp-sec qp-appr">${secH(tr('آلية الموافقة والاعتماد'), 'Approval & Acceptance')}
+      <p class="qp-p">يُمثّل هذا العرض وثيقة التفاهم المشترك للمتطلبات الفنية والمالية والجدول الزمني المقترح. في حال اعتمادكم للعرض، يرجى التوقيع أدناه ليقوم فريق العمل ببدء صياغة العقد وتشغيل المشروع.</p>
+      <div class="q-auth">
+        <div class="q-auth-box"><span class="q-auth-l">${esc(tr('موافقة واعتماد الإدارة (AskON)'))}</span><div class="q-ink">${brandImg('stamp') ? `<img class="q-stamp" src="${brandImg('stamp')}" alt="${esc(tr('ختم الشركة'))}">` : ''}${brandImg('sign') ? `<img class="q-signimg" src="${brandImg('sign')}" alt="${esc(tr('التوقيع'))}">` : ''}</div><span class="q-auth-n">${esc(tr('التوقيع والختم'))}</span><span class="q-auth-d">${esc(tr('التاريخ: {d}', {d: fullDate(d.at ? d.at.slice(0, 10) : TODAY)}))}</span></div>
+        <div class="q-auth-box"><span class="q-auth-l">${esc(tr('موافقة واعتماد العميل'))}</span><div class="qp-lines"><span>${esc(tr('الاسم الكريم'))}</span><span>${esc(tr('الوظيفة والصفة'))}</span></div><div class="q-ink"></div><span class="q-auth-n">${esc(tr('التوقيع والختم'))}</span><span class="q-auth-d">${esc(tr('تاريخ الاعتماد:'))}&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/</span></div>
+      </div>
+    </section>
+    <footer class="q-sign"><span>${esc(tr('آسكون كرييتف — دمشق'))}</span><span class="ltr">askonltd.com</span></footer>
+  </article>`;
+  setTimeout(qpGrow, 0);
+}
+function qpGrow() { $$('#qDoc textarea.qp-ta').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }); }
+function qpSet(doc, path, val) { const ks = path.split('.'); let o = doc; for (let i = 0; i < ks.length - 1; i++) { o = o[ks[i]]; if (o == null) return; } o[ks[ks.length - 1]] = val; }
 function qRead() {
   const d = S.qDraft; if (!d) return;
   $$('#qDoc [data-q]').forEach(el => { const k = el.dataset.q; d[k] = k === 'discount' ? Math.max(0, +el.value || 0) : el.value; });
+  $$('#qDoc [data-qd]').forEach(el => { const k = el.dataset.qd; let v = el.type === 'checkbox' ? el.checked : el.value;
+    if (k === 'rate' || /\.pct$/.test(k)) v = Math.max(0, +v || 0);
+    if (k === 'intro') { const nm = (d.toName || '').trim() || (d.clientId && (S.clients.find(x => x.id === d.clientId) || {}).name) || ''; d.doc.intro = v.trim() === qpIntro(nm).trim() ? null : v; return; }
+    qpSet(d.doc, k, v); });
   $$('#qDoc [data-qi]').forEach(el => { const it = d.items[+el.dataset.qi]; if (!it) return; const k = el.dataset.k; it[k] = k === 'd' ? el.value.slice(0, 300) : Math.max(0, +el.value || 0); });
 }
 async function qSave(quiet) {
@@ -1901,6 +2060,7 @@ async function qSave(quiet) {
   const nm = (d.toName || '').trim(), mc = nm && S.clients.find(x => x.name.trim().toLowerCase() === nm.toLowerCase());
   d.clientId = mc ? mc.id : '';
   const row = {client_id: d.clientId || null, to_name: nm.slice(0, 160) || null, to_contact: (d.toContact || '').trim().slice(0, 300) || null, title: d.title.trim().slice(0, 160), items: d.items.filter(x => x.d.trim() || x.p), currency: d.currency, discount: d.discount, valid_until: d.validUntil || null, notes: d.notes.trim() || null, updated_at: new Date().toISOString()};
+  if (S.qDocCol !== false) { const dc = qDocClean(d.doc); if (d.doc.intro === null) delete dc.intro; row.doc = dc; }
   const ok = await run(sb.from('quotes').update(row).eq('id', d.id)); if (!ok) return false;
   if (!quiet) toast('انحفظ', 'ok'); await refresh(); return true;
 }
@@ -2467,7 +2627,7 @@ const fromBooking = r => ({id: safeId(r.id), gearId: safeId(r.gear_id), shootId:
 const fromQuote = r => ({id: safeId(r.id), seq: +r.seq || 0, clientId: r.client_id ? safeId(r.client_id) : '', toName: String(r.to_name || '').slice(0, 160), toContact: String(r.to_contact || '').slice(0, 300), projectId: r.project_id ? safeId(r.project_id) : '', title: String(r.title || '').slice(0, 160),
   items: (Array.isArray(r.items) ? r.items : []).map(x => ({d: String((x && x.d) || '').slice(0, 300), q: Math.max(0, +((x && x.q)) || 0), p: Math.max(0, +((x && x.p)) || 0)})).slice(0, 60),
   currency: ['USD', 'SYP', 'EUR'].includes(r.currency) ? r.currency : 'USD', discount: Math.max(0, +r.discount || 0), status: ['draft', 'sent', 'accepted', 'rejected'].includes(r.status) ? r.status : 'draft',
-  validUntil: isDateStr(r.valid_until) ? String(r.valid_until).slice(0, 10) : '', notes: String(r.notes || '').slice(0, 3000), at: String(r.created_at || '')});
+  validUntil: isDateStr(r.valid_until) ? String(r.valid_until).slice(0, 10) : '', notes: String(r.notes || '').slice(0, 3000), at: String(r.created_at || ''), doc: qDocClean(r.doc)});
 const fromCLink = r => ({id: safeId(r.id), clientId: safeId(r.client_id), token: /^[a-f0-9]{36}$/.test(r.token) ? r.token : '', active: r.active !== false});
 const fromContent = r => ({id: safeId(r.id), clientId: safeId(r.client_id), projectId: r.project_id ? safeId(r.project_id) : '', date: isDateStr(r.date) ? String(r.date).slice(0, 10) : '', platform: PLATFORMS[r.platform] ? r.platform : 'other', kind: CKINDS[r.kind] ? r.kind : 'post',
   title: String(r.title || '').slice(0, 160), caption: String(r.caption || '').slice(0, 4000), status: CSTATUS[r.status] ? r.status : 'planned', assetId: r.asset_id ? safeId(r.asset_id) : '', ownerId: r.owner_id ? safeId(r.owner_id) : '', link: /^https?:\/\//i.test(String(r.link || '')) ? String(r.link).slice(0, 500) : ''});
@@ -2477,7 +2637,7 @@ async function loadV9() {
     const [g, sh, b, ci, cl] = await Promise.all([sb.from('gear').select('*').order('name'), sb.from('shoots').select('*').order('date'), sb.from('gear_bookings').select('*').order('date_from'), sb.from('content_items').select('*').order('date'), sb.from('client_links').select('*').order('created_at')]);
     if (g.error || sh.error || b.error || ci.error) throw g.error || sh.error || b.error || ci.error;
     S.gear = g.data.map(fromGear); S.shoots = sh.data.map(fromShoot); S.bookings = b.data.map(fromBooking); S.content = ci.data.map(fromContent); S.cLinks = cl.error ? [] : cl.data.map(fromCLink); S.v9 = true;
-    if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); if (!S.brand) { const br = await sb.from('brand_assets').select('key,data'); S.brand = {}; if (!br.error) br.data.forEach(r => { if (r.key === 'sign' || r.key === 'stamp') S.brand[r.key] = r.data; }); } }
+    if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); if (!q.error && q.data.length) S.qDocCol = 'doc' in q.data[0]; if (!S.brand) { const br = await sb.from('brand_assets').select('key,data'); S.brand = {}; if (!br.error) br.data.forEach(r => { if (r.key === 'sign' || r.key === 'stamp') S.brand[r.key] = r.data; }); } }
   } catch (e) { S.v9 = false; }
 }
 async function loadV6() {
@@ -2963,12 +3123,16 @@ const A = {
   copyText: async el => { try { await navigator.clipboard.writeText(el.dataset.t); toast('انتسخ', 'ok'); } catch (e) { toast('ما قدرت أنسخ', 'err'); } },
   newContentFor: el => openComposer('content', {clientId: el.dataset.id}), contentOf: el => { S.contentClient = el.dataset.id; setView('content'); },
   newQuote: async el => { if (!isAdmin()) return; const cid = el && el.dataset && el.dataset.id, c = cid && S.clients.find(x => x.id === cid);
-    const d = await run(sb.from('quotes').insert({client_id: c ? c.id : null, to_name: c ? c.name : null, title: tr('عرض سعر جديد'), items: [{d: '', q: 1, p: 0}], valid_until: addDays(TODAY, 14)})); if (!d) return;
+    const d = await run(sb.from('quotes').insert({client_id: c ? c.id : null, to_name: c ? c.name : null, title: tr('عرض سعر جديد'), items: [{d: '', q: 1, p: 0}], valid_until: addDays(TODAY, 30), ...(S.qDocCol !== false ? {doc: {mode: 'full'}} : {})})); if (!d) return;
     await refresh(); S.quoteKey = d[0].id; S.qDraft = null; if (S.view !== 'quotes') setView('quotes'); else { renderQuotes(); icons(); }
     setTimeout(() => { const t = $(c ? '.q-title' : '.q-toname'); if (t) { t.focus(); t.select && t.select(); } }, 80); },
   openQuote: el => { byId('searchPop').hidden = true; S.quoteKey = el.dataset.id; S.qDraft = null; if (S.view !== 'quotes') setView('quotes'); else { renderQuotes(); icons(); } window.scrollTo({top: 0}); },
   quoteBack: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); S.quoteKey = null; S.qDraft = null; renderQuotes(); icons(); },
   quotesOf: el => { const c = S.clients.find(x => x.id === el.dataset.id); S.qFilter = 'all'; S.qSearch = c ? c.name : ''; S.quoteKey = null; setView('quotes'); },
+  qMode: el => { if (!S.qDraft) return; qRead(); S.qDraft.doc.mode = el.dataset.m === 'full' ? 'full' : 'quick'; if (S.qDraft.doc.mode === 'full') qpFill(S.qDraft.doc); renderQuotes(); icons(); },
+  qpSec: el => { qRead(); const h = S.qDraft.doc.hide, k = el.dataset.k, i = h.indexOf(k); if (i >= 0) h.splice(i, 1); else h.push(k); renderQuotes(); icons(); },
+  qpAdd: el => { qRead(); const doc = S.qDraft.doc, k = el.dataset.k; if (k === 'challenges') doc.challenges.push(''); else if (k === 'phases') doc.phases.push({name: tr('مرحلة جديدة'), en: '', act: '', out: '', when: ''}); else if (k === 'pay') doc.pay.push({pct: 0, label: ''}); renderQuotes(); icons(); },
+  qpDel: el => { qRead(); const [k, i] = el.dataset.i.split('.'), a = S.qDraft.doc[k]; if (Array.isArray(a)) a.splice(+i, 1); renderQuotes(); icons(); },
   brandToggle: () => { S.brandOpen = !S.brandOpen; renderQuotes(); icons(); },
   qFilter: el => { S.qFilter = el.dataset.f; renderQuotes(); icons(); },
   qSave: () => qSave(), qAccept, qPrint: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); document.body.classList.add('print-q'); window.print(); setTimeout(() => document.body.classList.remove('print-q'), 800); },
@@ -3005,6 +3169,7 @@ document.addEventListener('click', e => {
   const fn = A[el.dataset.action]; if (fn) { fn(el, e); }
 });
 document.addEventListener('change', e => {
+  if (e.target.closest && e.target.closest('#qDoc') && S.qDraft && (e.target.type === 'number' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT')) { qRead(); const y = window.scrollY; renderQuotes(); icons(); window.scrollTo(0, y); return; }
   if (e.target.dataset && e.target.dataset.brand) { (async () => { const k = e.target.dataset.brand, f = e.target.files && e.target.files[0]; if (!f || !isAdmin() || !['sign', 'stamp'].includes(k)) return;
     if (f.type !== 'image/png') { toast('لازم تكون صورة PNG', 'err'); return; } if (f.size > 280000) { toast('الصورة كبيرة، لازم تكون أقل من 280KB', 'err'); return; }
     const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.readAsDataURL(f); });
@@ -3029,7 +3194,7 @@ document.addEventListener('change', e => {
   else if (k === 'files') { addFiles(el.files); el.value = ''; }
 });
 let searchT = 0;
-document.addEventListener('input', e => { if (e.target.id === 'cmpInput') { C.dirty = true; cmpParse(); byId('cmpChips').innerHTML = cmpChips(); byId('cmpPreview').innerHTML = C.kind === 'task' && !C.id ? cmpPreviewText() : ''; icons(); return; } });
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('qp-ta')) { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; } if (e.target.id === 'cmpInput') { C.dirty = true; cmpParse(); byId('cmpChips').innerHTML = cmpChips(); byId('cmpPreview').innerHTML = C.kind === 'task' && !C.id ? cmpPreviewText() : ''; icons(); return; } });
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.input === 'search') { clearTimeout(searchT); searchT = setTimeout(renderSearch, 120); } else if (e.target.id === 'archQ') { S.archQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('archQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 200); } else if (e.target.id === 'qSearch') { S.qSearch = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderQuotes(); icons(); const q = byId('qSearch'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 200); } else if (e.target.id === 'cliQ') { S.cliQ = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { renderProjects(); icons(); const q = byId('cliQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 150); } });
 byId('drawer').addEventListener('input', () => { D.dirty = true; });
 document.addEventListener('submit', e => {
