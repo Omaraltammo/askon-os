@@ -74,3 +74,10 @@
   @bottom-right{content:"الأحرف الأولى:  الطرف الأول ______   الطرف الثاني ______";font:500 8pt "IBM Plex Sans Arabic",sans-serif;color:#4a3d52}
   @bottom-left{content:counter(page) " / " counter(pages);font:700 8pt "Archivo",sans-serif;color:#AD2074}}
 .ct-ink img{background:none!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+.ct-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.ct-choice>div{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;break-inside:avoid}
+.ct-choice>div.on{border-color:var(--acc);background:var(--tint)}
+.ct-choice b{display:block;font-size:13px;margin-bottom:2px}.ct-choice p{font-size:12px;margin:0}
+.ct-box{flex:none;width:18px;height:18px;border:1.5px solid var(--ink);border-radius:3px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;margin-top:3px}
+.ct-box.on{background:var(--acc);border-color:var(--acc)}
+@media (max-width:700px){.ct-choice{grid-template-columns:1fr}}
