@@ -131,7 +131,9 @@
       { id: uid(), project_id: heal.id, title: 'تصوير حملة التوعية — اليوم الأول', date: iso(3), call_time: '08:30', location: 'مستوصف المزة', contact: 'د. ريم', notes: '', crew: ['u-samer', 'u-leen', 'u-majd'], shots: [], created_by: ME, created_at: ago(20) },
       { id: uid(), project_id: kanaf.id, title: 'مقابلات كنف — حمص', date: iso(7), call_time: '09:00', location: 'حمص — مركز كنف', contact: '', notes: '', crew: ['u-samer'], shots: [], created_by: ME, created_at: ago(10) }
     ];
-    DB.shoot_templates = [];
+    DB.shoot_templates = [['معرض', 'store', [['لقطة تأسيسية للمكان من برّا', 'Establishing', 'ثابتة'], ['دخلة المعرض العامة', 'WS عامة', 'مشي بالرونين'], ['الزوار بين الأجنحة', 'MS متوسطة', 'Tracking'], ['تفاصيل المنتجات', 'Detail / Insert', 'Slider'], ['مقابلة مع المنظّم', 'Interview A-cam', 'ثابتة']]],
+      ['مقابلة', 'mic', [['الضيف واسع مع المكان', 'Interview A-cam', 'ثابتة'], ['قريبة على الضيف', 'Interview B-cam', 'ثابتة'], ['الضيف عم يمشي', 'MS متوسطة', 'مشي بالرونين'], ['Room tone 30 ثانية', 'WS عامة', 'ثابتة']]]]
+      .map(function (t) { return { id: uid(), name: t[0], icon: t[1], shots: t[2].map(function (x, i) { return { id: 't' + i, text: x[0], size: x[1], move: x[2], speed: 'عادي', prio: 'must', angle: 'مستوى العين' }; }), cam: {}, created_by: ME, created_at: ago(30) }; });
     Object.assign(DB.shoots[0], { status: 'ready', cam: { orient: '16:9 أفقي', res: '4K UHD 3840', codec: 'XAVC S 4:2:2 10bit', fps: '25', shutter: 'حسب قاعدة 180°', iso: 'Base 800', profile: 'S-Cinetone', wb: '5600K نهار', stab: 'مطفي (مع الرونين/التريبود)', focus: 'AF-C تتبّع وجه/عين', audio: 'مايك خارجي XLR', note: 'الطعام بالسلو موشن 120، الباقي 25.' },
       crew_roles: [{ u: ME, role: 'مخرج', at: '09:30' }, { u: 'u-samer', role: 'مصور A', phone: '0944 123 456' }, { u: 'u-leen', role: 'مسؤول الملفات DIT' }, { name: 'رامي (فريلانس)', role: 'إضاءة', phone: '0933 222 111' }],
       site: { phone: '0955 000 777', power: 'yes', parking: 'قدام الباب الخلفي', reps: 'أبو سامي (صاحب المطعم)' } });
@@ -336,12 +338,14 @@ function applyLangStatic() {
   localizeDom(document.body);
 }
 
-function toast(msg, type) {
+function toast(msg, type, act) {
   msg = tr(msg);
   const c = byId('toasts'), t = document.createElement('div');
-  t.className = 'toast' + (type ? ' ' + type : ''); t.textContent = msg; c.appendChild(t);
+  t.className = 'toast' + (type ? ' ' + type : ''); t.textContent = msg;
+  if (act && act.action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.dataset.action = act.action; b.textContent = act.label; b.addEventListener('click', () => { t.classList.remove('in'); setTimeout(() => t.remove(), 200); }); t.appendChild(b); }
+  c.appendChild(t);
   requestAnimationFrame(() => t.classList.add('in'));
-  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 320); }, 3800);
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 320); }, act ? 6000 : 3800);
 }
 
 /* ==========================================================================
@@ -1438,6 +1442,17 @@ function memberBtns(sel, multi, act) {
 function textPop(key, label, val, type = 'text', ph = '') {
   return `<form class="cp-text" data-cmp-text="${key}" autocomplete="off"><label><span class="sr">${esc(tr(label))}</span><input type="${type}" class="input ${type !== 'text' ? 'ltr' : ''}" id="cmpTxt" value="${esc(val || '')}" maxlength="${type === 'email' ? 120 : 120}" placeholder="${esc(tr(ph || label))}"></label><button type="submit" class="btn btn-primary sm">${esc(tr('تمام'))}</button>${val ? `<button type="button" class="btn btn-ghost sm" data-action="cmpClear" data-k="${key}">${esc(tr('امسح'))}</button>` : ''}</form>`;
 }
+function calHtml(sel, ym, act, nav, range) {
+  const [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1), off = (first.getDay() + 1) % 7, days = new Date(y, m, 0).getDate();
+  const iso = d => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, wd = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
+  const title = first.toLocaleDateString(loc(), {month: 'long', year: 'numeric'});
+  let cells = ''; for (let i = 0; i < off; i++) cells += '<span></span>';
+  for (let d = 1; d <= days; d++) { const k = iso(d), on = range ? (k === range[0] || k === range[1]) : k === sel, mid = range && range[0] && range[1] && k > range[0] && k < range[1];
+    cells += `<button type="button" class="cal-d ${on ? 'on' : ''} ${mid ? 'mid' : ''} ${k === TODAY ? 'today' : ''} ${k < TODAY ? 'past' : ''}" data-action="${act}" data-d="${k}">${d}</button>`; }
+  return `<div class="cal9"><div class="cal-h"><button type="button" class="icon-btn sm" data-action="${nav}" data-n="-1" aria-label="${esc(tr('الشهر القبل'))}"><i data-lucide="chevron-right" class="flip"></i></button><b>${esc(title)}</b><button type="button" class="icon-btn sm" data-action="${nav}" data-n="1" aria-label="${esc(tr('الشهر الجاي'))}"><i data-lucide="chevron-left" class="flip"></i></button></div>
+    <div class="cal-w">${wd.map(x => `<span>${esc(tr(x))}</span>`).join('')}</div><div class="cal-g">${cells}</div></div>`;
+}
+const ymOf = d => (d || TODAY).slice(0, 7), ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 function cmpPopHtml() {
   const v = C.v, p = C.pop;
   if (!p) return '';
@@ -1445,8 +1460,8 @@ function cmpPopHtml() {
     const val = p === 'due' ? v.due : v.deadline, wk = addDays(TODAY, 7);
     const quick = [[TODAY, 'اليوم'], [addDays(TODAY, 1), 'بكرا'], [addDays(TODAY, 2), 'بعد بكرا'], [wk, 'بعد أسبوع']];
     return `<div class="cp-q">${quick.map(([d, l]) => `<button type="button" class="cp-b ${val === d ? 'on' : ''}" data-action="cmpDate" data-d="${d}">${esc(tr(l))}<small>${esc(fmtDate(d))}</small></button>`).join('')}<button type="button" class="cp-b ${!val ? 'on' : ''}" data-action="cmpDate" data-d="">${esc(tr('بلا موعد'))}</button></div>
-      <div class="cp-row"><label class="cp-l"><span>${esc(tr('تاريخ'))}</span><input type="date" class="input ltr" id="cmpDateIn" value="${esc(val || '')}" data-change="cmpDateIn"></label>
-      ${p === 'due' && C.kind === 'task' ? `<label class="cp-l"><span>${esc(tr('ساعة (اختياري)'))}</span><input type="time" class="input ltr" id="cmpTimeIn" value="${esc(v.time || '')}" data-change="cmpTimeIn"></label>` : ''}</div>`;
+      ${calHtml(val, C.calM || ymOf(val), 'cmpDate', 'cmpCalNav')}
+      <div class="cp-row">${p === 'due' && C.kind === 'task' ? `<label class="cp-l"><span>${esc(tr('ساعة (اختياري)'))}</span><input type="time" class="input ltr" id="cmpTimeIn" value="${esc(v.time || '')}" data-change="cmpTimeIn"></label>` : ''}</div>`;
   }
   if (p === 'people') return `<div class="cp-ms">${memberBtns(cmpPeople(), true, 'cmpPerson')}</div>`;
   if (p === 'lead') return `<div class="cp-ms">${memberBtns(v.lead, false, 'cmpLead')}</div>`;
@@ -1476,7 +1491,7 @@ function cmpPopHtml() {
   }
   if (p === 'gearOne') return `<div class="cp-ms">${S.gear.filter(g => g.active).map(g => { const busy = gearBusy(g.id, v.from, v.to, {booking: C.id}), on = v.gearId === g.id;
     return `<button type="button" class="cp-m ${on ? 'on' : ''} ${busy && !on ? 'busy' : ''}" data-action="cmpGearOne" data-id="${esc(g.id)}" ${busy && !on ? 'disabled' : ''}><i data-lucide="${busy && !on ? 'lock' : 'camera'}"></i><span class="cp-n">${esc(g.name)}${busy && !on ? `<small>${esc(busyText(busy))}</small>` : ''}</span></button>`; }).join('')}</div>`;
-  if (p === 'range') return `<div class="cp-row"><label class="cp-l"><span>${esc(tr('من'))}</span><input type="date" class="input ltr" value="${esc(v.from)}" data-change="cmpFrom"></label><label class="cp-l"><span>${esc(tr('لـ'))}</span><input type="date" class="input ltr" value="${esc(v.to)}" data-change="cmpTo"></label></div>`;
+  if (p === 'range') return `<div class="cal-range"><span>${esc(tr('من'))} <b>${esc(v.from ? fmtDate(v.from) : '—')}</b></span><span>${esc(tr('لـ'))} <b>${esc(v.to ? fmtDate(v.to) : '—')}</b></span><small class="muted">${esc(tr(C.rangeStep ? 'هلق اختار يوم النهاية' : 'اختار يوم البداية، وبعدين يوم النهاية'))}</small></div>${calHtml('', C.calM || ymOf(v.from), 'cmpRange', 'cmpCalNav', [v.from, v.to])}`;
   if (p === 'platform') return `<div class="cp-q">${Object.entries(PLATFORMS).map(([k, [l]]) => `<button type="button" class="cp-b ${v.platform === k ? 'on' : ''}" data-action="cmpSet" data-f="platform" data-v="${k}">${esc(tr(l))}</button>`).join('')}</div>`;
   if (p === 'ckind') return `<div class="cp-q">${Object.entries(CKINDS).map(([k, l]) => `<button type="button" class="cp-b ${v.ckind === k ? 'on' : ''}" data-action="cmpSet" data-f="ckind" data-v="${k}">${esc(tr(l))}</button>`).join('')}</div>`;
   if (p === 'cstatus') return `<div class="cp-q">${Object.entries(CSTATUS).map(([k, [l]]) => `<button type="button" class="cp-b ${v.cstatus === k ? 'on' : ''}" data-action="cmpSet" data-f="cstatus" data-v="${k}">${esc(tr(l))}</button>`).join('')}</div>`;
@@ -1531,7 +1546,7 @@ function cmpChip(k) {
   const toggles = {urgent: 'urgent', done: 'done', blocked: 'blocked', pinned: 'pinned', active: 'active'};
   if (toggles[k]) { v[toggles[k]] = !v[toggles[k]]; C.dirty = true; C.pop = ''; cmpRenderAll(); return; }
   $$('#cmpPop [data-role]').forEach(i => { const x = v.team && v.team.find(t => t.id === i.dataset.role); if (x) x.role = i.value.trim().slice(0, 40); });
-  C.pop = C.pop === k ? '' : k; cmpRenderAll();
+  C.pop = C.pop === k ? '' : k; C.calM = ''; C.rangeStep = 0; cmpRenderAll();
   const f = $('#cmpPop input:not([type=date]):not([type=time])'); if (f && C.pop) setTimeout(() => f.focus(), 30);
 }
 function cmpSetText(key, val) {
@@ -1699,15 +1714,15 @@ function renderProduction() {
   const up = S.shoots.filter(x => x.date >= TODAY).sort((a, b) => (a.date + a.call).localeCompare(b.date + b.call));
   const past = S.shoots.filter(x => x.date < TODAY).sort((a, b) => b.date.localeCompare(a.date));
   const wk = up.filter(x => x.date <= addDays(TODAY, 6)).length, busyToday = S.gear.filter(g => g.active && gearBusy(g.id, TODAY, TODAY)).length;
-  const canE = level('production') === 'edit', tab = S.prodTab === 'gear' ? 'gear' : 'shoots';
+  const canE = level('production') === 'edit', tab = ['gear', 'tpl'].includes(S.prodTab) ? S.prodTab : 'shoots';
   box.innerHTML = `
   <div class="ph9"><div><h1>${esc(tr('الإنتاج'))}</h1><p>${esc([wk ? tr('{n} تصويرات هالأسبوع', {n: wk}) : tr('ما في تصوير هالأسبوع'), tr('{n} من {m} قطع محجوزة اليوم', {n: busyToday, m: S.gear.filter(g => g.active).length})].join(' · '))}</p></div><span class="grow"></span>
     ${canE ? `<button type="button" class="btn btn-ghost" data-action="newBooking"><i data-lucide="calendar-plus"></i><span>${esc(tr('حجز معدات'))}</span></button><button type="button" class="btn btn-rec" data-action="newShoot"><i data-lucide="clapperboard"></i><span>${esc(tr('يوم تصوير'))}</span></button>` : ''}</div>
-  <div class="tabs9" role="tablist"><button type="button" class="${tab === 'shoots' ? 'on' : ''}" data-action="prodTab" data-t="shoots"><i data-lucide="clapperboard"></i>${esc(tr('أيام التصوير'))}<em>${up.length}</em></button><button type="button" class="${tab === 'gear' ? 'on' : ''}" data-action="prodTab" data-t="gear"><i data-lucide="camera"></i>${esc(tr('المعدات'))}<em>${S.gear.filter(g => g.active).length}</em></button></div>
+  <div class="tabs9" role="tablist"><button type="button" class="${tab === 'shoots' ? 'on' : ''}" data-action="prodTab" data-t="shoots"><i data-lucide="clapperboard"></i>${esc(tr('أيام التصوير'))}<em>${up.length}</em></button><button type="button" class="${tab === 'gear' ? 'on' : ''}" data-action="prodTab" data-t="gear"><i data-lucide="camera"></i>${esc(tr('المعدات'))}<em>${S.gear.filter(g => g.active).length}</em></button><button type="button" class="${tab === 'tpl' ? 'on' : ''}" data-action="prodTab" data-t="tpl"><i data-lucide="layout-template"></i>${esc(tr('قوالب اللقطات'))}<em>${(S.shTpls || []).length}</em></button></div>
   ${tab === 'shoots' ? `
     <section class="card9"><div class="sec-h"><h2>${esc(tr('الجاي'))}</h2></div>${up.length ? up.map(shootRow).join('') : `<div class="vw-empty">${esc(tr('ما في تصوير محجوز. «يوم تصوير» بيعمل ورقة تصوير فيها المكان والفريق والمعدات واللقطات.'))}</div>`}</section>
     ${past.length ? `<section class="card9" style="margin-top:14px"><div class="sec-h"><h2>${esc(tr('صار'))}</h2><span class="muted small">${past.length}</span></div>${past.slice(0, 8).map(shootRow).join('')}</section>` : ''}`
-  : gearBoard()}`;
+  : tab === 'tpl' ? renderTplTab() : gearBoard()}`;
 }
 function gearBoard() {
   const off = S.gearOff || 0, start = addDays(TODAY, off * 7), days = [...Array(7)].map((_, i) => addDays(start, i));
@@ -1844,6 +1859,7 @@ function shotCard(sh, x, i, canE, canMark) {
         <div class="shot9-chips">${chips.map(t => `<span>${esc(t)}</span>`).join('')}${ovr.map(k => `<span class="ovr ltr">${esc(camVal(c, k))}</span>`).join('')}${x.take ? `<span class="take">${esc(tr('أحسن تيك: {t}', {t: x.take}))}</span>` : ''}${x.ref ? `<a href="${esc(x.ref)}" target="_blank" rel="noopener" class="ref"><i data-lucide="link"></i>${esc(tr('مرجع'))}</a>` : ''}</div>
         ${x.note && !open ? `<small class="shot9-note">${esc(x.note)}</small>` : ''}</div>
       <div class="shot9-st">${stB('done', 'check', 'تمت')}${stB('redo', 'rotate-ccw', 'إعادة')}${stB('cut', 'x', 'انلغت')}</div>
+      ${canE ? `<button type="button" class="icon-btn sm shot9-del" data-action="shotDel" data-i="${i}" aria-label="${esc(tr('احذف اللقطة'))}" title="${esc(tr('احذف اللقطة'))}"><i data-lucide="trash-2"></i></button>` : ''}
       <button type="button" class="icon-btn sm shot9-tg" data-action="shotOpen" data-id="${esc(x.id)}" aria-expanded="${open}" aria-label="${esc(tr('التفاصيل'))}"><i data-lucide="${open ? 'chevron-up' : 'sliders-horizontal'}"></i></button>
     </div>
     ${open ? `<div class="shot9-ed">
@@ -1865,14 +1881,46 @@ function shotCard(sh, x, i, canE, canMark) {
       ${canE ? `<div class="wide shot9-acts"><button type="button" class="link" data-action="shotMove" data-i="${i}" data-d="-1"><i data-lucide="arrow-up"></i>${esc(tr('لفوق'))}</button><button type="button" class="link" data-action="shotMove" data-i="${i}" data-d="1"><i data-lucide="arrow-down"></i>${esc(tr('لتحت'))}</button><button type="button" class="link" data-action="shotDup" data-i="${i}"><i data-lucide="copy"></i>${esc(tr('كرّر'))}</button><span class="grow"></span><button type="button" class="link danger-txt" data-action="shotDel" data-i="${i}"><i data-lucide="trash-2"></i>${esc(tr('احذف'))}</button></div>` : ''}
     </div>` : ''}</div>`;
 }
+function tplPicker() {
+  const t = (S.shTpls || []).find(x => x.id === S.tplPick); if (!t) return '';
+  return `<div class="tpl-pick"><div class="sec-h"><h3><i data-lucide="${esc(t.icon)}"></i>${esc(t.name)}</h3><span class="muted small">${esc(tr('شيل العلامة عن اللقطة اللي ما بدك ياها'))}</span><span class="grow"></span><button type="button" class="link" data-action="tplPickAll">${esc(tr('علّم الكل / شيل الكل'))}</button></div>
+    <div class="tpl-pick-l">${t.shots.map((x, i) => `<label><input type="checkbox" class="tpk" value="${i}" checked><span class="ltr">${pad(i + 1)}</span><b>${esc(x.text)}</b><small>${esc([x.size, x.move, x.speed !== 'عادي' ? x.speed : ''].filter(Boolean).join(' · '))}</small></label>`).join('')}</div>
+    <div class="go-acts"><button type="button" class="btn btn-rec sm" data-action="tplApply" data-id="${esc(t.id)}"><i data-lucide="plus"></i>${esc(tr('ضيف المعلَّم'))}</button><button type="button" class="btn btn-ghost sm" data-action="tplPickClose">${esc(tr('إلغاء'))}</button></div></div>`;
+}
+function renderTplTab() {
+  const canE = shCanE(), list = S.shTpls || [];
+  if (!S.v9t) return `<div class="notice">${esc(tr('القوالب بتشتغل بعد تحديث الداتابيس.'))}</div>`;
+  if (S.tplEdit) { const d = S.tplDraft; if (d) return tplEditor(d); }
+  return `<section class="card9"><div class="sec-h"><h2>${esc(tr('قوالب اللقطات'))}</h2><span class="muted small">${esc(tr('مجموعات لقطات جاهزة بتضيفها ليوم التصوير بكبسة'))}</span><span class="grow"></span>${canE ? `<button type="button" class="btn btn-rec sm" data-action="tplNew"><i data-lucide="plus"></i>${esc(tr('قالب جديد'))}</button>` : ''}</div>
+    <div class="tpl-grid">${list.map(t => `<div class="tpl-card"><div class="tpl-card-h"><i data-lucide="${esc(t.icon)}"></i><b>${esc(t.name)}</b><em>${esc(tr('{n} لقطات', {n: t.shots.length}))}</em></div>
+      <ol>${t.shots.slice(0, 5).map(x => `<li>${esc(x.text)}</li>`).join('')}${t.shots.length > 5 ? `<li class="muted">${esc(tr('و {n} كمان…', {n: t.shots.length - 5}))}</li>` : ''}</ol>
+      ${canE ? `<div class="tpl-card-a"><button type="button" class="link" data-action="tplEdit" data-id="${esc(t.id)}"><i data-lucide="pencil"></i>${esc(tr('تعديل'))}</button><button type="button" class="link" data-action="tplDup" data-id="${esc(t.id)}"><i data-lucide="copy"></i>${esc(tr('نسخة'))}</button><span class="grow"></span>${isAdmin() || t.by === S.me ? `<button type="button" class="link danger-txt" data-action="tplDel" data-id="${esc(t.id)}"><i data-lucide="trash-2"></i>${esc(tr('حذف'))}</button>` : ''}</div>` : ''}</div>`).join('') || `<div class="vw-empty">${esc(tr('ما في قوالب. اعمل أول قالب.'))}</div>`}</div></section>`;
+}
+const TPL_ICONS = ['bookmark', 'store', 'mic', 'package', 'party-popper', 'utensils', 'building-2', 'car', 'shirt', 'heart-pulse', 'graduation-cap', 'plane', 'dumbbell', 'baby', 'camera', 'clapperboard'];
+function tplEditor(d) {
+  return `<section class="card9 tpl-ed"><nav class="crumb"><button type="button" class="link" data-action="tplEditClose">${esc(tr('القوالب'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b>${esc(d.name || tr('قالب جديد'))}</b></nav>
+    <div class="tpl-ed-top"><label><span>${esc(tr('اسم القالب'))}</span><input class="input" data-td="name" value="${esc(d.name)}" maxlength="80" placeholder="${esc(tr('مثلاً: عرس، رياضة، بودكاست…'))}"></label>
+      <div class="tpl-icons"><span>${esc(tr('الأيقونة'))}</span><div>${TPL_ICONS.map(ic => `<button type="button" class="${d.icon === ic ? 'on' : ''}" data-action="tplIcon" data-ic="${ic}" aria-label="${ic}"><i data-lucide="${ic}"></i></button>`).join('')}</div></div></div>
+    <div class="tpl-rows">${d.shots.map((x, i) => `<div class="tpl-row"><span class="ltr">${pad(i + 1)}</span>
+      <input class="input sm tr-t" data-td="shots.${i}.text" value="${esc(x.text)}" maxlength="200" placeholder="${esc(tr('وصف اللقطة'))}">
+      <select class="input sm" data-td="shots.${i}.size" aria-label="${esc(tr('الحجم'))}"><option value="">${esc(tr('الحجم'))}</option>${SHOT_F.size.map(o => `<option ${o === x.size ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
+      <select class="input sm" data-td="shots.${i}.move" aria-label="${esc(tr('الحركة'))}"><option value="">${esc(tr('الحركة'))}</option>${SHOT_F.move.map(o => `<option ${o === x.move ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
+      <select class="input sm" data-td="shots.${i}.speed" aria-label="${esc(tr('السرعة'))}">${SHOT_F.speed.map(o => `<option ${o === (x.speed || 'عادي') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
+      <select class="input sm" data-td="shots.${i}.prio" aria-label="${esc(tr('الأولوية'))}"><option value="must" ${x.prio !== 'nice' ? 'selected' : ''}>${esc(tr('لازم'))}</option><option value="nice" ${x.prio === 'nice' ? 'selected' : ''}>${esc(tr('إذا لحقنا'))}</option></select>
+      <span class="tpl-row-a"><button type="button" class="icon-btn sm" data-action="tplRowMove" data-i="${i}" data-d="-1" aria-label="${esc(tr('لفوق'))}"><i data-lucide="arrow-up"></i></button><button type="button" class="icon-btn sm" data-action="tplRowMove" data-i="${i}" data-d="1" aria-label="${esc(tr('لتحت'))}"><i data-lucide="arrow-down"></i></button><button type="button" class="icon-btn sm" data-action="tplRowDel" data-i="${i}" aria-label="${esc(tr('احذف'))}"><i data-lucide="trash-2"></i></button></span></div>`).join('') || `<div class="vw-empty">${esc(tr('ما في لقطات بالقالب'))}</div>`}</div>
+    <button type="button" class="link q-addrow" data-action="tplRowAdd"><i data-lucide="plus"></i>${esc(tr('لقطة'))}</button>
+    <div class="go-acts"><button type="button" class="btn btn-rec" data-action="tplSaveEdit"><i data-lucide="save"></i>${esc(tr('احفظ القالب'))}</button><button type="button" class="btn btn-ghost" data-action="tplEditClose">${esc(tr('إلغاء'))}</button></div></section>`;
+}
+function tdRead() { const d = S.tplDraft; if (!d) return; $$('[data-td]').forEach(el => { const k = el.dataset.td; if (k === 'name') d.name = el.value; else { const [, i, f] = k.split('.'); if (d.shots[+i]) d.shots[+i][f] = el.value; } }); }
 function shTabShots(sh, canE, canMark) {
   const n = sh.shots.length, dn = sh.shots.filter(x => x.st === 'done').length, redo = sh.shots.filter(x => x.st === 'redo').length, mustLeft = sh.shots.filter(x => x.prio === 'must' && !x.st).length;
   return `<section class="card9 cs-shots9">
     <div class="sec-h"><h2>${esc(tr('اللقطات'))}</h2>${n ? `<span class="pill9 ${dn === n ? 'pos' : ''}">${dn}/${n}</span>` : ''}${redo ? `<span class="pill9 warn">${esc(tr('{n} إعادة', {n: redo}))}</span>` : ''}${mustLeft ? `<span class="pill9 neg">${esc(tr('{n} «لازم» لسا', {n: mustLeft}))}</span>` : ''}<span class="grow"></span>
-      ${canE ? `<div class="sh-tpl-wrap"><button type="button" class="btn btn-ghost sm" data-action="tplMenu"><i data-lucide="layout-template"></i>${esc(tr('قوالب'))}</button>${S.tplOpen ? `<div class="sh-tpl card9">
-        <small class="muted">${esc(tr('ضيف لقطات جاهزة'))}</small>${SHOT_TPL.map(t => `<button type="button" data-action="tplApply" data-k="${t[0]}"><i data-lucide="${t[2]}"></i>${esc(tr(t[1]))}<em>${t[3].length}</em></button>`).join('')}
-        ${(S.shTpls || []).length ? `<small class="muted">${esc(tr('قوالبنا'))}</small>${S.shTpls.map(t => `<div class="sh-tpl-own"><button type="button" data-action="tplApply" data-k="db:${esc(t.id)}"><i data-lucide="bookmark"></i>${esc(t.name)}<em>${t.shots.length}</em></button>${isAdmin() || t.by === S.me ? `<button type="button" class="icon-btn sm" data-action="tplDel" data-id="${esc(t.id)}" aria-label="${esc(tr('احذف القالب'))}"><i data-lucide="x"></i></button>` : ''}</div>`).join('')}` : ''}
-        ${n && S.v9t ? `<div class="sh-tpl-save"><input class="input sm" id="tplName" maxlength="80" value="${esc(sh.title)}" aria-label="${esc(tr('اسم القالب'))}"><button type="button" class="btn btn-ghost sm" data-action="tplSave"><i data-lucide="bookmark-plus"></i>${esc(tr('احفظ هاليوم كقالب'))}</button></div>` : ''}</div>` : ''}</div>` : ''}</div>
+      ${canE ? `<div class="sh-tpl-wrap"><button type="button" class="btn btn-ghost sm" data-action="tplMenu"><i data-lucide="layout-template"></i>${esc(tr('ضيف من قالب'))}</button>${S.tplOpen ? `<div class="sh-tpl card9">
+        <small class="muted">${esc(tr('اختار قالب، وبعدين علّم اللقطات اللي بدك ياها'))}</small>${(S.shTpls || []).map(t => `<button type="button" data-action="tplPick" data-id="${esc(t.id)}"><i data-lucide="${esc(t.icon)}"></i>${esc(t.name)}<em>${t.shots.length}</em></button>`).join('') || `<div class="vw-empty sm">${esc(tr('ما في قوالب لسا'))}</div>`}
+        <button type="button" class="sh-tpl-mng" data-action="tplManage"><i data-lucide="settings-2"></i>${esc(tr('إدارة القوالب (إضافة، تعديل، حذف)'))}</button>
+        ${n && S.v9t ? `<div class="sh-tpl-save"><input class="input sm" id="tplName" maxlength="80" value="${esc(sh.title)}" aria-label="${esc(tr('اسم القالب'))}"><button type="button" class="btn btn-ghost sm" data-action="tplSave"><i data-lucide="bookmark-plus"></i>${esc(tr('احفظ لقطات هاليوم كقالب'))}</button></div>` : ''}</div>` : ''}</div>` : ''}</div>
+    ${S.tplPick ? tplPicker() : ''}
     <div class="shot9-list">${sh.shots.map((x, i) => shotCard(sh, x, i, canE, canMark)).join('') || `<div class="vw-empty">${esc(tr('ما في لقطات لسا. اكتب أول لقطة تحت، أو اختار قالب جاهز.'))}</div>`}</div>
     ${canE ? `<form class="shot-add" data-shot-form autocomplete="off"><input class="input" id="shotIn" maxlength="200" placeholder="${esc(tr('لقطة جديدة… واضغط Enter'))}" aria-label="${esc(tr('لقطة جديدة'))}"><button type="submit" class="btn btn-ghost sm"><i data-lucide="plus"></i></button></form>` : ''}
   </section>`;
@@ -2943,7 +2991,7 @@ async function loadV9() {
     const [g, sh, b, ci, cl] = await Promise.all([sb.from('gear').select('*').order('name'), sb.from('shoots').select('*').order('date'), sb.from('gear_bookings').select('*').order('date_from'), sb.from('content_items').select('*').order('date'), sb.from('client_links').select('*').order('created_at')]);
     if (g.error || sh.error || b.error || ci.error) throw g.error || sh.error || b.error || ci.error;
     S.gear = g.data.map(fromGear); S.shoots = sh.data.map(fromShoot); S.bookings = b.data.map(fromBooking); S.content = ci.data.map(fromContent); S.cLinks = cl.error ? [] : cl.data.map(fromCLink); S.v9 = true;
-    const tp = await sb.from('shoot_templates').select('*').order('created_at'); S.v9t = !tp.error; S.shTpls = tp.error ? [] : tp.data.map(r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 80), shots: (Array.isArray(r.shots) ? r.shots : []).filter(x => x && x.text).map(cleanShot), cam: cleanCam(r.cam), by: r.created_by ? safeId(r.created_by) : ''}));
+    const tp = await sb.from('shoot_templates').select('*').order('created_at'); S.v9t = !tp.error; S.shTpls = tp.error ? [] : tp.data.map(r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 80), shots: (Array.isArray(r.shots) ? r.shots : []).filter(x => x && x.text).map(cleanShot), cam: cleanCam(r.cam), icon: /^[a-z0-9-]{1,30}$/.test(r.icon || '') ? r.icon : 'bookmark', by: r.created_by ? safeId(r.created_by) : ''}));
     if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); if (!q.error && q.data.length) S.qDocCol = 'doc' in q.data[0]; if (!S.brand) { const br = await sb.from('brand_assets').select('key,data'); S.brand = {}; if (!br.error) br.data.forEach(r => { if (r.key === 'sign' || r.key === 'stamp') S.brand[r.key] = r.data; }); } }
   } catch (e) { S.v9 = false; }
 }
@@ -3419,6 +3467,7 @@ const A = {
   openShoot: el => { byId('searchPop').hidden = true; S.handOpen = false; S.shootKey = el.dataset.id; if (S.view !== 'production') { setView('production'); } else { renderProduction(); icons(); } window.scrollTo({top: 0}); },
   closeShoot: () => { S.shootKey = null; renderProduction(); icons(); }, prodTab: el => { S.prodTab = el.dataset.t; S.shootKey = null; renderProduction(); icons(); },
   gearOff: el => { const d = +el.dataset.d; S.gearOff = d === 0 ? 0 : (S.gearOff || 0) + d; renderProduction(); icons(); },
+  shotUndo: () => { const d = S.lastDel, sh = d && S.shoots.find(x => x.id === d.sh); if (!sh) return; const l = [...sh.shots]; l.splice(d.i, 0, d.x); S.lastDel = null; saveShots(sh, l); },
   shTab: el => { S.shTab = el.dataset.t; S.tplOpen = false; shRerender(); },
   shStatus: async el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (sh && await shPatch(sh, {status: el.dataset.s}, true)) shRerender(); },
   shotSt: async el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i, s = el.dataset.s; await saveShots(sh, sh.shots.map((x, j) => j === i ? {...x, st: x.st === s ? '' : s, done: x.st !== s && s === 'done'} : x)); },
@@ -3426,12 +3475,27 @@ const A = {
   shotMove: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= sh.shots.length) return; const l = [...sh.shots]; [l[i], l[j]] = [l[j], l[i]]; saveShots(sh, l); },
   shotDup: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i, l = [...sh.shots]; const cp = {...JSON.parse(JSON.stringify(l[i])), id: Math.random().toString(36).slice(2, 9), st: '', take: ''}; l.splice(i + 1, 0, cp); S.shotOpen = cp.id; saveShots(sh, l); },
   tplMenu: () => { S.tplOpen = !S.tplOpen; shRerender(); },
-  tplApply: async el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const k = el.dataset.k; let add = [], cam = null;
-    if (k.startsWith('db:')) { const t = (S.shTpls || []).find(x => x.id === k.slice(3)); if (!t) return; add = t.shots.map(x => ({...x, st: '', take: ''})); cam = t.cam; }
-    else { const t = SHOT_TPL.find(x => x[0] === k); if (!t) return; add = t[3].map(([text, size, move, speed, prio]) => ({text, size, move, speed, prio, angle: 'مستوى العين', st: ''})); }
-    add = add.map(x => ({...x, id: Math.random().toString(36).slice(2, 9)})); S.tplOpen = false;
-    const cols = {shots: [...sh.shots, ...add]}; if (cam && Object.keys(cam).length && !Object.keys(sh.cam).length) cols.cam = cam;
-    if (await shPatch(sh, cols, true)) { toast(tr('انضافت {n} لقطات', {n: add.length}), 'ok'); shRerender(); } },
+  tplPick: el => { S.tplPick = el.dataset.id; S.tplOpen = false; shRerender(); },
+  tplPickClose: () => { S.tplPick = null; shRerender(); },
+  tplPickAll: () => { const cb = $$('.tpk'), all = cb.every(c => c.checked); cb.forEach(c => { c.checked = !all; }); },
+  tplManage: () => { S.tplOpen = false; S.shootKey = null; S.prodTab = 'tpl'; if (S.view !== 'production') setView('production'); else { renderProduction(); icons(); } },
+  tplApply: async el => { const sh = S.shoots.find(x => x.id === S.shootKey), t = (S.shTpls || []).find(x => x.id === el.dataset.id); if (!sh || !t) return;
+    const idx = $$('.tpk').filter(c => c.checked).map(c => +c.value); if (!idx.length) { toast('علّم لقطة وحدة عالأقل', 'err'); return; }
+    const add = idx.map(i => ({...t.shots[i], id: Math.random().toString(36).slice(2, 9), st: '', take: ''})); const cols = {shots: [...sh.shots, ...add]};
+    if (t.cam && Object.keys(t.cam).length && !Object.keys(sh.cam).length) cols.cam = t.cam;
+    if (await shPatch(sh, cols, true)) { S.tplPick = null; toast(tr('انضافت {n} لقطات', {n: add.length}), 'ok'); shRerender(); } },
+  tplNew: () => { S.tplEdit = 'new'; S.tplDraft = {id: '', name: '', icon: 'bookmark', shots: [{text: '', size: '', move: '', speed: 'عادي', prio: 'must'}]}; renderProduction(); icons(); const n = $('[data-td="name"]'); if (n) n.focus(); },
+  tplEdit: el => { const t = (S.shTpls || []).find(x => x.id === el.dataset.id); if (!t) return; S.tplEdit = t.id; S.tplDraft = JSON.parse(JSON.stringify(t)); renderProduction(); icons(); },
+  tplDup: async el => { const t = (S.shTpls || []).find(x => x.id === el.dataset.id); if (!t) return; if (await run(sb.from('shoot_templates').insert({name: (t.name + ' ' + tr('(نسخة)')).slice(0, 80), icon: t.icon, shots: t.shots, cam: t.cam}))) { toast('انعملت نسخة', 'ok'); await refresh(); } },
+  tplEditClose: () => { S.tplEdit = null; S.tplDraft = null; renderProduction(); icons(); },
+  tplIcon: el => { tdRead(); S.tplDraft.icon = el.dataset.ic; renderProduction(); icons(); },
+  tplRowAdd: () => { tdRead(); S.tplDraft.shots.push({text: '', size: '', move: '', speed: 'عادي', prio: 'must'}); renderProduction(); icons(); const r = $$('.tr-t'); if (r.length) r[r.length - 1].focus(); },
+  tplRowDel: el => { tdRead(); S.tplDraft.shots.splice(+el.dataset.i, 1); renderProduction(); icons(); },
+  tplRowMove: el => { tdRead(); const l = S.tplDraft.shots, i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; renderProduction(); icons(); },
+  tplSaveEdit: async () => { tdRead(); const d = S.tplDraft, name = d.name.trim().slice(0, 80); if (!name) { toast('اكتب اسم القالب', 'err'); return; }
+    const shots = d.shots.filter(x => x.text.trim()).map((x, i) => cleanShot({...x, id: x.id || 't' + i + Math.random().toString(36).slice(2, 6), st: ''}, i)); if (!shots.length) { toast('ضيف لقطة وحدة عالأقل', 'err'); return; }
+    const row = {name, icon: TPL_ICONS.includes(d.icon) ? d.icon : 'bookmark', shots, updated_at: new Date().toISOString()};
+    if (await run(d.id ? sb.from('shoot_templates').update(row).eq('id', d.id) : sb.from('shoot_templates').insert(row))) { S.tplEdit = null; S.tplDraft = null; toast('انحفظ القالب', 'ok'); await refresh(); } },
   tplSave: () => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; S.tplOpen = false;
     const name = ((byId('tplName') || {}).value || '').trim().slice(0, 80); if (!name) { toast('اكتب اسم القالب', 'err'); return; }
     (async () => { if (await run(sb.from('shoot_templates').insert({name, shots: sh.shots.map(x => ({...x, st: '', done: false, take: '', note: ''})), cam: sh.cam}))) { toast('انحفظ القالب', 'ok'); await refresh(); } })(); },
@@ -3475,7 +3539,7 @@ const A = {
   shPrint: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const pp = byId('csPaper'); if (!pp) return; pp.innerHTML = shPaper(sh, el.dataset.m === 'gear' ? 'gear' : 'sheet');
     document.body.classList.add('print-cs'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-cs'), 800); }, 60); },
   shotToggle: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i; saveShots(sh, sh.shots.map((x, j) => j === i ? {...x, done: !x.done} : x)); },
-  shotDel: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i; S.shotOpen = null; saveShots(sh, sh.shots.filter((x, j) => j !== i)); },
+  shotDel: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i; S.shotOpen = null; S.lastDel = {sh: sh.id, x: sh.shots[i], i}; toast(tr('انحذفت اللقطة'), 'ok', {label: tr('تراجع'), action: 'shotUndo'}); saveShots(sh, sh.shots.filter((x, j) => j !== i)); },
   shareShoot: el => shareShoot(el.dataset.id), printPage: () => window.print(),
   newContent: () => openComposer('content', {clientId: S.view === 'content' ? S.contentClient : ''}), newContentOn: el => openComposer('content', {due: el.dataset.d, clientId: S.view === 'content' ? S.contentClient : S.clientKey || ''}), editContent: el => openComposer('content', {id: el.dataset.id}),
   contentClient: el => { S.contentClient = el.dataset.id; renderContent(); icons(); },
@@ -3506,7 +3570,9 @@ const A = {
   qDelete: () => confirmBox('حذف العرض', 'بينحذف عرض السعر نهائياً.', async () => { if (await run(sb.from('quotes').delete().eq('id', S.quoteKey))) { S.quoteKey = null; S.qDraft = null; toast('انحذف'); await refresh(); } }, 'حذف'),
   payRemind: async el => { const p = projById(el.dataset.id); if (!p || !p.payDue) return; const row = {title: tr('مطالبة دفعة — {p}', {p: p.name}), unit: defaultUnit(), priority: 'high', status: 'backlog', due_date: p.payDue, description: p.payNote || '', assignee_id: S.me, project: p.name, project_id: p.id, sop_checklist: [false, false, false, false]}; if (S.v3t) row.assignee_ids = [S.me]; if (S.v6) row.remind_before = 0; if (await run(sb.from('tasks').insert(row))) { toast(tr('رح ذكّرك {d}', {d: fmtDate(p.payDue)}), 'ok'); await refresh(); } },
   cmpClose: () => closeComposer(), cmpSave, cmpDel: () => cmpDelete(), cmpChip: el => cmpChip(el.dataset.k), cmpMore: () => { cmpReadMore(); C.more = !C.more; C.pop = ''; cmpRenderAll(); },
-  cmpDate: el => { cmpReadMore(); const d = el.dataset.d; if (C.pop === 'deadline') C.v.deadline = d; else { C.v.due = d; C.src.due = 'manual'; if (!d) { C.v.time = ''; C.src.time = 'manual'; } } C.dirty = true; C.pop = ''; cmpRenderAll(); byId('cmpInput').focus(); },
+  cmpCalNav: el => { const val = C.pop === 'range' ? C.v.from : C.pop === 'deadline' ? C.v.deadline : C.v.due; C.calM = ymAdd(C.calM || ymOf(val), +el.dataset.n); cmpRenderAll(); },
+  cmpRange: el => { const d = el.dataset.d; if (!C.rangeStep) { C.v.from = d; C.v.to = d; C.rangeStep = 1; } else { if (d < C.v.from) { C.v.to = C.v.from; C.v.from = d; } else C.v.to = d; C.rangeStep = 0; C.pop = ''; } C.dirty = true; cmpRenderAll(); },
+  cmpDate: el => { C.calM = ''; cmpReadMore(); const d = el.dataset.d; if (C.pop === 'deadline') C.v.deadline = d; else { C.v.due = d; C.src.due = 'manual'; if (!d) { C.v.time = ''; C.src.time = 'manual'; } } C.dirty = true; C.pop = ''; cmpRenderAll(); byId('cmpInput').focus(); },
   cmpPerson: el => { const id = el.dataset.id, v = C.v; if (cmpPeople().includes(id)) { v.people = (v.people || []).filter(x => x !== id); v.textPeople = (v.textPeople || []).filter(x => x !== id); } else v.people = [...(v.people || []), id]; C.dirty = true; cmpRenderAll(); },
   cmpLead: el => { C.v.lead = C.v.lead === el.dataset.id ? '' : el.dataset.id; C.dirty = true; C.pop = ''; cmpRenderAll(); },
   cmpOwner: el => { C.v.owner = C.v.owner === el.dataset.id ? '' : el.dataset.id; C.dirty = true; C.pop = ''; cmpRenderAll(); },
@@ -3565,7 +3631,7 @@ document.addEventListener('input', e => { if (e.target.dataset && e.target.datas
 byId('drawer').addEventListener('input', () => { D.dirty = true; });
 document.addEventListener('submit', e => {
   const f = e.target; if (!(f instanceof HTMLFormElement)) return;
-  if (f.matches('[data-ms-form]')) { e.preventDefault(); msAdd(); } else if (f.matches('[data-shot-form]')) { e.preventDefault(); const sh = S.shoots.find(x => x.id === S.shootKey), t = byId('shotIn').value.trim().slice(0, 200); if (sh && t) { saveShots(sh, [...sh.shots, {id: Math.random().toString(36).slice(2, 9), text: t, st: '', prio: 'must', size: '', angle: 'مستوى العين', move: '', speed: 'عادي'}]).then(() => { const i = byId('shotIn'); if (i) i.focus(); }); } } else if (f.matches('[data-cmp-text]')) { e.preventDefault(); cmpSetText(f.dataset.cmpText, byId('cmpTxt').value); }
+  if (f.matches('[data-ms-form]')) { e.preventDefault(); msAdd(); } else if (f.matches('[data-shot-form]')) { e.preventDefault(); const sh = S.shoots.find(x => x.id === S.shootKey), t = byId('shotIn').value.trim().slice(0, 200); if (sh && t) { const nid = Math.random().toString(36).slice(2, 9); S.shotOpen = nid; saveShots(sh, [...sh.shots, {id: nid, text: t, st: '', prio: 'must', size: '', angle: 'مستوى العين', move: '', speed: 'عادي'}]).then(() => { const c = document.querySelector(`[data-shot="${nid}"]`); if (c) c.scrollIntoView({block: 'center'}); }); } } else if (f.matches('[data-cmp-text]')) { e.preventDefault(); cmpSetText(f.dataset.cmpText, byId('cmpTxt').value); }
 });
 setInterval(() => { if (document.hidden || S.view !== 'studio') return; $$('[data-cd]').forEach(el => { const t = S.tasks.find(x => x.id === el.dataset.cd); if (t) el.innerHTML = countdown(t); }); }, 1000);
 byId('drawer').addEventListener('change', e => { if (!e.target.matches('[data-change]')) D.dirty = true; });
