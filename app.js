@@ -131,6 +131,7 @@
       { id: uid(), project_id: heal.id, title: 'تصوير حملة التوعية — اليوم الأول', date: iso(3), call_time: '08:30', location: 'مستوصف المزة', contact: 'د. ريم', notes: '', crew: ['u-samer', 'u-leen', 'u-majd'], shots: [], created_by: ME, created_at: ago(20) },
       { id: uid(), project_id: kanaf.id, title: 'مقابلات كنف — حمص', date: iso(7), call_time: '09:00', location: 'حمص — مركز كنف', contact: '', notes: '', crew: ['u-samer'], shots: [], created_by: ME, created_at: ago(10) }
     ];
+    DB.contracts = []; DB.contract_templates = [];
     DB.shoot_templates = [['معرض', 'store', [['لقطة تأسيسية للمكان من برّا', 'Establishing', 'ثابتة'], ['دخلة المعرض العامة', 'WS عامة', 'مشي بالرونين'], ['الزوار بين الأجنحة', 'MS متوسطة', 'Tracking'], ['تفاصيل المنتجات', 'Detail / Insert', 'Slider'], ['مقابلة مع المنظّم', 'Interview A-cam', 'ثابتة']]],
       ['مقابلة', 'mic', [['الضيف واسع مع المكان', 'Interview A-cam', 'ثابتة'], ['قريبة على الضيف', 'Interview B-cam', 'ثابتة'], ['الضيف عم يمشي', 'MS متوسطة', 'مشي بالرونين'], ['Room tone 30 ثانية', 'WS عامة', 'ثابتة']]]]
       .map(function (t) { return { id: uid(), name: t[0], icon: t[1], shots: t[2].map(function (x, i) { return { id: 't' + i, text: x[0], size: x[1], move: x[2], speed: 'عادي', prio: 'must', angle: 'مستوى العين' }; }), cam: {}, created_by: ME, created_at: ago(30) }; });
@@ -263,7 +264,7 @@ const NOTE_COLORS = ['note-yellow','note-pink','note-blue','note-green','note-pu
 const NOTE_PICK = ['note-yellow','note-pink','note-blue','note-green','note-purple','note-orange'];
 const STICKERS = ['💡','🎬','📸','🎯','🔥','⭐','❤️','🚀','🎨','✅','⚡','🎤'];
 const REACTS = ['👍','❤️','🔥','💡','👏'];
-const VIEW_TITLES = {studio:'اليوم',production:'الإنتاج',content:'المحتوى',projects:'العملاء',ideas:'الأفكار',quotes:'عروض الأسعار',agenda:'الأجندة',admin:'الإدارة',finance:'المالية'};
+const VIEW_TITLES = {studio:'اليوم',production:'الإنتاج',content:'المحتوى',projects:'العملاء',ideas:'الأفكار',quotes:'عروض الأسعار',contracts:'العقود',agenda:'الأجندة',admin:'الإدارة',finance:'المالية'};
 /* امتداد → نوع MIME معتمد (يطابق قائمة السيرفر) */
 const FILE_TYPES = {
   jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',pdf:'application/pdf',
@@ -590,7 +591,7 @@ async function startSession(user) {
     S.me = user.id; initSeen();
     await loadAll();
     applyRole(); populateAssignees(); renderAll(); subscribeRealtime();
-    registerSW(); ensureCronLink(); setTimeout(() => { const u = new URLSearchParams(location.search); if (u.get('view') && (BOARDS.some(b => b[0] === u.get('view')) || ['agenda','finance','quotes','ideas'].includes(u.get('view')))) setView(u.get('view')); if (u.get('new')) A.newAny && A.newAny(); if (u.get('view') || u.get('new')) { u.delete('view'); u.delete('new'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } handleHash(); checkReminders(); }, 300);
+    registerSW(); ensureCronLink(); setTimeout(() => { const u = new URLSearchParams(location.search); if (u.get('view') && (BOARDS.some(b => b[0] === u.get('view')) || ['agenda','finance','quotes','ideas','contracts'].includes(u.get('view')))) setView(u.get('view')); if (u.get('new')) A.newAny && A.newAny(); if (u.get('view') || u.get('new')) { u.delete('view'); u.delete('new'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } handleHash(); checkReminders(); }, 300);
     lastActive = Date.now();
     if (window.AskonFinance && !S.demo) window.AskonFinance.boot();
   } catch (err) {
@@ -602,7 +603,7 @@ function applyRole() {
   const m = me();
   document.body.classList.toggle('role-member', !(m && m.isAdmin));
   document.body.classList.toggle('role-admin', !!(m && m.isAdmin));
-  $$('.nav-item[data-view]').forEach(n => { const v = n.dataset.view; if (v === 'finance') return; n.hidden = v === 'admin' || v === 'quotes' ? !isAdmin() : !canSee(v); });
+  $$('.nav-item[data-view]').forEach(n => { const v = n.dataset.view; if (v === 'finance') return; n.hidden = ['admin', 'quotes', 'contracts'].includes(v) ? !isAdmin() : !canSee(v); });
   const none = m && !m.isAdmin && !BOARDS.some(b => canSee(b[0]));
   document.body.classList.toggle('no-access', !!none);
   if (m && !none && S.view !== 'finance' && (S.view === 'admin' ? !isAdmin() : !canSee(S.view))) setView(firstView());
@@ -711,7 +712,7 @@ function renderCurrent() {
   const v = S.view;
   if (v === 'studio') renderStudio(); else if (v === 'projects') renderProjects(); else if (v === 'ideas') renderIdeas();
   else if (v === 'agenda') renderAgenda(); else if (v === 'admin') renderAdmin();
-  else if (v === 'production') renderProduction(); else if (v === 'content') renderContent(); else if (v === 'quotes') renderQuotes();
+  else if (v === 'production') renderProduction(); else if (v === 'content') renderContent(); else if (v === 'quotes') renderQuotes(); else if (v === 'contracts') renderContracts();
 }
 function renderKpis() {
   const nf = byId('navFinance'); $$('.nav-fin').forEach(x => { x.hidden = !nf || nf.hidden; });
@@ -724,6 +725,7 @@ function renderNotifs() {
   const list = S.tasks.filter(isUrgentOrLate).sort((a, b) => (a.dueDate || '9') < (b.dueDate || '9') ? -1 : 1), al = myAlerts().slice(0, 12);
   byId('notifBadge').textContent = list.length + al.length; byId('notifBadge').hidden = !(list.length + al.length);
   const alh = al.map(a => { const t = S.tasks.find(x => x.id === a.taskId);
+    if (a.kind === 'contract' && a.meta && a.meta.contract) return `<button class="notif-item hit" data-action="ctOpen" data-id="${esc(a.meta.contract)}"><i data-lucide="file-signature"></i><span><b>${esc(a.detail.slice(0, 120))}</b><small>${esc(agoText(a.at))}</small></span></button>`;
     if (a.kind === 'shoot' && a.meta && a.meta.shoot) return `<button class="notif-item hit" data-action="openShoot" data-id="${esc(a.meta.shoot)}"><i data-lucide="${a.meta.what === 'gear' ? 'alert-triangle' : a.meta.what === 'files' ? 'hard-drive' : 'clapperboard'}"></i><span><b>${esc(alertLine(a))}</b> ${esc(a.detail.slice(0, 120))}<small>${esc(agoText(a.at))}</small></span></button>`;
     if (!t && a.projectId) return `<button class="notif-item hit" data-action="openReviewFromAct" data-p="${esc(a.projectId)}" data-a="${esc((a.meta && a.meta.asset) || '')}"><i data-lucide="${a.kind === 'client_approved' ? 'badge-check' : 'clapperboard'}"></i><span><b>${esc(alertLine(a))}</b> ${esc(a.detail.slice(0, 80))}<small>${esc(agoText(a.at))}</small></span></button>`;
     if (!t) return '';
@@ -765,8 +767,8 @@ async function togglePin(id) {
    ========================================================================== */
 function setView(v) {
   if (!VIEW_TITLES[v]) v = 'studio';
-  if ((v === 'admin' || v === 'quotes') && S.me && !isAdmin()) { toast('هالقسم للمدراء بس', 'err'); return; }
-  if (S.me && v !== 'finance' && v !== 'admin' && v !== 'quotes' && !canSee(v)) { toast('ما عندك صلاحية على هذه اللوحة', 'err'); return; }
+  if (['admin', 'quotes', 'contracts'].includes(v) && S.me && !isAdmin()) { toast('هالقسم للمدراء بس', 'err'); return; }
+  if (S.me && v !== 'finance' && v !== 'admin' && v !== 'quotes' && v !== 'contracts' && !canSee(v)) { toast('ما عندك صلاحية على هذه اللوحة', 'err'); return; }
   if (v === 'projects' && S.view === 'projects') S.projKey = null;
   S.view = v; closeMore(); const tt = byId('tlTitle'); if (tt) tt.textContent = tr(VIEW_TITLES[v]); renderCurrent();
   $$('.view').forEach(x => { const on = x.id === 'view-' + v; x.classList.toggle('active', on); if (on) { x.classList.remove('enter'); void x.offsetWidth; x.classList.add('enter'); } });
@@ -1111,7 +1113,7 @@ function dedupeActs(list) {
   const keys = new Set(list.filter(a => a.kind === 'mention').map(a => a.taskId + '|' + a.actor + '|' + a.detail));
   return list.filter(a => a.kind !== 'comment' || !keys.has(a.taskId + '|' + a.actor + '|' + a.detail));
 }
-const forMe = a => a.targets.includes(S.me) && a.actor !== S.me && ['mention', 'assigned', 'created', 'comment', 'client_comment', 'client_approved', 'approved', 'rejected', 'review_ready', 'shoot'].includes(a.kind);
+const forMe = a => a.targets.includes(S.me) && a.actor !== S.me && ['mention', 'assigned', 'created', 'comment', 'client_comment', 'client_approved', 'approved', 'rejected', 'review_ready', 'shoot', 'contract'].includes(a.kind);
 const myAlerts = () => dedupeActs(S.activity.filter(a => isNew(a) && forMe(a)));
 function actLine(a) {
   const who = mem(a.actor), w = `<b>${esc(who ? who.name : tr('عضو'))}</b>`;
@@ -1128,7 +1130,7 @@ function actLine(a) {
 }
 function alertLine(a) {
   const who = mem(a.actor), w = esc(who ? who.name : (a.meta && a.meta.client_name) || tr(a.actor ? 'عضو' : 'الزبون')), at = esc((a.meta && a.meta.asset_title) || '');
-  return tr({mention: 'ذكرك {w}', assigned: 'أسند لك {w}', created: 'أسند لك {w}', comment: 'علّق {w}', client_comment: 'ملاحظة من {w} على «{a}»', client_approved: '{w} وافق على «{a}» ✓', approved: 'تفعّل مشروعك', rejected: 'انرفض اقتراحك', review_ready: '{w} رفع نسخة جديدة: {a}', shoot: '{w}'}[a.kind] || '{w}', {w, a: at});
+  return tr({mention: 'ذكرك {w}', assigned: 'أسند لك {w}', created: 'أسند لك {w}', comment: 'علّق {w}', client_comment: 'ملاحظة من {w} على «{a}»', client_approved: '{w} وافق على «{a}» ✓', approved: 'تفعّل مشروعك', rejected: 'انرفض اقتراحك', review_ready: '{w} رفع نسخة جديدة: {a}', shoot: '{w}', contract: '✍️'}[a.kind] || '{w}', {w, a: at});
 }
 
 /* ---------- الإشارات @ ---------- */
@@ -2221,6 +2223,7 @@ function renderQuoteQuick(box, q) {
   <div class="q-bar">${qModeSeg(d, locked)}<span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
     ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="qSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
     <button type="button" class="btn btn-ghost sm" data-action="qPrint"><i data-lucide="file-down"></i>${esc(tr('PDF / طباعة'))}</button>
+    ${S.v9c ? (() => { const ex = S.contracts.find(c => c.quoteId === d.id && c.status !== 'void'); return `<button type="button" class="btn btn-ghost sm" data-action="ctFromQuote" data-id="${esc(d.id)}"><i data-lucide="file-signature"></i>${esc(tr(ex ? 'افتح العقد' : 'اعمل عقد'))}</button>`; })() : ''}
     ${d.status === 'draft' ? `<button type="button" class="btn btn-ghost sm" data-action="qStatus" data-s="sent"><i data-lucide="send"></i>${esc(tr('علّمو انبعت'))}</button>` : ''}
     ${!locked && d.status !== 'rejected' ? `<button type="button" class="btn btn-ghost sm danger-txt" data-action="qStatus" data-s="rejected">${esc(tr('انرفض'))}</button><button type="button" class="btn btn-rec sm" data-action="qAccept"><i data-lucide="check"></i>${esc(tr('الزبون وافق ← اعمل مشروع'))}</button>` : ''}
     ${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : ''}</div>
@@ -2309,6 +2312,7 @@ function renderProposal(box, q) {
   <div class="q-bar">${qModeSeg(d, locked)}<span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
     ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="qSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
     <button type="button" class="btn btn-ghost sm" data-action="qPrint"><i data-lucide="file-down"></i>${esc(tr('PDF / طباعة'))}</button>
+    ${S.v9c ? (() => { const ex = S.contracts.find(c => c.quoteId === d.id && c.status !== 'void'); return `<button type="button" class="btn btn-ghost sm" data-action="ctFromQuote" data-id="${esc(d.id)}"><i data-lucide="file-signature"></i>${esc(tr(ex ? 'افتح العقد' : 'اعمل عقد'))}</button>`; })() : ''}
     ${d.status === 'draft' ? `<button type="button" class="btn btn-ghost sm" data-action="qStatus" data-s="sent"><i data-lucide="send"></i>${esc(tr('علّمو انبعت'))}</button>` : ''}
     ${!locked && d.status !== 'rejected' ? `<button type="button" class="btn btn-ghost sm danger-txt" data-action="qStatus" data-s="rejected">${esc(tr('انرفض'))}</button><button type="button" class="btn btn-rec sm" data-action="qAccept"><i data-lucide="check"></i>${esc(tr('الزبون وافق ← اعمل مشروع'))}</button>` : ''}
     ${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : ''}</div>
@@ -2397,6 +2401,121 @@ function renderProposal(box, q) {
 }
 function qpGrow() { $$('#qDoc textarea.qp-ta').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }); }
 function qpSet(doc, path, val) { const ks = path.split('.'); let o = doc; for (let i = 0; i < ks.length - 1; i++) { o = o[ks[i]]; if (o == null) return; } o[ks[ks.length - 1]] = val; }
+/* ==========================================================================
+   العقود — من عرض السعر لعقد رسمي، طباعة يدوية، توقيع آسكون، وتوقيع الزبون أونلاين
+   ========================================================================== */
+const CT_ST = {draft: ['مسودة', ''], sent: ['انبعت للتوقيع', 'blue'], signed: ['وقّع الزبون', 'gold'], active: ['نافذ', 'pos'], void: ['ملغى', 'neg']};
+const ctNo = c => 'SC-' + (c.at ? c.at.slice(0, 4) : TODAY.slice(0, 4)) + '-' + String(c.seq || 0).padStart(3, '0');
+const ctTpl = () => S.ctTpl || (window.AskonContract && window.AskonContract.DEFAULT);
+const ctLogo = () => { const l = byId('app').querySelector('.side-brand svg.logo'); return l ? l.outerHTML : ''; };
+const ctName = c => { const cl = c.clientId && S.clients.find(x => x.id === c.clientId); return (c.doc && c.doc.p2 && c.doc.p2.name) || (cl ? cl.name : c.toName) || ''; };
+const signUrl = c => location.origin + location.pathname.replace(/[^/]*$/, '') + 'sign.html#' + c.token;
+function ctFresh(src) {
+  const T = ctTpl(), AC = window.AskonContract, q = src || {}, qd = q.doc || {};
+  return {tplVer: T.version, form: T.form || 'SC-001', p1: {...T.p1}, notice: T.notice, preamble: T.preamble, closing: T.closing,
+    clauses: T.clauses.map(c => ({k: c.k, title: c.title, en: c.en || '', body: c.body, opt: !!c.opt, on: c.opt ? c.def !== false : true})),
+    p2: {name: q.name || '', reg: '', addr: '', email: '', rep: q.contact || '', title: ''}, project: q.title || '', date: TODAY, city: 'دمشق',
+    sow: (q.items || [{d: '', q: 1, p: 0}]).map(x => ({d: x.d, q: x.q, p: x.p, on: true})), currency: q.currency || 'USD', rate: +qd.rate || 0, discount: +q.discount || 0,
+    pay: Array.isArray(qd.pay) && qd.pay.length ? qd.pay.map(x => ({pct: x.pct, label: x.label})) : [{pct: 40, label: 'دفعة مقدمة عند توقيع العقد'}, {pct: 40, label: 'عند اعتماد المسودات الأولية'}, {pct: 20, label: 'عند التسليم النهائي'}],
+    phases: Array.isArray(qd.phases) ? qd.phases.map(x => ({name: x.name, when: x.when})) : [], rev: 2, days: 3, excl: AC.EXCL, notes: q.notes || ''};
+}
+function ctDocClean(r) {
+  const s = (v, n) => String(v ?? '').slice(0, n), arr = (a, n) => (Array.isArray(a) ? a : []).slice(0, n); r = r && typeof r === 'object' ? r : {};
+  return {tplVer: s(r.tplVer || 'v4', 20), form: s(r.form || 'SC-001', 20), p1: Object.fromEntries(['name', 'brand', 'reg', 'addr', 'email', 'rep', 'title'].map(k => [k, s((r.p1 || {})[k], 300)])),
+    notice: s(r.notice, 1500), preamble: s(r.preamble, 4000), closing: s(r.closing, 1000),
+    clauses: arr(r.clauses, 40).map(c => ({k: s(c && c.k, 30), title: s(c && c.title, 160), en: s(c && c.en, 120), body: s(c && c.body, 5000), opt: !!(c && c.opt), on: !(c && c.on === false)})),
+    p2: Object.fromEntries(['name', 'reg', 'addr', 'email', 'rep', 'title'].map(k => [k, s((r.p2 || {})[k], 200)])), project: s(r.project, 160), date: isDateStr(r.date) ? r.date.slice(0, 10) : '', city: s(r.city || 'دمشق', 60),
+    sow: arr(r.sow, 80).map(x => ({d: s(x && x.d, 300), q: Math.max(0, +(x && x.q) || 0), p: Math.max(0, +(x && x.p) || 0), on: !(x && x.on === false), added: !!(x && x.added)})),
+    currency: ['USD', 'SYP', 'EUR'].includes(r.currency) ? r.currency : 'USD', rate: Math.max(0, +r.rate || 0), discount: Math.max(0, +r.discount || 0),
+    pay: arr(r.pay, 10).map(x => ({pct: Math.max(0, Math.min(100, +(x && x.pct) || 0)), label: s(x && x.label, 200)})), phases: arr(r.phases, 20).map(x => ({name: s(x && x.name, 160), when: s(x && x.when, 60)})),
+    rev: Math.max(0, Math.min(10, +r.rev || 2)), days: Math.max(1, Math.min(30, +r.days || 3)), excl: s(r.excl, 2000), notes: s(r.notes, 3000)};
+}
+const fromContract = r => ({id: safeId(r.id), seq: +r.seq || 0, quoteId: r.quote_id ? safeId(r.quote_id) : '', clientId: r.client_id ? safeId(r.client_id) : '', projectId: r.project_id ? safeId(r.project_id) : '', toName: String(r.to_name || '').slice(0, 160),
+  status: CT_ST[r.status] ? r.status : 'draft', doc: ctDocClean(r.doc), token: /^[a-f0-9]{36}$/.test(r.sign_token || '') ? r.sign_token : '', clientSig: r.client_sig && typeof r.client_sig === 'object' ? r.client_sig : null,
+  askonSig: r.askon_sig && typeof r.askon_sig === 'object' ? r.askon_sig : null, signedAt: String(r.signed_at || ''), activeAt: String(r.active_at || ''), at: String(r.created_at || '')});
+function renderContracts() {
+  const box = byId('ctBox'); if (!box || !S.me) return;
+  if (!isAdmin()) { box.innerHTML = `<div class="vw-empty">${esc(tr('هالقسم للمدراء بس'))}</div>`; return; }
+  if (!S.v9c) { box.innerHTML = `<div class="ph9"><div><h1>${esc(tr('العقود'))}</h1></div></div><div class="notice">${esc(tr('العقود بتشتغل بعد تحديث الداتابيس (ملف supabase/2026-12-20c-contracts.sql).'))}</div>`; return; }
+  if (S.ctTplEdit) { renderCtTpl(box); return; }
+  if (S.ctKey) { const c = S.contracts.find(x => x.id === S.ctKey); if (c) { renderContract(box, c); return; } S.ctKey = null; S.ctDraft = null; }
+  const f = S.ctFilter || 'all', list = S.contracts.filter(c => f === 'all' || c.status === f), open = S.contracts.filter(c => c.status === 'sent').length;
+  box.innerHTML = `<header class="ph9"><div><h1>${esc(tr('العقود'))}</h1><p class="muted">${esc(tr('عقد تقديم الخدمات (SC-001) — من عرض سعر أو من الصفر. القالب الحالي: {v}', {v: ctTpl().version}))}</p></div><span class="grow"></span>
+    <button type="button" class="btn btn-ghost" data-action="ctTplOpen"><i data-lucide="file-cog"></i><span>${esc(tr('قالب العقد'))}</span></button>
+    <button type="button" class="btn btn-rec" data-action="ctNew"><i data-lucide="plus"></i><span>${esc(tr('عقد جديد'))}</span></button></header>
+    ${open ? `<div class="notice">${esc(tr('في {n} عقود ناطرة توقيع الزبون', {n: open}))}</div>` : ''}
+    <div class="tabs9">${[['all', 'الكل'], ['draft', 'مسودة'], ['sent', 'انبعت للتوقيع'], ['signed', 'وقّع الزبون'], ['active', 'نافذ']].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-action="ctFilter" data-f="${k}">${esc(tr(l))}<em>${k === 'all' ? S.contracts.length : S.contracts.filter(c => c.status === k).length}</em></button>`).join('')}</div>
+    <section class="card9">${list.map(c => { const tot = window.AskonContract.totalOf(c.doc); return `<button type="button" class="row9 q-row" data-action="ctOpen" data-id="${esc(c.id)}"><span class="q-num ltr">${esc(ctNo(c))}</span><span class="r-main"><b>${esc(ctName(c) || tr('بدون زبون'))}</b><small>${esc([c.doc.project, fmtDate(c.at.slice(0, 10)), c.signedAt ? tr('وقّع {d}', {d: fmtDate(c.signedAt.slice(0, 10))}) : ''].filter(Boolean).join(' · '))}</small></span><b class="ltr q-amt">${esc(window.AskonContract.money(tot, c.doc.currency))}</b><span class="pill9 ${CT_ST[c.status][1]}">${esc(tr(CT_ST[c.status][0]))}</span></button>`; }).join('') || `<div class="vw-empty">${esc(tr(S.contracts.length ? 'ما في عقود هون' : 'ما في عقود لسا. من عرض سعر انقبل اكبس «اعمل عقد»، أو «عقد جديد».'))}</div>`}</section>`;
+}
+function renderContract(box, c) {
+  const d = S.ctDraft && S.ctDraft.id === c.id ? S.ctDraft : (S.ctDraft = JSON.parse(JSON.stringify(c))), doc = d.doc, locked = ['signed', 'active', 'void'].includes(d.status), q = d.quoteId && S.quotes.find(x => x.id === d.quoteId), proj = d.projectId && projById(d.projectId);
+  const optCl = doc.clauses.map((x, i) => [x, i]).filter(([x]) => x.opt), AC = window.AskonContract, payT = doc.pay.reduce((a, x) => a + x.pct, 0);
+  const sig = d.clientSig, AS = d.askonSig || (S.brand ? {sign: brandImg('sign'), stamp: brandImg('stamp')} : {});
+  box.innerHTML = `<nav class="crumb"><button type="button" class="link" data-action="ctBack">${esc(tr('العقود'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b class="ltr">${esc(ctNo(d))}</b></nav>
+  <div class="q-bar"><span class="pill9 ${CT_ST[d.status][1]}">${esc(tr(CT_ST[d.status][0]))}</span>${q ? `<button type="button" class="link" data-action="openQuote" data-id="${esc(q.id)}"><i data-lucide="receipt"></i>${esc(qNum(q))}</button>` : ''}${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
+    ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="ctSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
+    <div class="ct-pdf"><button type="button" class="btn btn-ghost sm" data-action="ctPdfMenu"><i data-lucide="file-down"></i>${esc(tr('PDF'))}<i data-lucide="chevron-down"></i></button>${S.ctPdf ? `<div class="ct-pdf-m card9">
+      <button type="button" data-action="ctPrint" data-m="hand"><i data-lucide="pen-line"></i><span><b>${esc(tr('للطباعة والتوقيع باليد'))}</b><small>${esc(tr('خانات توقيع فاضية للطرفين'))}</small></span></button>
+      <button type="button" data-action="ctPrint" data-m="askon"><i data-lucide="stamp"></i><span><b>${esc(tr('موقّع ومختوم من آسكون'))}</b><small>${esc(tr(AS.sign ? 'توقيعك وختمك مطبوعين، والزبون بيوقّع باليد' : 'ارفع التوقيع والختم من عروض الأسعار أول'))}</small></span></button>
+      ${sig && sig.img ? `<button type="button" data-action="ctPrint" data-m="final"><i data-lucide="badge-check"></i><span><b>${esc(tr('النسخة النهائية الموقّعة'))}</b><small>${esc(tr('التوقيعين + سجل التوقيع'))}</small></span></button>` : ''}</div>` : ''}</div>
+    ${d.status === 'draft' ? `<button type="button" class="btn btn-rec sm" data-action="ctSend"><i data-lucide="send"></i>${esc(tr('رابط توقيع للزبون'))}</button>` : ''}
+    ${['draft', 'sent'].includes(d.status) ? `<button type="button" class="btn btn-ghost sm" data-action="ctHand"><i data-lucide="pen-line"></i>${esc(tr('وقّع باليد'))}</button>` : ''}
+    ${d.status === 'signed' ? `<button type="button" class="btn btn-rec sm" data-action="ctActivate"><i data-lucide="check-circle-2"></i>${esc(tr('فعّل العقد'))}</button>` : ''}
+    ${d.status === 'draft' ? `<button type="button" class="icon-btn sm" data-action="ctDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : !['void', 'active'].includes(d.status) ? `<button type="button" class="link danger-txt" data-action="ctVoid">${esc(tr('ألغِ العقد'))}</button>` : ''}</div>
+  ${d.status === 'sent' && d.token ? `<div class="ct-link"><i data-lucide="link"></i><div><b>${esc(tr('رابط التوقيع جاهز — ابعتو للزبون'))}</b><code class="ltr">${esc(signUrl(d))}</code></div><button type="button" class="btn btn-ghost sm" data-action="copyText" data-t="${esc(signUrl(d))}"><i data-lucide="copy"></i>${esc(tr('انسخ'))}</button><a class="btn btn-ghost sm" href="https://wa.me/?text=${encodeURIComponent(tr('مرحبا، هاد رابط عقد آسكون للمراجعة والتوقيع: ') + signUrl(d))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a><button type="button" class="link" data-action="ctUnsend">${esc(tr('رجّعو مسودة'))}</button></div>` : ''}
+  ${sig ? `<div class="ct-signed"><i data-lucide="badge-check"></i><span>${esc(sig.method === 'hand' ? tr('انعلّم موقّع باليد {d}', {d: fmtDate(String(sig.at).slice(0, 10))}) : tr('وقّع {n}{t} إلكترونياً {d}', {n: sig.name, t: sig.title ? ' (' + sig.title + ')' : '', d: new Date(sig.at).toLocaleString(loc())}))}</span></div>` : ''}
+  ${!locked ? `<section class="card9 ct-set"><div class="sec-h"><h2>${esc(tr('إعدادات العقد'))}</h2><span class="muted small">${esc(tr('كل النصوص بالورقة تحت بتتعدّل مباشرة'))}</span></div>
+    <div class="ct-set-g">
+      <div class="ct-opts"><span class="lbl">${esc(tr('بنود إضافية'))}</span>${optCl.map(([x, i]) => `<label class="chk"><input type="checkbox" data-cd="clauses.${i}.on" ${x.on ? 'checked' : ''}><span>${esc(x.title)}</span></label>`).join('')}</div>
+      <div class="ct-nums">
+        <label><span>${esc(tr('جولات التعديل'))}</span><input class="input sm ltr" type="number" min="0" max="10" data-cd="rev" value="${doc.rev}"></label>
+        <label><span>${esc(tr('مهلة المراجعة (أيام عمل)'))}</span><input class="input sm ltr" type="number" min="1" max="30" data-cd="days" value="${doc.days}"></label>
+        <label><span>${esc(tr('العملة'))}</span><select class="input sm" data-cd="currency">${['USD', 'SYP', 'EUR'].map(k => `<option ${doc.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+        ${doc.currency === 'USD' ? `<label><span>${esc(tr('سعر الصرف (اختياري)'))}</span><input class="input sm ltr" type="number" min="0" data-cd="rate" value="${doc.rate || ''}"></label>` : ''}
+        <label><span>${esc(tr('خصم'))}</span><input class="input sm ltr" type="number" min="0" step="0.01" data-cd="discount" value="${doc.discount || 0}"></label>
+      </div>
+      ${doc.clauses.some(x => x.k === 'excl' && x.on) ? `<label class="ct-excl"><span>${esc(tr('المستثنيات (سطر لكل بند، ابدأ بـ •)'))}</span><textarea class="input" rows="4" data-cd="excl">${esc(doc.excl)}</textarea></label>` : ''}
+    </div>
+    ${payT !== 100 ? `<div class="qp-pay-warn">${esc(tr('مجموع الدفعات {t}% — لازم يكون 100%', {t: payT}))}</div>` : ''}
+    <p class="muted small">${esc(tr('الرموز {rev} و {days} و {excl} بالنصوص بتتبدّل لحالها بالأرقام والمستثنيات وقت الطباعة.'))}</p>
+    <p class="muted small ct-legal"><i data-lucide="scale"></i>${esc(tr('العقد نموذج داخلي؛ البنود الإضافية الجديدة (الإنهاء، القوة القاهرة…) لازم يراجعها محامي قبل الاعتماد.'))}</p></section>` : ''}
+  <div class="ct-wrap" id="ctDoc">${AC.render(doc, {edit: !locked, mode: 'screen', no: ctNo(d), logo: ctLogo(), askon: AS, askonSigned: false, client: sig})}</div>
+  <div id="ctPaper" class="ct-paper"></div>`;
+}
+function ctRead() {
+  const d = S.ctDraft; if (!d) return; const doc = d.doc;
+  $$('#ctBox [data-cd]').forEach(el => { const path = el.dataset.cd, v = el.type === 'checkbox' ? el.checked : el.value, ks = path.split('.');
+    let o = doc; for (let i = 0; i < ks.length - 1; i++) { o = o[ks[i]]; if (o == null) return; }
+    const k = ks[ks.length - 1]; o[k] = ['q', 'p', 'pct', 'rate', 'discount', 'rev', 'days'].includes(k) ? Math.max(0, +v || 0) : v; });
+}
+async function ctSave(quiet) {
+  ctRead(); const d = S.ctDraft; if (!d) return false; const doc = ctDocClean(d.doc), nm = doc.p2.name.trim(), mc = nm && S.clients.find(x => x.name.trim().toLowerCase() === nm.toLowerCase());
+  const row = {doc, to_name: nm.slice(0, 160) || null, client_id: mc ? mc.id : (d.clientId || null), updated_at: new Date().toISOString()};
+  if (!(await run(sb.from('contracts').update(row).eq('id', d.id)))) return false; if (!quiet) toast('انحفظ', 'ok'); await refresh(); return true;
+}
+function ctPrint(mode) {
+  const c = S.contracts.find(x => x.id === S.ctKey); if (!c) return; const doc = S.ctDraft && S.ctDraft.id === c.id && !['signed', 'active', 'void'].includes(c.status) ? (ctRead(), ctDocClean(S.ctDraft.doc)) : c.doc;
+  const AS = c.askonSig || {sign: brandImg('sign'), stamp: brandImg('stamp')};
+  if (mode === 'askon' && !AS.sign) { toast('ارفع التوقيع والختم من قسم عروض الأسعار أول', 'err'); return; }
+  byId('ctPaper').innerHTML = window.AskonContract.render(doc, {mode, no: ctNo(c), logo: ctLogo(), askon: AS, client: c.clientSig, hash: c.clientSig && c.clientSig.hash});
+  S.ctPdf = false; document.body.classList.add('print-ct'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-ct'), 800); }, 80);
+}
+/* ---------- محرر قالب العقد ---------- */
+function renderCtTpl(box) {
+  const t = S.ctTplDraft || (S.ctTplDraft = JSON.parse(JSON.stringify(ctTpl())));
+  box.innerHTML = `<nav class="crumb"><button type="button" class="link" data-action="ctTplClose">${esc(tr('العقود'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b>${esc(tr('قالب العقد'))} ${esc(t.version)}</b></nav>
+  <section class="card9 ctt"><div class="sec-h"><h2>${esc(tr('قالب عقد تقديم الخدمات'))}</h2><span class="muted small">${esc(tr('أي تعديل بيعمل إصدار جديد. العقود القديمة بتضل على نسختها.'))}</span></div>
+    <h3>${esc(tr('بيانات آسكون (الطرف الأول)'))}</h3>
+    <div class="ctt-g">${[['name', 'اسم الشركة'], ['brand', 'الاسم التجاري'], ['reg', 'السجل التجاري'], ['email', 'البريد'], ['rep', 'المفوض بالتوقيع'], ['title', 'الصفة'], ['addr', 'العنوان']].map(([k, l]) => `<label class="${k === 'addr' ? 'wide' : ''}"><span>${esc(tr(l))}</span><input class="input sm" data-tt="p1.${k}" value="${esc(t.p1[k] || '')}"></label>`).join('')}</div>
+    <label class="ctt-f"><span>${esc(tr('إشعار الحوكمة'))}</span><textarea class="input" rows="3" data-tt="notice">${esc(t.notice)}</textarea></label>
+    <label class="ctt-f"><span>${esc(tr('التمهيد'))}</span><textarea class="input" rows="4" data-tt="preamble">${esc(t.preamble)}</textarea></label>
+    <h3>${esc(tr('البنود'))}</h3><p class="muted small">${esc(tr('فيك تستعمل {rev} لعدد جولات التعديل، {days} لمهلة المراجعة، {excl} لقائمة المستثنيات. السطر اللي ببلش بـ • بيصير نقطة.'))}</p>
+    <div class="ctt-cls">${t.clauses.map((c, i) => `<div class="ctt-cl"><div class="ctt-cl-h"><span class="ltr">${pad(i + 1)}</span><input class="input sm" data-tt="clauses.${i}.title" value="${esc(c.title)}" placeholder="${esc(tr('عنوان البند'))}"><input class="input sm ltr" data-tt="clauses.${i}.en" value="${esc(c.en || '')}" placeholder="English"><label class="chk"><input type="checkbox" data-tt="clauses.${i}.opt" ${c.opt ? 'checked' : ''}><span>${esc(tr('اختياري'))}</span></label>${c.opt ? `<label class="chk"><input type="checkbox" data-tt="clauses.${i}.def" ${c.def !== false ? 'checked' : ''}><span>${esc(tr('مفعّل افتراضياً'))}</span></label>` : ''}<span class="grow"></span><button type="button" class="icon-btn sm" data-action="cttMove" data-i="${i}" data-d="-1" aria-label="${esc(tr('لفوق'))}"><i data-lucide="arrow-up"></i></button><button type="button" class="icon-btn sm" data-action="cttMove" data-i="${i}" data-d="1" aria-label="${esc(tr('لتحت'))}"><i data-lucide="arrow-down"></i></button><button type="button" class="icon-btn sm" data-action="cttDel" data-i="${i}" aria-label="${esc(tr('احذف'))}"><i data-lucide="trash-2"></i></button></div><textarea class="input" rows="4" data-tt="clauses.${i}.body">${esc(c.body)}</textarea></div>`).join('')}</div>
+    <button type="button" class="link q-addrow" data-action="cttAdd"><i data-lucide="plus"></i>${esc(tr('بند جديد'))}</button>
+    <label class="ctt-f"><span>${esc(tr('نص الختام قبل التوقيع'))}</span><textarea class="input" rows="2" data-tt="closing">${esc(t.closing)}</textarea></label>
+    <div class="go-acts"><button type="button" class="btn btn-rec" data-action="cttSave"><i data-lucide="save"></i>${esc(tr('احفظ كإصدار جديد'))}</button><button type="button" class="btn btn-ghost" data-action="ctTplClose">${esc(tr('إلغاء'))}</button></div></section>`;
+}
+function cttRead() { const t = S.ctTplDraft; if (!t) return; $$('[data-tt]').forEach(el => { const ks = el.dataset.tt.split('.'), v = el.type === 'checkbox' ? el.checked : el.value; let o = t; for (let i = 0; i < ks.length - 1; i++) { o = o[ks[i]]; if (o == null) return; } o[ks[ks.length - 1]] = v; }); }
 function qRead() {
   const d = S.qDraft; if (!d) return;
   $$('#qDoc [data-q]').forEach(el => { const k = el.dataset.q; d[k] = k === 'discount' ? Math.max(0, +el.value || 0) : el.value; });
@@ -2992,7 +3111,8 @@ async function loadV9() {
     if (g.error || sh.error || b.error || ci.error) throw g.error || sh.error || b.error || ci.error;
     S.gear = g.data.map(fromGear); S.shoots = sh.data.map(fromShoot); S.bookings = b.data.map(fromBooking); S.content = ci.data.map(fromContent); S.cLinks = cl.error ? [] : cl.data.map(fromCLink); S.v9 = true;
     const tp = await sb.from('shoot_templates').select('*').order('created_at'); S.v9t = !tp.error; S.shTpls = tp.error ? [] : tp.data.map(r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 80), shots: (Array.isArray(r.shots) ? r.shots : []).filter(x => x && x.text).map(cleanShot), cam: cleanCam(r.cam), icon: /^[a-z0-9-]{1,30}$/.test(r.icon || '') ? r.icon : 'bookmark', by: r.created_by ? safeId(r.created_by) : ''}));
-    if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); if (!q.error && q.data.length) S.qDocCol = 'doc' in q.data[0]; if (!S.brand) { const br = await sb.from('brand_assets').select('key,data'); S.brand = {}; if (!br.error) br.data.forEach(r => { if (r.key === 'sign' || r.key === 'stamp') S.brand[r.key] = r.data; }); } }
+    if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); if (!q.error && q.data.length) S.qDocCol = 'doc' in q.data[0]; { const [ct, tp] = await Promise.all([sb.from('contracts').select('*').order('seq', {ascending: false}), sb.from('contract_templates').select('*').order('created_at', {ascending: false}).limit(1)]); S.v9c = !ct.error; S.contracts = ct.error ? [] : ct.data.map(fromContract); S.ctTpl = !tp.error && tp.data.length && tp.data[0].body && Array.isArray(tp.data[0].body.clauses) ? {...tp.data[0].body, version: String(tp.data[0].version)} : null; }
+      if (!S.brand) { const br = await sb.from('brand_assets').select('key,data'); S.brand = {}; if (!br.error) br.data.forEach(r => { if (r.key === 'sign' || r.key === 'stamp') S.brand[r.key] = r.data; }); } }
   } catch (e) { S.v9 = false; }
 }
 async function loadV6() {
@@ -3047,6 +3167,7 @@ function renderStudio() {
   S.content.filter(ci => ci.status === 'ready' && ci.date >= TODAY && (isAdmin() || ci.ownerId === S.me)).slice(0, 3).forEach(ci => { const c = S.clients.find(x => x.id === ci.clientId); att.push({ic: 'layout-grid', cls: '', html: `<b>${esc(tr('محتوى ناطر مراجعة: {t}', {t: ci.title}))}</b><small>${esc([c ? c.name : '', fmtDate(ci.date)].filter(Boolean).join(' · '))}</small>`, act: `data-action="editContent" data-id="${esc(ci.id)}"`}); });
   if (late.length > 4) att.push({ic: 'list', cls: 'hot', html: `<b>${esc(tr('و{n} متأخرات كمان', {n: late.length - 4}))}</b>`, act: 'data-action="view" data-view="agenda"'});
   myAlerts().slice(0, 4).forEach(a => { const it = S.tasks.find(x => x.id === a.taskId); const w = mem(a.actor);
+    if (a.kind === 'contract' && a.meta && a.meta.contract) { att.push({ic: 'file-signature', cls: 'pos', html: `<b>${esc(a.detail.slice(0, 90))}</b><small>${esc(tr('فعّل العقد من صفحة العقود'))}</small>`, act: `data-action="ctOpen" data-id="${esc(a.meta.contract)}"`}); return; }
     if (a.kind === 'shoot' && a.meta && a.meta.shoot) { att.push({ic: a.meta.what === 'gear' ? 'alert-triangle' : 'clapperboard', cls: a.meta.what === 'gear' ? 'neg' : '', html: `<b>${esc(alertLine(a))}</b><small>${esc(a.detail.slice(0, 90))}</small>`, act: `data-action="openShoot" data-id="${esc(a.meta.shoot)}"`}); return; }
     if (it) att.push({ic: a.kind === 'mention' ? 'at-sign' : 'message-circle', cls: '', html: `<b>${esc(alertLine(a))}</b><small>${esc(it.title)}${a.detail && ['mention', 'comment'].includes(a.kind) ? ' — ' + esc(a.detail.slice(0, 70)) : ''}</small>`, act: `data-action="openTask" data-id="${esc(it.id)}"`});
     else if (a.projectId) att.push({ic: a.kind === 'client_approved' ? 'badge-check' : 'message-square-quote', cls: a.kind === 'client_approved' ? 'pos' : 'gold', html: `<b>${esc(alertLine(a))}</b><small>${esc(a.detail.slice(0, 90))}</small>`, act: `data-action="openReviewFromAct" data-p="${esc(a.projectId)}" data-a="${esc((a.meta && a.meta.asset) || '')}"`}); });
@@ -3557,6 +3678,44 @@ const A = {
   openQuote: el => { byId('searchPop').hidden = true; S.quoteKey = el.dataset.id; S.qDraft = null; if (S.view !== 'quotes') setView('quotes'); else { renderQuotes(); icons(); } window.scrollTo({top: 0}); },
   quoteBack: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); S.quoteKey = null; S.qDraft = null; renderQuotes(); icons(); },
   quotesOf: el => { const c = S.clients.find(x => x.id === el.dataset.id); S.qFilter = 'all'; S.qSearch = c ? c.name : ''; S.quoteKey = null; setView('quotes'); },
+  ctFilter: el => { S.ctFilter = el.dataset.f; renderContracts(); icons(); },
+  ctOpen: el => { byId('searchPop').hidden = true; S.ctKey = el.dataset.id; S.ctDraft = null; S.ctPdf = false; if (S.view !== 'contracts') setView('contracts'); else { renderContracts(); icons(); } window.scrollTo({top: 0}); },
+  ctBack: async () => { if (S.ctDraft && S.ctDraft.status === 'draft') await ctSave(true); S.ctKey = null; S.ctDraft = null; renderContracts(); icons(); },
+  ctNew: async () => { if (!isAdmin()) return; const d = await run(sb.from('contracts').insert({doc: ctFresh({})})); if (!d) return; await refresh(); A.ctOpen({dataset: {id: d[0].id}}); setTimeout(() => { const n = $('[data-cd="p2.name"]'); if (n) n.focus(); }, 80); },
+  ctFromQuote: async el => { const q = S.quotes.find(x => x.id === el.dataset.id); if (!q) return; const ex = S.contracts.find(c => c.quoteId === q.id && c.status !== 'void'); if (ex) { A.ctOpen({dataset: {id: ex.id}}); return; }
+    if (S.qDraft && S.qDraft.id === q.id && q.status !== 'accepted') await qSave(true); const qq = S.quotes.find(x => x.id === q.id) || q, cl = qq.clientId && S.clients.find(x => x.id === qq.clientId);
+    const doc = ctFresh({name: cl ? cl.name : qq.toName, contact: qq.toContact, title: qq.title, items: qq.items, currency: qq.currency, discount: qq.discount, notes: qq.notes, doc: qq.doc});
+    const d = await run(sb.from('contracts').insert({quote_id: qq.id, client_id: qq.clientId || null, project_id: qq.projectId || null, to_name: doc.p2.name || null, doc})); if (!d) return; toast('انعمل العقد من عرض السعر', 'ok'); await refresh(); A.ctOpen({dataset: {id: d[0].id}}); },
+  ctSave: () => ctSave(),
+  ctPdfMenu: () => { ctRead(); S.ctPdf = !S.ctPdf; renderContracts(); icons(); },
+  ctPrint: el => ctPrint(el.dataset.m),
+  ctSowAdd: () => { ctRead(); S.ctDraft.doc.sow.push({d: '', q: 1, p: 0, on: true, added: true}); renderContracts(); icons(); const r = $$('[data-cd$=".d"]'); if (r.length) r[r.length - 1].focus(); },
+  ctSowDel: el => { ctRead(); S.ctDraft.doc.sow.splice(+el.dataset.i, 1); renderContracts(); icons(); },
+  ctPayAdd: () => { ctRead(); S.ctDraft.doc.pay.push({pct: 0, label: ''}); renderContracts(); icons(); },
+  ctPayDel: el => { ctRead(); S.ctDraft.doc.pay.splice(+el.dataset.i, 1); renderContracts(); icons(); },
+  ctPhAdd: () => { ctRead(); S.ctDraft.doc.phases.push({name: '', when: ''}); renderContracts(); icons(); },
+  ctPhDel: el => { ctRead(); S.ctDraft.doc.phases.splice(+el.dataset.i, 1); renderContracts(); icons(); },
+  ctSend: async () => { if (!(await ctSave(true))) return; const c = S.contracts.find(x => x.id === S.ctKey); if (!c) return;
+    if (!c.doc.p2.name.trim()) { toast('اكتب اسم الطرف الثاني أول', 'err'); return; }
+    const tok = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, '0')).join(''), as = brandImg('sign') ? {sign: brandImg('sign'), stamp: brandImg('stamp')} : null;
+    if (await run(sb.from('contracts').update({status: 'sent', sign_token: tok, askon_sig: as, updated_at: new Date().toISOString()}).eq('id', c.id))) { S.ctDraft = null; toast('الرابط جاهز — انسخو وابعتو للزبون', 'ok'); await refresh(); } },
+  ctUnsend: () => confirmBox('رجّع مسودة', 'رابط التوقيع بيوقف، وبترجع تقدر تعدّل العقد.', async () => { if (await run(sb.from('contracts').update({status: 'draft', sign_token: null, updated_at: new Date().toISOString()}).eq('id', S.ctKey))) { S.ctDraft = null; await refresh(); } }, 'رجّع'),
+  ctHand: () => confirmBox('وقّع باليد', 'بتعلّم العقد إنو انطبع ووقّعو الطرفين ع الورق. احتفظ بالنسخة الورقية المختومة.', async () => { if (S.ctDraft && S.ctDraft.status === 'draft' && !(await ctSave(true))) return;
+    if (await run(sb.from('contracts').update({status: 'signed', sign_token: null, client_sig: {method: 'hand', at: new Date().toISOString(), by: S.me}, signed_at: new Date().toISOString(), updated_at: new Date().toISOString()}).eq('id', S.ctKey))) { S.ctDraft = null; toast('انعلّم موقّع', 'ok'); await refresh(); } }, 'علّم موقّع'),
+  ctActivate: async () => { const c = S.contracts.find(x => x.id === S.ctKey); if (!c) return; const first = c.doc.pay[0];
+    if (!(await run(sb.from('contracts').update({status: 'active', active_at: new Date().toISOString(), updated_at: new Date().toISOString()}).eq('id', c.id)))) return;
+    if (c.projectId) { try { await sb.from('projects').update({pay_due: TODAY, pay_note: first ? tr('{l} ({p}%) — عقد {n}', {l: first.label, p: first.pct, n: ctNo(c)}).slice(0, 200) : ctNo(c)}).eq('id', c.projectId); } catch (e) {} }
+    S.ctDraft = null; toast(c.projectId ? 'العقد نافذ ✓ وانسجلت الدفعة الأولى بالمشروع' : 'العقد نافذ ✓', 'ok'); await refresh(); },
+  ctVoid: () => confirmBox('إلغاء العقد', 'بيصير العقد ملغى ورابط التوقيع بيوقف. ما بينحذف من السجل.', async () => { if (await run(sb.from('contracts').update({status: 'void', sign_token: null, updated_at: new Date().toISOString()}).eq('id', S.ctKey))) { S.ctDraft = null; await refresh(); } }, 'ألغِ'),
+  ctDelete: () => confirmBox('حذف العقد', 'بينحذف العقد نهائياً.', async () => { if (await run(sb.from('contracts').delete().eq('id', S.ctKey))) { S.ctKey = null; S.ctDraft = null; toast('انحذف'); await refresh(); } }, 'حذف'),
+  ctTplOpen: () => { S.ctTplEdit = true; S.ctTplDraft = null; renderContracts(); icons(); },
+  ctTplClose: () => { S.ctTplEdit = false; S.ctTplDraft = null; renderContracts(); icons(); },
+  cttAdd: () => { cttRead(); S.ctTplDraft.clauses.splice(S.ctTplDraft.clauses.length - 1, 0, {k: 'c' + Date.now().toString(36), title: '', en: '', body: '', opt: true, def: true}); renderContracts(); icons(); },
+  cttDel: el => { cttRead(); S.ctTplDraft.clauses.splice(+el.dataset.i, 1); renderContracts(); icons(); },
+  cttMove: el => { cttRead(); const l = S.ctTplDraft.clauses, i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; renderContracts(); icons(); },
+  cttSave: async () => { cttRead(); const t = S.ctTplDraft; t.clauses = t.clauses.filter(c => c.title.trim() && c.body.trim()); if (!t.clauses.length) { toast('لازم يكون في بنود', 'err'); return; }
+    const m = /^v(\d+)/.exec(ctTpl().version || 'v4'), ver = 'v' + ((m ? +m[1] : 4) + 1); const body = {...t, version: ver};
+    if (await run(sb.from('contract_templates').insert({version: ver, body}))) { S.ctTplEdit = false; S.ctTplDraft = null; toast(tr('انحفظ القالب {v}', {v: ver}), 'ok'); await refresh(); } },
   qMode: el => { if (!S.qDraft) return; qRead(); S.qDraft.doc.mode = el.dataset.m === 'full' ? 'full' : 'quick'; if (S.qDraft.doc.mode === 'full') qpFill(S.qDraft.doc); renderQuotes(); icons(); },
   qpSec: el => { qRead(); const h = S.qDraft.doc.hide, k = el.dataset.k, i = h.indexOf(k); if (i >= 0) h.splice(i, 1); else h.push(k); renderQuotes(); icons(); },
   qpAdd: el => { qRead(); const doc = S.qDraft.doc, k = el.dataset.k; if (k === 'challenges') doc.challenges.push(''); else if (k === 'phases') doc.phases.push({name: tr('مرحلة جديدة'), en: '', act: '', out: '', when: ''}); else if (k === 'pay') doc.pay.push({pct: 0, label: ''}); renderQuotes(); icons(); },
@@ -3599,6 +3758,8 @@ document.addEventListener('click', e => {
   const fn = A[el.dataset.action]; if (fn) { fn(el, e); }
 });
 document.addEventListener('change', e => {
+  if (e.target.closest && e.target.closest('#ctBox') && e.target.dataset.cd && S.ctDraft && (e.target.type === 'number' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT' || e.target.type === 'date')) { ctRead(); const y = window.scrollY; renderContracts(); icons(); window.scrollTo(0, y); return; }
+  if (e.target.closest && e.target.closest('.ctt') && e.target.type === 'checkbox') { cttRead(); renderContracts(); icons(); return; }
   if (e.target.dataset && e.target.dataset.sf) { const el = e.target; if (el.dataset.sf.endsWith('.prio')) { el.dataset.v = el.value === 'إذا لحقنا' ? 'nice' : 'must'; } shFieldX(el); return; }
   if (e.target.dataset && e.target.dataset.go) { goField(e.target); return; }
   if (e.target.closest && e.target.closest('#qDoc') && S.qDraft && (e.target.type === 'number' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT')) { qRead(); const y = window.scrollY; renderQuotes(); icons(); window.scrollTo(0, y); return; }

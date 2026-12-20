@@ -17,14 +17,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261220tp">
+<link rel="stylesheet" href="styles.css?v=20261220ct">
+<link rel="stylesheet" href="contract.css?v=20261220ct">
 <link rel="stylesheet" href="finance.css?v=20261207b">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="i18n.js"></script>
-<script src="app.js?v=20261220tp" defer></script>
-<script src="finance.js?v=20261220tp" defer></script>
+<script src="contract.js?v=20261220ct" defer></script>
+<script src="app.js?v=20261220ct" defer></script>
+<script src="finance.js?v=20261220ct" defer></script>
 </head>
 <body class="auth-pending role-member v9">
 <noscript><p class="noscript">يتطلب هذا النظام تفعيل JavaScript.</p></noscript>
@@ -62,6 +64,7 @@
       <button type="button" class="nav-item" data-action="view" data-view="content"><i data-lucide="layout-grid"></i><span>المحتوى</span></button>
       <button type="button" class="nav-item" data-action="view" data-view="ideas"><i data-lucide="lightbulb"></i><span>الأفكار</span><em id="badgeIdeas" hidden>0</em></button>
       <button type="button" class="nav-item" data-action="view" data-view="quotes" hidden><i data-lucide="receipt"></i><span>عروض الأسعار</span></button>
+      <button type="button" class="nav-item" data-action="view" data-view="contracts" hidden><i data-lucide="file-signature"></i><span>العقود</span></button>
       <div class="side-sep"></div>
       <button type="button" class="nav-item" id="navFinance" data-action="view" data-view="finance" hidden><i data-lucide="wallet"></i><span>المالية</span></button>
       <button type="button" class="nav-item nav-admin" data-action="view" data-view="admin" hidden><i data-lucide="shield"></i><span>الإدارة</span><em id="badgeAdmin" class="hot" hidden>0</em></button>
@@ -101,6 +104,7 @@
       <section class="view" id="view-ideas" aria-label="الأفكار"><div id="ideasBox"></div></section>
       <section class="view" id="view-agenda" aria-label="الأجندة"><div id="agendaBox"></div></section>
       <section class="view" id="view-quotes" aria-label="عروض الأسعار"><div id="quotesBox"></div></section>
+      <section class="view" id="view-contracts" aria-label="العقود"><div id="ctBox"></div></section>
       <section class="view" id="view-admin" aria-label="الإدارة"><div id="adminBox"></div></section>
       <section class="view" id="view-finance" aria-label="المالية"><div id="finBox"></div></section>
     </main>
@@ -122,6 +126,7 @@
         <button type="button" class="nav-item sg" data-action="view" data-view="content"><i data-lucide="layout-grid"></i><span>المحتوى</span></button>
         <button type="button" class="nav-item sg" data-action="view" data-view="ideas"><i data-lucide="lightbulb"></i><span>الأفكار</span></button>
         <button type="button" class="nav-item sg" data-action="view" data-view="quotes" hidden><i data-lucide="receipt"></i><span>عروض الأسعار</span></button>
+        <button type="button" class="nav-item sg" data-action="view" data-view="contracts" hidden><i data-lucide="file-signature"></i><span>العقود</span></button>
         <button type="button" class="nav-item sg nav-fin" data-action="view" data-view="finance" hidden><i data-lucide="wallet"></i><span>المالية</span></button>
         <button type="button" class="nav-item sg nav-admin" data-action="view" data-view="admin" hidden><i data-lucide="shield"></i><span>الإدارة</span></button>
       </div>
