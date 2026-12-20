@@ -15,7 +15,7 @@
       var paper = AC.render(d.doc || {}, {mode: signed ? 'final' : (d.askon_sig && d.askon_sig.sign ? 'askon' : 'screen'), no: no(d), logo: logo, askon: d.askon_sig || {}, client: d.client_sig, hash: d.hash});
       box.innerHTML = '<div class="sg-bar"><div><b>' + esc(no(d)) + '</b><span>' + esc(signed ? 'وقّعتو العقد ✓ — نسخة نهائية' : 'اقرؤوا العقد للآخر، وبعدين وقّعوا تحت') + '</span></div><button type="button" class="sg-btn ghost" id="sgPrint">' + (signed ? 'احفظ PDF / اطبع' : 'اطبع للمراجعة') + '</button></div>' +
         '<div class="sg-paper">' + paper + '</div>' + (signed ? '<div class="sg-done"><b>شكراً لكن ✓</b><span>انحفظ توقيعكن، ووصل إشعار لآسكون. فيكن تحفظوا نسخة PDF من الزر فوق.</span></div>' : signPanel(d));
-      document.getElementById('sgPrint').onclick = function () { window.print(); };
+      document.getElementById('sgPrint').onclick = function () { var t = document.title; document.title = 'AskON ' + no(d) + (signed ? ' — نسخة نهائية موقّعة' : ''); window.print(); setTimeout(function () { document.title = t; }, 1500); };
       if (!signed) bindPad();
     }).catch(function () { gone('في مشكلة بالاتصال، جرّبوا كمان شوي'); });
   }

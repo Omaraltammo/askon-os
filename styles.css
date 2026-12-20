@@ -2149,3 +2149,19 @@ html[dir=rtl] .qp-ch li{border-radius:8px 0 0 8px}
   body.print-ct .ct-paper{display:block!important}
 }
 .ct-port{grid-column:1/-1}
+
+/* ===== طباعة موحّدة A4 لكل شي بينطبع من الموقع ===== */
+#cfMsg{white-space:pre-line}
+@page{size:A4 portrait;margin:14mm 13mm}
+@media print{
+  html,body{width:auto!important;min-width:0!important;height:auto!important;background:#fff!important;color:#000}
+  body.printing *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.printing .side,body.printing .topline,body.printing .tabbar,body.printing .toasts,body.printing .demo-flag,body.printing .modal,body.printing .sheet,body.printing #moreSheet,body.printing .search-pop{display:none!important}
+  body.printing .app9,body.printing .shell,body.printing .main9{display:block!important;margin:0!important;padding:0!important;max-width:none!important;width:auto!important;overflow:visible!important}
+  body.printing img,body.printing svg{max-width:100%}
+  body.printing table{width:100%}
+  body.printing thead{display:table-header-group}
+  body.printing tr,body.printing .card9r,body.printing .tpl-card{break-inside:avoid}
+  body.print-q .q-doc:not(.qp){padding:0!important;border:0!important;box-shadow:none!important;max-width:none!important}
+  body.print-weekly .wk-sheet{max-width:none;padding:0}
+}

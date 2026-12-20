@@ -785,6 +785,18 @@ const syncScroll = () => document.body.classList.toggle('no-scroll', drawerOpen(
 function openModal(id) { byId(id).classList.add('open'); syncScroll(); icons(); }
 function closeModal(id) { byId(id).classList.remove('open'); syncScroll(); }
 function closeAllLayers() { $$('.modal.open').forEach(m => m.classList.remove('open')); byId('notifWrap').classList.remove('open'); byId('searchPop').hidden = true; syncScroll(); }
+/* ---------- طباعة موحّدة: A4 + اسم ملف واضح + تذكير بالإعدادات أول مرة ---------- */
+const isSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+function printDoc(cls, name) {
+  const go = () => {
+    const old = document.title, fn = String(name || 'AskON').replace(/[\\/:*?"<>|#]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+    document.title = fn; document.body.classList.add('printing', cls);
+    const done = () => { document.title = old; document.body.classList.remove('printing', cls); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 80);
+  };
+  if (store.get('askon_print_ok') === '1') { go(); return; }
+  confirmBox('إعدادات الطباعة / PDF', (isSafari ? 'من Safari: اختار حجم الورق A4 من القائمة.\n' : '') + 'الحجم: A4 (مضبوط لحالو)\nالهوامش: Default (افتراضي)\nالمقياس: 100%\nفعّل «Background graphics / الخلفيات» لتطلع الألوان والختم\nلتحفظ PDF: الوجهة «Save as PDF»', () => { store.set('askon_print_ok', '1'); go(); }, 'تمام، اطبع');
+}
 function confirmBox(title, msg, cb, ok) {
   byId('cfTitle').textContent = tr(title); byId('cfMsg').textContent = tr(msg); byId('cfOk').textContent = tr(ok || 'تأكيد'); confirmCb = cb; openModal('confirmModal');
 }
@@ -2499,7 +2511,8 @@ function ctPrint(mode) {
   const AS = c.askonSig || {sign: brandImg('sign'), stamp: brandImg('stamp')};
   if (mode === 'askon' && !AS.sign) { toast('ارفع التوقيع والختم من قسم عروض الأسعار أول', 'err'); return; }
   byId('ctPaper').innerHTML = window.AskonContract.render(doc, {mode, no: ctNo(c), logo: ctLogo(), askon: AS, client: c.clientSig, hash: c.clientSig && c.clientSig.hash});
-  S.ctPdf = false; document.body.classList.add('print-ct'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-ct'), 800); }, 80);
+  S.ctPdf = false; renderContracts(); icons(); byId('ctPaper').innerHTML = window.AskonContract.render(doc, {mode, no: ctNo(c), logo: ctLogo(), askon: AS, client: c.clientSig, hash: c.clientSig && c.clientSig.hash});
+  printDoc('print-ct', `AskON ${ctNo(c)} ${ctName(c)} — ${tr({hand: 'للتوقيع باليد', askon: 'موقّع من آسكون', final: 'نسخة نهائية موقّعة'}[mode])}`);
 }
 /* ---------- محرر قالب العقد ---------- */
 function renderCtTpl(box) {
@@ -3572,7 +3585,7 @@ const A = {
   newProjectFor: el => openComposer('project', {clientId: el.dataset.id}), setPStatus: el => setProjectStatus(el.dataset.id, el.dataset.s),
   msToggle: el => msToggle(el.dataset.id), msDel: el => msDel(el.dataset.id), msAdd: () => msAdd(), editBrief: () => { S.briefEdit = true; renderProjects(); icons(); }, saveBrief, cancelBrief: () => { S.briefEdit = false; renderProjects(); icons(); },
   toggleBlocked: el => toggleBlocked(el.dataset.id), showAllDone: () => { S.showAllDone = !S.showAllDone; renderProjects(); icons(); },
-  weekOff: el => { S.weekOff = +el.dataset.o; renderAdmin(); icons(); }, printWeekly: () => { document.body.classList.add('print-weekly'); window.print(); setTimeout(() => document.body.classList.remove('print-weekly'), 500); },
+  weekOff: el => { S.weekOff = +el.dataset.o; renderAdmin(); icons(); }, printWeekly: () => { printDoc('print-weekly', tr('AskON — التقرير الأسبوعي')); },
   pushToggle,
   closeProject: () => { const p = curProject(); S.projKey = null; if (p && p.clientId) S.clientKey = p.clientId; renderProjects(); icons(); window.scrollTo({top: 0}); },
   cmpKindSw: el => { const t = byId('cmpInput').value; C.dirty = false; openComposer(el.dataset.k, {switch: true, text: t, title: t, name: t}); },
@@ -3659,10 +3672,10 @@ const A = {
     if (await shPatch(sh, {files: f, status: 'filed'}, true)) { if (f.editor) await shNotify(sh, [f.editor], tr('ملفات «{t}» جاهزة للمونتاج — {w}', {t: sh.title, w: f.where}), 'files'); toast('انسلمت للمونتاج ✓', 'ok'); shRerender(); } },
   filesUnready: () => confirmBox('ارجاع التسليم', 'بيرجع التسليم لعندك، والمونتير ما عاد يشوفو بصفحتو.', async () => { const sh = S.shoots.find(x => x.id === S.shootKey); if (sh && await shPatch(sh, {files: {...sh.files, ready: false, readyAt: '', edSt: ''}, status: 'done'}, true)) shRerender(); }, 'رجّع'),
   shPrint: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const pp = byId('csPaper'); if (!pp) return; pp.innerHTML = shPaper(sh, el.dataset.m === 'gear' ? 'gear' : 'sheet');
-    document.body.classList.add('print-cs'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-cs'), 800); }, 60); },
+    printDoc('print-cs', `AskON ${el.dataset.m === 'gear' ? tr('قائمة معدات') : tr('ورقة تصوير')} ${sh.title} ${sh.date}`); },
   shotToggle: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i; saveShots(sh, sh.shots.map((x, j) => j === i ? {...x, done: !x.done} : x)); },
   shotDel: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i; S.shotOpen = null; S.lastDel = {sh: sh.id, x: sh.shots[i], i}; toast(tr('انحذفت اللقطة'), 'ok', {label: tr('تراجع'), action: 'shotUndo'}); saveShots(sh, sh.shots.filter((x, j) => j !== i)); },
-  shareShoot: el => shareShoot(el.dataset.id), printPage: () => window.print(),
+  shareShoot: el => shareShoot(el.dataset.id), printPage: () => printDoc('print-any', document.title),
   newContent: () => openComposer('content', {clientId: S.view === 'content' ? S.contentClient : ''}), newContentOn: el => openComposer('content', {due: el.dataset.d, clientId: S.view === 'content' ? S.contentClient : S.clientKey || ''}), editContent: el => openComposer('content', {id: el.dataset.id}),
   contentClient: el => { S.contentClient = el.dataset.id; renderContent(); icons(); },
   contentMonth: el => { const d = +el.dataset.d; if (!d) S.contentMonth = ''; else { const [y, m] = (S.contentMonth || TODAY.slice(0, 7)).split('-').map(Number), n = new Date(y, m - 1 + d, 1); S.contentMonth = `${n.getFullYear()}-${pad(n.getMonth() + 1)}`; } renderContent(); icons(); },
@@ -3723,7 +3736,7 @@ const A = {
   qpDel: el => { qRead(); const [k, i] = el.dataset.i.split('.'), a = S.qDraft.doc[k]; if (Array.isArray(a)) a.splice(+i, 1); renderQuotes(); icons(); },
   brandToggle: () => { S.brandOpen = !S.brandOpen; renderQuotes(); icons(); },
   qFilter: el => { S.qFilter = el.dataset.f; renderQuotes(); icons(); },
-  qSave: () => qSave(), qAccept, qPrint: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); document.body.classList.add('print-q'); window.print(); setTimeout(() => document.body.classList.remove('print-q'), 800); },
+  qSave: () => qSave(), qAccept, qPrint: async () => { if (S.qDraft && S.qDraft.status !== 'accepted') await qSave(true); { const q = S.qDraft || S.quotes.find(x => x.id === S.quoteKey) || {}; printDoc('print-q', `AskON ${q.doc && q.doc.mode === 'full' ? qpNum(q) : qNum(q)} ${qName(q) || ''} ${q.title || ''}`); } },
   qAddItem: () => { qRead(); S.qDraft.items.push({d: '', q: 1, p: 0}); renderQuotes(); icons(); const ins = $$('#qDoc [data-k="d"]'); if (ins.length) ins[ins.length - 1].focus(); },
   qDelItem: el => { qRead(); S.qDraft.items.splice(+el.dataset.i, 1); renderQuotes(); icons(); },
   qStatus: async el => { if (!(await qSave(true))) return; if (await run(sb.from('quotes').update({status: el.dataset.s, updated_at: new Date().toISOString()}).eq('id', S.quoteKey))) { S.qDraft = null; toast('انحفظ', 'ok'); await refresh(); } },
