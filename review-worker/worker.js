@@ -77,11 +77,11 @@ async function signedUrl(env, origin, key, name, dl) {
 }
 async function serveMedia(env, req, url, k) {
   const e = +url.searchParams.get('e'), d = url.searchParams.get('d') === '1', n = url.searchParams.get('n') || '', s = url.searchParams.get('s') || '';
-  if (!e || e < Date.now() / 1000) return text('الرابط انتهى، حدّث الصفحة', 403);
+  if (!e || e < Date.now() / 1000) return text('انتهت صلاحية الرابط، حدّث الصفحة', 403);
   if (s !== await hmac(env, `${k}|${e}|${d ? 1 : 0}|${n}`)) return text('رابط غير صالح', 403);
   const key = strUnb64u(k);
   const obj = await env.BUCKET.get(key, {range: req.headers, onlyIf: req.headers});
-  if (!obj) return text('الملف مو موجود', 404);
+  if (!obj) return text('الملف غير موجود', 404);
   const h = new Headers();
   obj.writeHttpMetadata(h);
   h.set('etag', obj.httpEtag); h.set('accept-ranges', 'bytes'); h.set('cache-control', 'private, max-age=3600');
@@ -136,12 +136,12 @@ async function sendPush(env, sub, msg) {
 const OS = env => env.OS_ORIGIN || 'https://os.askonltd.com';
 const fmtT = t => { t = Math.max(0, Math.floor(+t || 0)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 function pushText(env, a) {
-  const who = a.actor || 'حدا', t = a.title || '';
+  const who = a.actor || 'أحد الأعضاء', t = a.title || '';
   const m = {
-    mention: [`${who} ذكرك`, a.detail], assigned: [`${who} أسندلك شغلة`, t], comment: [`${who} علّق`, `${t}: ${a.detail}`],
+    mention: [`${who} ذكرك`, a.detail], assigned: [`${who} أسند إليك مهمة`, t], comment: [`${who} علّق`, `${t}: ${a.detail}`],
     client_comment: [`ملاحظة من ${who} على «${(a.meta && a.meta.asset_title) || t}»`, `${fmtT(a.meta && a.meta.t)} — ${a.detail}`],
     client_approved: [`${who} وافق على «${(a.meta && a.meta.asset_title) || a.detail}» ✓`, t],
-    approved: ['تفعّل مشروعك ✓', a.detail], rejected: ['اقتراحك انرفض', a.detail], proposed: [`${who} اقترح مشروع`, a.detail], review_ready: [`نسخة جديدة جاهزة: ${a.detail}`, t]
+    approved: ['تم تفعيل مشروعك ✓', a.detail], rejected: ['رُفض اقتراحك', a.detail], proposed: [`${who} اقترح مشروع`, a.detail], review_ready: [`نسخة جديدة جاهزة: ${a.detail}`, t]
   }[a.kind] || [who, a.detail];
   const url = a.task ? `${OS(env)}/#task=${a.task}` : a.project ? `${OS(env)}/#project=${a.project}${a.meta && a.meta.asset ? '&review=' + a.meta.asset : ''}` : OS(env);
   return {title: m[0], body: m[1] || '', url, tag: a.kind + ':' + (a.task || a.project || '')};
@@ -160,7 +160,7 @@ async function cron(env, when) {
   const d = new Date(when || Date.now());
   if (d.getUTCDay() === 4 && d.getUTCHours() === 15 && d.getUTCMinutes() === 0) {
     const subs = await rpc(env, 'askon_admin_subs', {k: k.cron}).catch(() => []);
-    for (const s of subs || []) await sendPush(env, s, {title: '📋 الملخص الأسبوعي جاهز', body: 'شو خلص، شو تأخر، وشو الجاي', url: `${OS(env)}/#admin=weekly`, tag: 'weekly'});
+    for (const s of subs || []) await sendPush(env, s, {title: '📋 الملخص الأسبوعي جاهز', body: 'المنجز، والمتأخر، والقادم', url: `${OS(env)}/#admin=weekly`, tag: 'weekly'});
   }
 }
 
@@ -259,7 +259,7 @@ async function route(req, env, ctx) {
     }
     if (p === '/api/push/test' && m === 'POST') {
       const subs = await rest(env, `push_subs?select=endpoint,p256dh,auth&user_id=eq.${u.id}`, u.jwt);
-      const out = []; for (const s of subs) out.push(await sendPush(env, s, {title: 'AskON OS', body: 'الإشعارات شغّالة ✓', url: OS(env), tag: 'test'}));
+      const out = []; for (const s of subs) out.push(await sendPush(env, s, {title: 'AskON OS', body: 'الإشعارات مفعّلة ✓', url: OS(env), tag: 'test'}));
       return json(env, req, {sent: out});
     }
   }
@@ -344,7 +344,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}footer a{c
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style></head><body>
 <header><span class="brand">ASK<i>O</i>N</span><span class="tag">REVIEW ROOM</span><div class="hd-t" id="hd"></div></header>
-<div id="app"><div class="gate"><div><p>عم يحمّل…</p></div></div></div>
+<div id="app"><div class="gate"><div><p>جارٍ التحميل…</p></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <footer>AskON Creative Agency · <a href="https://askonltd.com" rel="noopener">askonltd.com</a></footer>
 <script nonce="__NONCE__">
@@ -358,32 +358,32 @@ function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTi
 function post(path,b){b=b||{};b.pass=S.pass;return fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'error');return j})})}
 function load(){post('',{}).then(function(d){if(d.error==='pass')return gate('pass');if(d.error)return gate('gone');S.d=d;if(!S.v||!d.versions.some(function(x){return x.id===S.v})){var last=d.versions[d.versions.length-1];S.v=last?last.id:null}render()}).catch(function(){gate('gone')})}
 function gate(kind){$('hd').innerHTML='';$('app').innerHTML=kind==='pass'
- ?'<div class="gate"><div><h1>هالرابط محمي</h1><p>اكتب كلمة السر يلي وصلتك من آسكون</p><label class="sr" for="pw">كلمة السر</label><input id="pw" class="nm" type="password" autocomplete="current-password"><button class="btn fu" id="go">ادخل</button></div></div>'
- :'<div class="gate"><div><h1>الرابط مو متاح</h1><p>يمكن انتهت مدته أو انوقف. تواصل مع فريق آسكون ليبعتلك رابط جديد.</p></div></div>';
+ ?'<div class="gate"><div><h1>هذا الرابط محمي</h1><p>أدخل كلمة المرور التي وصلتك من آسكون</p><label class="sr" for="pw">كلمة المرور</label><input id="pw" class="nm" type="password" autocomplete="current-password"><button class="btn fu" id="go">دخول</button></div></div>'
+ :'<div class="gate"><div><h1>الرابط غير متاح</h1><p>قد تكون صلاحيته انتهت أو أُوقف. تواصل مع فريق آسكون لإرسال رابط جديد.</p></div></div>';
  if(kind==='pass'){var go=function(){S.pass=$('pw').value;try{sessionStorage.setItem('askon_rv_'+TOKEN,S.pass)}catch(e){}load()};$('go').onclick=go;$('pw').onkeydown=function(e){if(e.key==='Enter')go()};$('pw').focus()}}
 function cur(){return S.d.versions.find(function(x){return x.id===S.v})}
 function render(){var d=S.d,v=cur();
  $('hd').innerHTML='<b>'+esc(d.title)+'</b><span>'+esc([d.project,d.client].filter(Boolean).join(' · '))+'</span>';
- if(!v){$('app').innerHTML='<div class="gate"><div><h1>لسا ما في نسخة جاهزة</h1><p>رح توصلك رسالة من آسكون لما تجهز.</p></div></div>';return}
+ if(!v){$('app').innerHTML='<div class="gate"><div><h1>لا توجد نسخة جاهزة بعد</h1><p>ستصلك رسالة من آسكون عند الجاهزية.</p></div></div>';return}
  var appr=d.approved&&d.approved.version===v.id;
  $('app').innerHTML='<main><section><div class="stage"><div class="vbar"><span class="lab">VERSION</span>'+d.versions.map(function(x){return'<button class="vtab'+(x.id===S.v?' on':'')+'" data-v="'+x.id+'">V'+x.n+'</button>'}).join('')+'<span class="grow"></span>'+(v.orig?'<button class="btn ghost" id="dl">⬇ تنزيل النسخة الأصلية</button>':'')+'</div>'
  +'<video id="vid" controls playsinline preload="metadata"></video>'
- +'<div class="tl" id="tl" aria-label="التايملاين"><div class="track"></div><div class="fill" id="fill"></div><div id="mks"></div><div class="head" id="head"></div></div>'
- +'<div class="tlbar"><span class="tc ltr" id="now">00:00</span><span class="grow"></span><span>كبسة على أي نقطة بتنقلك للملاحظة</span></div></div></section>'
- +'<aside><h2>ملاحظاتك</h2>'+(appr?'<div class="banner">✓ وافقت على هالنسخة'+(d.approved.name?' — '+esc(d.approved.name):'')+'</div>':'')
+ +'<div class="tl" id="tl" aria-label="الجدول الزمني"><div class="track"></div><div class="fill" id="fill"></div><div id="mks"></div><div class="head" id="head"></div></div>'
+ +'<div class="tlbar"><span class="tc ltr" id="now">00:00</span><span class="grow"></span><span>انقر على أي نقطة للانتقال إلى الملاحظة</span></div></div></section>'
+ +'<aside><h2>ملاحظاتك</h2>'+(appr?'<div class="banner">✓ وافقتم على هذه النسخة'+(d.approved.name?' — '+esc(d.approved.name):'')+'</div>':'')
  +'<div class="cmp"><div class="at">الملاحظة عند <span class="chip ltr" id="cap">00:00</span><span class="grow"></span><span id="paused"></span></div>'
- +'<label class="sr" for="body">ملاحظتك</label><textarea id="body" rows="2" maxlength="2000" placeholder="اكتب ملاحظتك على هاللحظة… (الفيديو بيوقف لحاله)"></textarea>'
- +(S.name?'':'<label class="sr" for="nm">اسمك</label><input id="nm" class="nm" type="text" maxlength="60" placeholder="اسمك (مرة وحدة بس)">')
+ +'<label class="sr" for="body">ملاحظتك</label><textarea id="body" rows="2" maxlength="2000" placeholder="اكتب ملاحظتك على هذه اللحظة… (يتوقف الفيديو تلقائياً)"></textarea>'
+ +(S.name?'':'<label class="sr" for="nm">اسمك</label><input id="nm" class="nm" type="text" maxlength="60" placeholder="اسمك (مرة واحدة فقط)">')
  +'<button class="btn fu" id="send">أضف الملاحظة</button></div>'
  +'<div class="list" id="list"></div>'
- +'<div class="appr">'+(appr?(v.orig?'<button class="btn pos" id="dl2">⬇ نزّل النسخة الأصلية</button>':''):'<button class="btn pos" id="ok">✓ موافق على V'+v.n+' — ما في تعديلات</button>'+(v.has_orig&&!v.orig&&d.dl_after?'<p class="hint">بعد ما توافق، بيتفعّل تنزيل النسخة الأصلية.</p>':''))+'</div></aside></main>';
+ +'<div class="appr">'+(appr?(v.orig?'<button class="btn pos" id="dl2">⬇ تنزيل النسخة الأصلية</button>':''):'<button class="btn pos" id="ok">✓ موافق على V'+v.n+' — دون تعديلات</button>'+(v.has_orig&&!v.orig&&d.dl_after?'<p class="hint">بعد موافقتكم، يُتاح تنزيل النسخة الأصلية.</p>':''))+'</div></aside></main>';
  var vid=$('vid');
  post('/media',{v:v.id,kind:'review'}).then(function(j){vid.src=j.url;if(S.t)vid.currentTime=S.t}).catch(function(){toast('تعذّر تشغيل الفيديو، حدّث الصفحة')});
  vid.addEventListener('timeupdate',tick);vid.addEventListener('loadedmetadata',function(){marks();tick()});
  document.querySelectorAll('.vtab').forEach(function(b){b.onclick=function(){S.v=b.dataset.v;S.t=0;render()}});
  var dlf=function(){post('/media',{v:v.id,kind:'orig',name:v.orig_name||v.name}).then(function(j){location.href=j.url}).catch(function(){toast('تعذّر التنزيل')})};if($('dl'))$('dl').onclick=dlf;if($('dl2'))$('dl2').onclick=dlf;
  var tl=$('tl');tl.onpointerdown=function(e){seekAt(e);tl.setPointerCapture(e.pointerId);tl.onpointermove=seekAt};tl.onpointerup=function(){tl.onpointermove=null};
- $('body').addEventListener('focus',function(){if(!vid.paused)vid.pause();S.cap=vid.currentTime||0;$('cap').textContent=tc(S.cap);$('paused').textContent='⏸ موقّف'});
+ $('body').addEventListener('focus',function(){if(!vid.paused)vid.pause();S.cap=vid.currentTime||0;$('cap').textContent=tc(S.cap);$('paused').textContent='⏸ موقوف'});
  $('send').onclick=send;$('body').onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))send()};
  if($('ok'))$('ok').onclick=approve;
  list();}
@@ -395,13 +395,13 @@ function marks(){$('mks').innerHTML=mine().map(function(c){return'<button class=
  document.querySelectorAll('.mk').forEach(function(b){b.onpointerdown=function(e){e.stopPropagation()};b.onclick=function(){go(+b.dataset.t)}})}
 function go(t){var vid=$('vid');vid.currentTime=t;vid.play().catch(function(){})}
 function list(){var cs=mine().slice().sort(function(a,b){return a.t-b.t});
- $('list').innerHTML=cs.length?cs.map(function(c){return'<div class="c"><button class="t ltr" data-t="'+c.t+'">'+tc(c.t)+'</button><b>'+esc(c.name||'أنت')+'<small>'+esc(new Date(c.at).toLocaleDateString('ar',{day:'numeric',month:'short'}))+'</small>'+(c.done?' <span class="ok">✓ انعدّلت</span>':'')+'</b><p>'+esc(c.body)+'</p></div>'}).join(''):'<div class="empty">ما في ملاحظات بعد. شغّل الفيديو، ولما بدك تعلّق على لحظة اكتب هون.</div>';
+ $('list').innerHTML=cs.length?cs.map(function(c){return'<div class="c"><button class="t ltr" data-t="'+c.t+'">'+tc(c.t)+'</button><b>'+esc(c.name||'أنت')+'<small>'+esc(new Date(c.at).toLocaleDateString('ar',{day:'numeric',month:'short'}))+'</small>'+(c.done?' <span class="ok">✓ تم التعديل</span>':'')+'</b><p>'+esc(c.body)+'</p></div>'}).join(''):'<div class="empty">لا توجد ملاحظات بعد. شغّل الفيديو، واكتب هنا للتعليق على أي لحظة.</div>';
  document.querySelectorAll('.c .t').forEach(function(b){b.onclick=function(){go(+b.dataset.t)}});marks()}
-function needName(){if(S.name)return true;var n=$('nm')&&$('nm').value.trim();if(!n){toast('اكتب اسمك أول');$('nm').focus();return false}S.name=n;try{localStorage.setItem('askon_rv_name',n)}catch(e){}return true}
+function needName(){if(S.name)return true;var n=$('nm')&&$('nm').value.trim();if(!n){toast('اكتب اسمك أولاً');$('nm').focus();return false}S.name=n;try{localStorage.setItem('askon_rv_name',n)}catch(e){}return true}
 function send(){var b=$('body').value.trim();if(!b)return;if(!needName())return;var vid=$('vid'),t=S.cap!=null?S.cap:vid.currentTime;$('send').disabled=true;
- post('/comment',{v:S.v,t:t,name:S.name,body:b}).then(function(c){S.d.comments.push(c);$('body').value='';S.cap=null;$('paused').textContent='';if($('nm'))$('nm').remove();list();toast('انبعتت ملاحظتك لفريق آسكون ✓')}).catch(function(){toast('ما انبعتت، جرّب مرة تانية')}).finally(function(){$('send').disabled=false})}
-function approve(){if(!needName())return;var v=cur();if(!confirm('أكيد موافق على V'+v.n+' كنسخة نهائية؟'))return;
- post('/approve',{v:S.v,name:S.name}).then(function(){S.d.approved={version:S.v,name:S.name,at:new Date().toISOString()};S.t=$('vid').currentTime;load();toast('شكراً! وصلت موافقتك لفريق آسكون ✓')}).catch(function(){toast('ما انبعتت، جرّب مرة تانية')})}
+ post('/comment',{v:S.v,t:t,name:S.name,body:b}).then(function(c){S.d.comments.push(c);$('body').value='';S.cap=null;$('paused').textContent='';if($('nm'))$('nm').remove();list();toast('أُرسلت ملاحظتكم إلى فريق آسكون ✓')}).catch(function(){toast('لم يتم الإرسال، حاول مجدداً')}).finally(function(){$('send').disabled=false})}
+function approve(){if(!needName())return;var v=cur();if(!confirm('تأكيد الموافقة على V'+v.n+' كنسخة نهائية؟'))return;
+ post('/approve',{v:S.v,name:S.name}).then(function(){S.d.approved={version:S.v,name:S.name,at:new Date().toISOString()};S.t=$('vid').currentTime;load();toast('شكراً! وصلت موافقتكم إلى فريق آسكون ✓')}).catch(function(){toast('لم يتم الإرسال، حاول مجدداً')})}
 load();
 })();
 </script></body></html>`;
