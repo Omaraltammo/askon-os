@@ -2148,3 +2148,4 @@ html[dir=rtl] .qp-ch li{border-radius:8px 0 0 8px}
   body.print-ct #ctBox>*:not(.ct-paper){display:none!important}
   body.print-ct .ct-paper{display:block!important}
 }
+.ct-port{grid-column:1/-1}

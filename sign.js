@@ -19,11 +19,13 @@
       if (!signed) bindPad();
     }).catch(function () { gone('في مشكلة بالاتصال، جرّبوا كمان شوي'); });
   }
+  function needPort(d) { var doc = d.doc || {}; return doc.portfolio === 'client' && (doc.clauses || []).some(function (c) { return c.k === 'portfolio' && c.on !== false; }); }
   function signPanel(d) {
     var p2 = (d.doc && d.doc.p2) || {};
     return '<section class="sg-panel" id="sgPanel"><h2>التوقيع</h2><p>بالتوقيع هون بتأكدوا إنكن قريتو العقد وموافقين على كل بنوده وملاحقه.</p>' +
       '<div class="sg-g"><label><span>الاسم الكامل للمفوض بالتوقيع</span><input id="sgName" maxlength="120" value="' + esc(p2.rep || '') + '" autocomplete="name"></label><label><span>الصفة</span><input id="sgTitle" maxlength="120" value="' + esc(p2.title || '') + '"></label></div>' +
       '<div class="sg-padw"><span>ارسموا توقيعكن هون (بالإصبع أو الماوس)</span><canvas id="sgPad" width="900" height="260" aria-label="مربع التوقيع"></canvas><button type="button" class="sg-btn ghost sm" id="sgClear">امسح</button></div>' +
+      (needPort(d) ? '<div class="sg-port"><span>حق عرض الأعمال (البند الخاص بالعرض بالعقد): اختاروا وحدة</span><label><input type="radio" name="sgPort" value="yes"><span><b>أوافق</b> إنو آسكون تعرض الشغل بمعرض أعمالها وصفحاتها</span></label><label><input type="radio" name="sgPort" value="no"><span><b>لا أوافق</b> على عرض الشغل</span></label></div>' : '') +
       '<label class="sg-ok"><input type="checkbox" id="sgAgree"><span>قريت العقد كامل، وبوافق على كل بنوده، وبعتبر هالتوقيع الإلكتروني ملزم متل توقيعي الخطي.</span></label>' +
       '<div class="sg-err" id="sgErr" hidden></div><button type="button" class="sg-btn" id="sgGo">وقّع العقد</button></section>';
   }
@@ -40,10 +42,11 @@
       var fail = function (m) { err.textContent = m; err.hidden = false; };
       if (name.length < 2) return fail('اكتبوا الاسم الكامل');
       if (!drawn) return fail('ارسموا التوقيع بالمربع');
+      var pr = document.querySelector('input[name=sgPort]:checked'); if (needPort(data) && !pr) return fail('اختاروا إذا موافقين على عرض الشغل أو لا');
       if (!document.getElementById('sgAgree').checked) return fail('لازم توافقوا على بنود العقد');
       var img = cv.toDataURL('image/png'); if (img.length > 240000) { var t = document.createElement('canvas'); t.width = 600; t.height = 173; t.getContext('2d').drawImage(cv, 0, 0, 600, 173); img = t.toDataURL('image/png'); }
       this.disabled = true; this.textContent = 'عم نحفظ…'; var btn = this;
-      rpc('contract_sign', {p_token: tok, p_name: name, p_title: title, p_img: img, p_ua: navigator.userAgent.slice(0, 300)}).then(function (r) {
+      rpc('contract_sign', {p_token: tok, p_name: name, p_title: title, p_img: img, p_ua: navigator.userAgent.slice(0, 300), p_portfolio: pr ? pr.value : null}).then(function (r) {
         if (r && r.ok) { window.scrollTo({top: 0}); load(); return; }
         btn.disabled = false; btn.textContent = 'وقّع العقد'; fail(r && r.error === 'gone' ? 'العقد ما عاد متاح للتوقيع' : 'ما زبط، جرّبوا كمان مرة');
       }).catch(function () { btn.disabled = false; btn.textContent = 'وقّع العقد'; fail('في مشكلة بالاتصال'); });
