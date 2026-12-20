@@ -1689,7 +1689,7 @@ function shootRow(sh) {
   const p = projById(sh.projectId), crew = crewOf(sh), gear = gearOfShoot(sh), done = sh.shots.filter(x => x.done).length;
   return `<button type="button" class="row9 shoot-row" data-action="openShoot" data-id="${esc(sh.id)}">${date9(sh.date)}
     <span class="r-main"><b>${esc(sh.title)}</b><small>${esc([sh.call ? tr('الساعة {t}', {t: sh.call}) : '', sh.location, p ? p.name : ''].filter(Boolean).join(' · ') || '—')}</small></span>
-    <span class="r-side"><span class="pill9 sh-st-${sh.status}">${esc(tr((SH_ST.find(x => x[0] === sh.status) || SH_ST[0])[1]))}</span>${gear.length ? `<span class="pill9"><i data-lucide="camera"></i>${gear.length}</span>` : ''}${sh.shots.length ? `<span class="pill9 ${done === sh.shots.length ? 'pos' : ''}"><i data-lucide="list-checks"></i>${done}/${sh.shots.length}</span>` : ''}${crew.length ? avStack(crew, 4) : ''}</span>
+    <span class="r-side">${sh.files.ready ? `<span class="pill9 ed-${sh.files.edSt || 'new'}"><i data-lucide="scissors"></i>${esc([(mem(sh.files.editor) || {}).name ? firstOf(mem(sh.files.editor).name) : '', tr(sh.files.edSt === 'done' ? 'خلص' : sh.files.edSt === 'working' ? 'عم يشتغل' : sh.files.edSt === 'received' ? 'استلم' : 'انسلّم')].filter(Boolean).join(' · '))}</span>` : `<span class="pill9 sh-st-${sh.status}">${esc(tr((SH_ST.find(x => x[0] === sh.status) || SH_ST[0])[1]))}</span>`}${gear.length ? `<span class="pill9"><i data-lucide="camera"></i>${gear.length}</span>` : ''}${sh.shots.length ? `<span class="pill9 ${done === sh.shots.length ? 'pos' : ''}"><i data-lucide="list-checks"></i>${done}/${sh.shots.length}</span>` : ''}${crew.length ? avStack(crew, 4) : ''}</span>
     <i data-lucide="chevron-left" class="flip-r"></i></button>`;
 }
 function renderProduction() {
@@ -1780,7 +1780,8 @@ function cleanGearOut(r) { r = r && typeof r === 'object' ? r : {};
     outAt: sStr(r.outAt, 40), outBy: r.outBy ? safeId(r.outBy) : '', backAt: sStr(r.backAt, 40), backBy: r.backBy ? safeId(r.backBy) : ''}; }
 function cleanFiles(r) { r = r && typeof r === 'object' ? r : {};
   return {owner: r.owner ? safeId(r.owner) : '', editor: r.editor ? safeId(r.editor) : '', cards: (Array.isArray(r.cards) ? r.cards : []).slice(0, 40).map(x => ({label: sStr(x && x.label, 80), dump: !!(x && x.dump), backup: !!(x && x.backup)})),
-    where: sStr(r.where, 400), size: sStr(r.size, 40), ready: r.ready === true, readyAt: sStr(r.readyAt, 40)}; }
+    where: sStr(r.where, 400), size: sStr(r.size, 40), ready: r.ready === true, readyAt: sStr(r.readyAt, 40),
+    drive: sStr(r.drive, 80), folder: sStr(r.folder, 300), due: isDateStr(r.due) ? String(r.due).slice(0, 10) : '', brief: sStr(r.brief, 1500), edSt: ['received', 'working', 'done'].includes(r.edSt) ? r.edSt : ''}; }
 function cleanRoles(a, crew) {
   const list = (Array.isArray(a) ? a : []).slice(0, 40).map(x => ({u: x && x.u ? safeId(x.u) : '', name: sStr(x && x.name, 80), role: sStr(x && x.role, 60), at: /^\d\d:\d\d$/.test(String(x && x.at)) ? x.at : '', phone: sStr(x && x.phone, 40)}))
     .filter(x => x.u ? crew.includes(x.u) : x.name);
@@ -1936,7 +1937,6 @@ function shTabFiles(sh, canE, canMark) {
   return `<section class="card9"><div class="sec-h"><h2>${esc(tr('الملفات بعد التصوير'))}</h2>${f.ready ? `<span class="pill9 pos"><i data-lucide="check"></i>${esc(tr('انسلمت للمونتاج'))}</span>` : ''}</div>
     <div class="files9-top">
       <label><span>${esc(tr('مسؤول الملفات'))}</span><select class="input sm" data-sf="files.owner" ${canE ? '' : 'disabled'}><option value="">—</option>${crewM.concat(S.team.filter(m => m.active && !sh.crew.includes(m.id))).map(m => `<option value="${esc(m.id)}" ${f.owner === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
-      <label><span>${esc(tr('المونتير'))}</span><select class="input sm" data-sf="files.editor" ${canE ? '' : 'disabled'}><option value="">—</option>${S.team.filter(m => m.active).map(m => `<option value="${esc(m.id)}" ${f.editor === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
     </div>
     <div class="files9-rule"><i data-lucide="shield-check"></i>${esc(tr('القاعدة: الكرت ما بينفرمت إلا بعد ما يصير إلو نسختين.'))}</div>
     <div class="cards9">${f.cards.map((c, i) => `<div class="card9r ${c.dump && c.backup ? 'safe' : ''}">
@@ -1947,11 +1947,44 @@ function shTabFiles(sh, canE, canMark) {
       ${canMark ? `<button type="button" class="icon-btn sm" data-action="cardDel" data-i="${i}" aria-label="${esc(tr('احذف'))}"><i data-lucide="x"></i></button>` : ''}</div>`).join('') || `<div class="vw-empty">${esc(tr('ضيف الكروت اللي انستعملت'))}</div>`}</div>
     ${canMark ? `<div class="cards9-add"><button type="button" class="link" data-action="cardAdd"><i data-lucide="plus"></i>${esc(tr('كرت'))}</button>${gearOfShoot(sh).some(g => +((sh.gearOut.items.find(x => x.id === g.id) || {}).cards) > 0) && !f.cards.length ? `<button type="button" class="link" data-action="cardsFromGear"><i data-lucide="wand-2"></i>${esc(tr('ضيف الكروت من قائمة المعدات'))}</button>` : ''}</div>` : ''}
     <div class="files9-loc">
-      <label class="wide"><span>${esc(tr('وين انحطت الملفات'))}</span>${inF('files.where', f.where, !canMark, tr('هارد آسكون 2 / 2026 / اسم المشروع — أو رابط Drive'), '', 'maxlength="400"')}</label>
       <label><span>${esc(tr('الحجم التقريبي'))}</span>${inF('files.size', f.size, !canMark, '480 GB', 'ltr', 'maxlength="40"')}</label>
     </div>
-    ${canMark ? `<div class="go-acts">${!f.ready ? `<button type="button" class="btn btn-rec" data-action="filesReady" ${allOk && f.where ? '' : 'disabled'}><i data-lucide="send"></i>${esc(tr('جاهز للمونتاج'))}</button><span class="muted small">${esc(tr(!f.cards.length ? 'ضيف الكروت أول' : !allOk ? 'لازم كل كرت يكون إلو نسختين' : !f.where ? 'اكتب وين انحطت الملفات' : ed ? 'بيوصل إشعار لـ {n}' : 'اختار المونتير ليوصلو إشعار', {n: ed ? ed.name : ''}))}</span>` : `<span class="muted small">${esc(tr('انسلمت {d}', {d: shTime(f.readyAt)}))}</span><button type="button" class="link" data-action="filesUnready"><i data-lucide="rotate-ccw"></i>${esc(tr('رجّعها'))}</button>`}</div>` : ''}
+    ${f.ready ? edPanel(sh, canE) : canMark ? (S.handOpen ? handForm(sh) : `<div class="go-acts"><button type="button" class="btn btn-rec" data-action="handOpen"><i data-lucide="send"></i>${esc(tr('سلّم للمونتير'))}</button>${f.cards.length && !allOk ? `<span class="muted small warn-txt">${esc(tr('انتبه: في كروت لسا ما إلها نسختين'))}</span>` : ''}</div>`) : ''}
   </section>`;
+}
+
+const ED_ST = [['received', 'استلمت', 'inbox'], ['working', 'عم اشتغل', 'scissors'], ['done', 'خلصت', 'circle-check']];
+const driveOpts = () => [...new Set(S.gear.filter(g => /هارد|hard|ssd|drive|تخزين/i.test(g.kind + ' ' + g.name)).map(g => g.name))];
+const slug9 = t => String(t || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-').slice(0, 60);
+function folderFor(sh) { const p = projById(sh.projectId), c = p ? clientOf(p) : null; return [sh.date.slice(0, 4), c && !c.internal ? slug9(c.name) : p ? slug9(p.name) : 'Askon', sh.date + '_' + slug9(sh.title)].join(' / '); }
+function handForm(sh) {
+  const f = sh.files, drives = driveOpts(), dv = f.drive || drives[0] || '';
+  return `<div class="hand9"><div class="sec-h"><h3>${esc(tr('سلّم للمونتير'))}</h3><span class="grow"></span><button type="button" class="icon-btn sm" data-action="handClose" aria-label="${esc(tr('سكّر'))}"><i data-lucide="x"></i></button></div>
+    <div class="hand9-g">
+      <label><span>${esc(tr('المونتير'))}</span><select class="input sm" id="hEd"><option value="">${esc(tr('اختار…'))}</option>${S.team.filter(m => m.active).map(m => `<option value="${esc(m.id)}" ${f.editor === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
+      <label><span>${esc(tr('الهارد'))}</span><input class="input sm" id="hDrive" list="hDrives" value="${esc(dv)}" maxlength="80" placeholder="${esc(tr('هارد آسكون 2'))}"><datalist id="hDrives">${drives.map(d => `<option value="${esc(d)}">`).join('')}</datalist></label>
+      <label class="wide"><span>${esc(tr('المجلد'))}</span><input class="input sm ltr-auto" id="hFolder" value="${esc(f.folder || folderFor(sh))}" maxlength="300"></label>
+      <label><span>${esc(tr('موعد التسليم (اختياري)'))}</span><input class="input sm ltr" type="date" id="hDue" value="${esc(f.due)}"></label>
+      <label class="wide"><span>${esc(tr('ملاحظات للمونتير (اختياري)'))}</span><textarea class="input" id="hBrief" rows="3" maxlength="1500" placeholder="${esc(tr('المدة، المقاس (ريل / عرضي)، الموسيقى، أي شي مهم…'))}">${esc(f.brief)}</textarea></label>
+    </div>
+    ${!drives.length ? `<p class="muted small">${esc(tr('نصيحة: ضيف الهاردات كقطع بقسم المعدات (النوع: هارد) لتطلع بالقائمة.'))}</p>` : ''}
+    <div class="go-acts"><button type="button" class="btn btn-rec" data-action="handSend"><i data-lucide="send"></i>${esc(tr('سلّم'))}</button><span class="muted small">${esc(tr('بيوصل إشعار للمونتير، وبتطلعلو المهمة بصفحة «اليوم»'))}</span></div></div>`;
+}
+function edPanel(sh, canE) {
+  const f = sh.files, ed = mem(f.editor), mine = f.editor === S.me, canSt = mine || canE, st = f.edSt || '', p = projById(sh.projectId), left = f.due ? dayDiff(TODAY, f.due) : null;
+  const done = sh.shots.filter(x => x.st !== 'cut');
+  return `<div class="ed9">
+    <div class="ed9-h"><div>${ed ? avatar(ed.name, ed.id) : ''}<div><small class="muted">${esc(tr('انسلّم للمونتير'))}</small><b>${esc(ed ? ed.name : '—')}</b></div></div>
+      <div class="seg ed9-st">${ED_ST.map(([k, l, ic]) => `<button type="button" class="${st === k ? 'on ' + k : ''}" ${canSt ? `data-action="edSt" data-s="${k}"` : 'disabled'}><i data-lucide="${ic}"></i>${esc(tr(l))}</button>`).join('')}</div></div>
+    <dl class="ed9-kv">
+      <div><dt>${esc(tr('وين الملفات'))}</dt><dd><b>${esc(f.drive || '—')}</b>${f.folder ? `<code class="ltr-auto">${esc(f.folder)}</code><button type="button" class="link" data-action="copyText" data-t="${esc([f.drive, f.folder].filter(Boolean).join(' / '))}"><i data-lucide="copy"></i>${esc(tr('انسخ'))}</button>` : ''}</dd></div>
+      <div><dt>${esc(tr('موعد التسليم'))}</dt><dd>${f.due ? `${esc(fullDate(f.due))} <span class="pill9 ${left < 0 && st !== 'done' ? 'neg' : left <= 1 && st !== 'done' ? 'warn' : ''}">${esc(left === 0 ? tr('اليوم') : left < 0 ? tr('متأخر') : leftText(left))}</span>` : esc(tr('بدون موعد'))}</dd></div>
+      <div><dt>${esc(tr('انسلّم'))}</dt><dd>${esc(shTime(f.readyAt))}</dd></div>
+      ${f.brief ? `<div class="wide"><dt>${esc(tr('ملاحظات'))}</dt><dd class="brief">${esc(f.brief)}</dd></div>` : ''}
+    </dl>
+    ${done.length ? `<div class="ed9-shots"><h4>${esc(tr('اللقطات'))}</h4>${done.map(x => `<div class="ed9-shot"><span class="ltr">${pad(sh.shots.indexOf(x) + 1)}</span><b>${esc(x.text)}</b><small>${esc([x.size, x.speed && x.speed !== 'عادي' ? x.speed : '', x.st === 'redo' ? tr('بدها إعادة') : ''].filter(Boolean).join(' · '))}</small>${x.take ? `<em>${esc(tr('أحسن تيك: {t}', {t: x.take}))}</em>` : ''}${x.note ? `<i class="nt">${esc(x.note)}</i>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="go-acts">${p ? `<button type="button" class="btn btn-ghost sm" data-action="openProject" data-key="${esc(p.id)}"><i data-lucide="clapperboard"></i>${esc(tr('افتح المشروع وغرفة المراجعة'))}</button>` : ''}${canE ? `<span class="grow"></span><button type="button" class="link" data-action="filesUnready"><i data-lucide="rotate-ccw"></i>${esc(tr('ارجاع التسليم'))}</button>` : ''}</div>
+  </div>`;
 }
 const shTime = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : fmtDate(iso.slice(0, 10)) + ' ' + d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); };
 function renderShootSheet(box, sh) {
@@ -2961,6 +2994,7 @@ function renderStudio() {
   const att = [];
   late.slice(0, 4).forEach(t => att.push({ic: 'alert-triangle', cls: 'hot', html: `<b>${esc(t.title)}</b><small>${esc(tr('متأخرة من {d}', {d: fmtDate(t.dueDate)}))}</small>`, act: `data-action="openTask" data-id="${esc(t.id)}"`}));
   S.tasks.filter(t => t.blocked && isOpen(t) && (isAdmin() || isMine(t))).slice(0, 3).forEach(t => att.push({ic: 'octagon-alert', cls: 'hot', html: `<b>${esc(tr('عالق: {t}', {t: t.title}))}</b><small>${esc(projName(t) || '')}</small>`, act: `data-action="openTask" data-id="${esc(t.id)}"`}));
+  S.shoots.filter(sh => sh.files.ready && sh.files.editor === S.me && sh.files.edSt !== 'done').forEach(sh => { const dl = sh.files.due ? dayDiff(TODAY, sh.files.due) : null; att.push({ic: 'scissors', cls: dl !== null && dl < 0 ? 'hot' : dl !== null && dl <= 1 ? 'gold' : '', html: `<b>${esc(tr('مونتاج: {t}', {t: sh.title}))}</b><small>${esc([sh.files.edSt === 'working' ? tr('عم تشتغل عليه') : sh.files.edSt === 'received' ? tr('استلمتو') : tr('جديد'), sh.files.due ? tr('التسليم {d}', {d: fmtDate(sh.files.due)}) : '', sh.files.drive].filter(Boolean).join(' · '))}</small>`, act: `data-action="openEdit" data-id="${esc(sh.id)}"`}); });
   if (isAdmin()) S.projects.filter(p => p.payDue && p.payDue <= TODAY && ['active', 'delivered'].includes(p.status)).slice(0, 3).forEach(p => att.push({ic: 'wallet', cls: 'gold', html: `<b>${esc(tr('دفعة مستحقة: {p}', {p: p.name}))}</b><small>${esc(p.payNote || p.client || '')}</small>`, act: `data-action="openProject" data-key="${esc(p.id)}"`}));
   S.content.filter(ci => ci.status === 'ready' && ci.date >= TODAY && (isAdmin() || ci.ownerId === S.me)).slice(0, 3).forEach(ci => { const c = S.clients.find(x => x.id === ci.clientId); att.push({ic: 'layout-grid', cls: '', html: `<b>${esc(tr('محتوى ناطر مراجعة: {t}', {t: ci.title}))}</b><small>${esc([c ? c.name : '', fmtDate(ci.date)].filter(Boolean).join(' · '))}</small>`, act: `data-action="editContent" data-id="${esc(ci.id)}"`}); });
   if (late.length > 4) att.push({ic: 'list', cls: 'hot', html: `<b>${esc(tr('و{n} متأخرات كمان', {n: late.length - 4}))}</b>`, act: 'data-action="view" data-view="agenda"'});
@@ -3382,7 +3416,7 @@ const A = {
   newShoot: () => openComposer('shoot'), editShoot: el => openComposer('shoot', {id: el.dataset.id}), newBooking: () => openComposer('booking'), editBooking: el => openComposer('booking', {id: el.dataset.id}),
   newGear: () => openComposer('gear'), editGear: el => openComposer('gear', {id: el.dataset.id}),
   bookCell: el => openComposer('booking', {gearId: el.dataset.g, from: el.dataset.d, to: el.dataset.d}),
-  openShoot: el => { byId('searchPop').hidden = true; S.shootKey = el.dataset.id; if (S.view !== 'production') { setView('production'); } else { renderProduction(); icons(); } window.scrollTo({top: 0}); },
+  openShoot: el => { byId('searchPop').hidden = true; S.handOpen = false; S.shootKey = el.dataset.id; if (S.view !== 'production') { setView('production'); } else { renderProduction(); icons(); } window.scrollTo({top: 0}); },
   closeShoot: () => { S.shootKey = null; renderProduction(); icons(); }, prodTab: el => { S.prodTab = el.dataset.t; S.shootKey = null; renderProduction(); icons(); },
   gearOff: el => { const d = +el.dataset.d; S.gearOff = d === 0 ? 0 : (S.gearOff || 0) + d; renderProduction(); icons(); },
   shTab: el => { S.shTab = el.dataset.t; S.tplOpen = false; shRerender(); },
@@ -3426,9 +3460,18 @@ const A = {
   cardsFromGear: async () => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const f = JSON.parse(JSON.stringify(sh.files));
     gearOfShoot(sh).forEach(g => { const n = Math.min(10, +((sh.gearOut.items.find(x => x.id === g.id) || {}).cards) || 0); for (let k = 1; k <= n; k++) f.cards.push({label: `${g.name} · ${tr('كرت')} ${k}`, dump: false, backup: false}); });
     if (await shPatch(sh, {files: f}, true)) shRerender(); },
+  handOpen: () => { S.handOpen = true; shRerender(); },
+  handClose: () => { S.handOpen = false; shRerender(); },
+  handSend: async () => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const ed = byId('hEd').value, drive = byId('hDrive').value.trim().slice(0, 80), folder = byId('hFolder').value.trim().slice(0, 300), due = byId('hDue').value, brief = byId('hBrief').value.trim().slice(0, 1500);
+    if (!ed) { toast('اختار المونتير', 'err'); return; } if (!drive) { toast('اكتب الهارد', 'err'); return; }
+    const f = {...sh.files, editor: ed, drive, folder, due: isDateStr(due) ? due : '', brief, where: [drive, folder].filter(Boolean).join(' / '), ready: true, readyAt: new Date().toISOString(), edSt: ''};
+    if (await shPatch(sh, {files: f, status: 'filed'}, true)) { S.handOpen = false; await shNotify(sh, [ed], tr('سلّمك مونتاج «{t}»{d}', {t: sh.title, d: f.due ? ' — ' + tr('التسليم {d}', {d: fmtDate(f.due)}) : ''}), 'files'); toast('انسلّم للمونتير ✓', 'ok'); shRerender(); } },
+  edSt: async el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const s = el.dataset.s, f = {...sh.files, edSt: sh.files.edSt === s ? '' : s};
+    if (await shPatch(sh, {files: f}, true)) { if (s === 'done' && f.edSt === 'done') await shNotify(sh, [sh.createdBy, ...S.team.filter(m => m.isAdmin && m.active).map(m => m.id)], tr('خلص مونتاج «{t}»', {t: sh.title}), 'files'); shRerender(); } },
+  openEdit: el => { S.shTab = 'files'; A.openShoot(el); },
   filesReady: async () => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const f = {...sh.files, ready: true, readyAt: new Date().toISOString()};
     if (await shPatch(sh, {files: f, status: 'filed'}, true)) { if (f.editor) await shNotify(sh, [f.editor], tr('ملفات «{t}» جاهزة للمونتاج — {w}', {t: sh.title, w: f.where}), 'files'); toast('انسلمت للمونتاج ✓', 'ok'); shRerender(); } },
-  filesUnready: async () => { const sh = S.shoots.find(x => x.id === S.shootKey); if (sh && await shPatch(sh, {files: {...sh.files, ready: false, readyAt: ''}, status: 'done'}, true)) shRerender(); },
+  filesUnready: () => confirmBox('ارجاع التسليم', 'بيرجع التسليم لعندك، والمونتير ما عاد يشوفو بصفحتو.', async () => { const sh = S.shoots.find(x => x.id === S.shootKey); if (sh && await shPatch(sh, {files: {...sh.files, ready: false, readyAt: '', edSt: ''}, status: 'done'}, true)) shRerender(); }, 'رجّع'),
   shPrint: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const pp = byId('csPaper'); if (!pp) return; pp.innerHTML = shPaper(sh, el.dataset.m === 'gear' ? 'gear' : 'sheet');
     document.body.classList.add('print-cs'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('print-cs'), 800); }, 60); },
   shotToggle: el => { const sh = S.shoots.find(x => x.id === S.shootKey); if (!sh) return; const i = +el.dataset.i; saveShots(sh, sh.shots.map((x, j) => j === i ? {...x, done: !x.done} : x)); },
