@@ -19,7 +19,7 @@ const TABS = [
   {k: 'partners', t: 'الشركاء', i: 'users'},
   {k: 'admin', t: 'لوحة التحكم', i: 'shield-check'}
 ];
-const LVL = {none: 'ما بيشوف', view: 'بيشوف بس', edit: 'بيشوف وبيعدّل', own: 'حسابه بس'};
+const LVL = {none: 'بلا وصول', view: 'عرض فقط', edit: 'عرض وتعديل', own: 'حسابه فقط'};
 const SEC = {overview: 'نظرة عامة', cashbox: 'الصندوق', projects: 'المشاريع', jobs: 'الطلعات', partners: 'الشركاء'};
 const F = {access: null, data: null, admin: null, tab: 'overview', loading: false, q: '', fType: '', fProj: '', openProj: null};
 
@@ -127,12 +127,12 @@ function vOverview() {
       ${kpi('الرصيد الحالي', money(o.totals.balance), o.totals.balance < 0 ? 'neg' : 'hero', 'الداخل ناقص الخارج')}
       ${kpi('إجمالي الداخل', money(o.totals.in), 'pos')}
       ${kpi('إجمالي الخارج', money(o.totals.out), 'out')}
-      ${kpi('هالشهر', money(cur.in - cur.out), (cur.in - cur.out) < 0 ? 'neg' : '', `داخل ${money(cur.in)} · خارج ${money(cur.out)}`)}
+      ${kpi('هذا الشهر', money(cur.in - cur.out), (cur.in - cur.out) < 0 ? 'neg' : '', `داخل ${money(cur.in)} · خارج ${money(cur.out)}`)}
     </div>
     ${suite('الحركة الشهرية', 'TIMELINE · ' + esc(F.data.settings.fiscalYear), 'BALANCE', money(o.totals.balance), timelineSvg(m, F.data.settings.fiscalYear))}
     <div class="fin-2">
-      ${suite('وين عم تروح المصاري', 'MIXER · OUT', 'OUT', money(outTot), mixerSvg(o.byType, 'out'))}
-      ${suite('من وين عم تجي', 'MIXER · IN', 'IN', money(inTot), mixerSvg(o.incomeByType, 'in'))}
+      ${suite('أوجه الإنفاق', 'MIXER · OUT', 'OUT', money(outTot), mixerSvg(o.byType, 'out'))}
+      ${suite('مصادر الإيرادات', 'MIXER · IN', 'IN', money(inTot), mixerSvg(o.incomeByType, 'in'))}
     </div>
     <p class="muted small">آخر حركة مسجّلة: <span class="ltr">${esc(o.lastDate)}</span></p>`;
 }
@@ -145,7 +145,7 @@ function table(cols, rows, opts) {
   const body = rows.map(r => r.__group ? `<tr class="fin-group"><td colspan="${cols.length}"><div><b>${esc(r.__group)}</b><span>${r.__sub || ''}</span></div></td></tr>`
     : `<tr class="${r.__cls || ''}">${cols.map(c => `<td class="a-${c.a || 'start'} ${c.cls || ''}">${c.v(r)}</td>`).join('')}</tr>`).join('');
   return `<div class="fin-t-wrap"><table class="fin-t"><colgroup>${cols.map(c => `<col style="width:${c.w || 'auto'}">`).join('')}</colgroup>
-    <thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="fin-empty">${opts.empty || 'ما في بيانات'}</td></tr>`}</tbody>
+    <thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="fin-empty">${opts.empty || 'لا توجد بيانات'}</td></tr>`}</tbody>
     ${opts.foot ? `<tfoot><tr>${cols.map(c => `<td class="a-${c.a || 'start'}">${opts.foot(c)}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`;
 }
 const shortP = s => esc(String(s || '').replace(/^PAR-\d+ - /, ''));
@@ -168,7 +168,7 @@ function moveForm(r) {
       <label class="field"><span>الحركة</span><select class="input" name="dir" required>${opt(L.dirs, r.dir)}</select></label>
       <label class="field"><span>النوع</span><select class="input" name="type" required>${opt(L.types, r.type, x => x.trim(), x => x.trim())}</select></label>
       <label class="field"><span>المبلغ ($)</span><input class="input ltr" type="number" name="amount" min="0.01" step="0.01" value="${r.amount || ''}" required></label>
-      <label class="field"><span>مشروع أو طلعة</span><select class="input" name="project"><option value="">—</option>${opt(L.projects, r.project, x => x.code, x => x.code + ' · ' + x.name)}${opt(L.jobs, r.project, x => x.code, x => x.code + ' · ' + x.name)}</select></label>
+      <label class="field"><span>مشروع أو مصروف</span><select class="input" name="project"><option value="">—</option>${opt(L.projects, r.project, x => x.code, x => x.code + ' · ' + x.name)}${opt(L.jobs, r.project, x => x.code, x => x.code + ' · ' + x.name)}</select></label>
       <label class="field"><span>الشريك</span><select class="input" name="partner"><option value="">—</option>${opt(L.partners, r.partner, x => x.code, x => x.name)}</select></label>
       <label class="field"><span>تفصيل المصروف</span><select class="input" name="detail"><option value="">—</option>${opt(L.details, r.detail)}</select></label>
       <label class="field wide"><span>ملاحظات</span><input class="input" name="note" maxlength="300" value="${esc(r.note || '')}"></label>
@@ -193,7 +193,7 @@ function vCashbox() {
     {t: 'الحركة', w: '86px', a: 'center', v: r => dirPill(r.dir)},
     {t: 'النوع والتفصيل', w: '19%', v: r => `<div class="fin-2l"><b>${esc(r.type.trim())}</b>${r.detail ? `<span>${esc(r.detail)}</span>` : ''}</div>`},
     {t: 'المبلغ', w: '128px', a: 'end', v: amt},
-    {t: 'مشروع / طلعة', w: '124px', a: 'center', v: r => r.project ? `<span class="fin-code ltr">${esc(r.project)}</span>` : '<span class="fin-dash">—</span>'},
+    {t: 'مشروع / مصروف', w: '124px', a: 'center', v: r => r.project ? `<span class="fin-code ltr">${esc(r.project)}</span>` : '<span class="fin-dash">—</span>'},
     {t: 'الشريك', w: '92px', a: 'center', v: r => r.partner ? shortP(r.partner) : '<span class="fin-dash">—</span>'},
     {t: 'ملاحظات', v: r => `<span class="fin-note" title="${esc(r.note)}">${esc(r.note)}</span><span class="fin-id ltr">${esc(r.id)}</span>`}
   ];
@@ -205,7 +205,7 @@ function vCashbox() {
       <select class="input sm" data-fin-in="fProj"><option value="">كل المشاريع والطلعات</option>${projs.map(t => `<option ${F.fProj === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <span class="fin-sum">${list.length} حركة · داخل <b class="ltr pos">${money(tin)}</b> · خارج <b class="ltr out">${money(tout)}</b></span>
     </div>
-    ${table(cols, grouped, {empty: 'ما في حركات مطابقة'})}
+    ${table(cols, grouped, {empty: 'لا توجد حركات مطابقة'})}
     ${list.length > shown.length ? `<div class="fin-more"><button class="btn btn-ghost" data-fin="more">عرض المزيد (${list.length - shown.length} حركة)</button></div>` : ''}`;
 }
 
@@ -222,7 +222,7 @@ function vProjects() {
       <div class="fin-proj-nums">
         <div><span>قيمة العقد</span><b class="ltr">${money(p.contract)}</b></div>
         <div><span>المحصّل</span><b class="ltr">${money(p.collected)}</b></div>
-        <div><span>عند العميل</span><b class="ltr ${p.due > 0 ? 'warn' : ''}">${money(p.due)}</b></div>
+        <div><span>لدى العميل</span><b class="ltr ${p.due > 0 ? 'warn' : ''}">${money(p.due)}</b></div>
         <div><span>الصافي</span><b class="ltr ${p.net < 0 ? 'neg' : 'pos'}">${money(p.net)}</b></div>
       </div>
       <div class="bar"><i style="width:${prog}%"></i></div>
@@ -236,7 +236,7 @@ function vProjects() {
         ${work.length ? `<h5>أجور التنفيذ</h5><div class="fin-work">${work.map(w => `<div class="fin-work-row"><span>${shortP(w.partner) || '—'}<em>${esc(w.service)}</em></span><b class="ltr">${money(w.amount)}</b>${edit ? rowActions('work', w, 'id') : ''}</div>`).join('')}</div>` : ''}
         ${edit ? `<div class="fin-proj-acts"><button class="chip sm" data-fin="edit" data-kind="project" data-row="${p.row}"><i data-lucide="pencil"></i>تعديل المشروع</button>${F.confirm === 'project:' + p.row ? `<button class="chip sm danger" data-fin="del" data-kind="project" data-row="${p.row}" data-key="${esc(p.code)}">تأكيد الحذف</button><button class="chip sm" data-fin="noDel">إلغاء</button>` : `<button class="chip sm" data-fin="askDel" data-kind="project" data-row="${p.row}"><i data-lucide="trash-2"></i>حذف</button>`}</div>` : ''}
       </div>` : ''}</article>`;
-  }).join('') || '<div class="empty">ما في مشاريع</div>'}</div>`;
+  }).join('') || '<div class="empty">لا توجد مشاريع</div>'}</div>`;
 }
 function projectForm(p) {
   const L = F.data.lists || {statuses: []};
@@ -267,13 +267,13 @@ function workForm(w) {
 
 function jobForm(j) {
   j = j || {date: today()};
-  return `<form class="panel fin-form" data-fin-form="job">${formHead('camera', 'طلعة جديدة', j.code)}
+  return `<form class="panel fin-form" data-fin-form="job">${formHead('camera', 'مصروف جديد', j.code)}
     ${j.code ? `<input type="hidden" name="row" value="${j.row}"><input type="hidden" name="code" value="${esc(j.code)}">` : ''}<div class="fin-grid">
     <label class="field wide"><span>الوصف</span><input class="input" name="desc" required maxlength="120" placeholder="تصوير معرض…" value="${esc(j.desc || '')}"></label>
     <label class="field"><span>العميل</span><input class="input" name="client" maxlength="80" value="${esc(j.client || '')}"></label>
     <label class="field"><span>التاريخ</span><input class="input" type="date" name="date" value="${esc(j.date)}"></label>
     <label class="field wide"><span>ملاحظات</span><input class="input" name="note" maxlength="300" value="${esc(j.note || '')}"></label></div>
-    ${j.code ? '' : '<p class="muted small">بعد الحفظ بياخد كود JOB تلقائياً. سجّل الدخل والدفعات من الصندوق بنفس الكود.</p>'}${formBtns('إضافة الطلعة', j.code)}</form>`;
+    ${j.code ? '' : '<p class="muted small">يحصل بعد الحفظ على رمز JOB تلقائياً. سجّل الإيرادات والدفعات في الصندوق بالرمز نفسه.</p>'}${formBtns('إضافة الطلعة', j.code)}</form>`;
 }
 function vJobs() {
   const J = F.data.jobs || [], edit = can('jobs', 'edit');
@@ -289,14 +289,14 @@ function vJobs() {
   ];
   if (edit) cols.push({t: '', w: '84px', a: 'center', v: j => rowActions('job', j, 'code')});
   const sums = {'الداخل': tot.in, 'للمنفذين': tot.out, 'للصندوق': tot.fund};
-  return `${edit ? (ed ? jobForm(ed) : F.formOpen === 'job' ? jobForm() : `<div class="fin-top"><button class="btn btn-primary" data-fin="openForm" data-k="job"><i data-lucide="plus"></i><span>طلعة جديدة</span></button></div>`) : ''}
-    <div class="fin-kpis">${kpi('عدد الطلعات', J.length)}${kpi('دخلت', money(tot.in), 'pos')}${kpi('انصرف للمنفذين', money(tot.out), 'out')}${kpi('ضل للصندوق', money(tot.fund), 'hero')}</div>
-    ${table(cols, J.slice().reverse(), {empty: 'ما في طلعات', foot: c => c.t === 'الطلعة' ? '<b>المجموع</b>' : sums[c.t] != null ? `<b class="ltr fin-num">${money(sums[c.t])}</b>` : ''})}`;
+  return `${edit ? (ed ? jobForm(ed) : F.formOpen === 'job' ? jobForm() : `<div class="fin-top"><button class="btn btn-primary" data-fin="openForm" data-k="job"><i data-lucide="plus"></i><span>مصروف جديد</span></button></div>`) : ''}
+    <div class="fin-kpis">${kpi('عدد الطلعات', J.length)}${kpi('دخل', money(tot.in), 'pos')}${kpi('صُرف للمنفذين', money(tot.out), 'out')}${kpi('المتبقي للصندوق', money(tot.fund), 'hero')}</div>
+    ${table(cols, J.slice().reverse(), {empty: 'لا توجد مصروفات', foot: c => c.t === 'الطلعة' ? '<b>المجموع</b>' : sums[c.t] != null ? `<b class="ltr fin-num">${money(sums[c.t])}</b>` : ''})}`;
 }
 
 function vPartners() {
   const P = F.data.partners;
-  if (!P) return '<div class="empty">ما عندك صلاحية على هالقسم</div>';
+  if (!P) return '<div class="empty">ليست لديك صلاحية على هذا القسم</div>';
   const own = F.access.partners === 'own' && F.access.role !== 'admin';
   const t = P.reduce((a, p) => { Object.keys(p).forEach(k => { if (typeof p[k] === 'number') a[k] = (a[k] || 0) + p[k]; }); return a; }, {});
   const n = (k, cls) => ({a: 'end', v: p => `<span class="ltr fin-num ${cls ? cls(p) : ''}">${money(p[k])}</span>`, k});
@@ -305,10 +305,10 @@ function vPartners() {
   const c1 = [name, {t: 'أجور التنفيذ', ...n('wages')}, {t: 'حصة الأرباح', ...n('profitShare')}, {t: 'المستحق', ...n('due', () => 'strong')}, {t: 'أجور مدفوعة', ...n('wagesPaid')}, {t: 'أرباح مسحوبة', ...n('withdrawn')}, {t: 'مساهمة أرباح', ...n('contributed')}, {t: 'المتبقي', ...n('remaining', p => p.remaining > 0.004 ? 'warn strong' : 'muted')}];
   const c2 = [name, {t: 'رأس مال مودع', ...n('capitalIn')}, {t: 'رأس مال مسحوب', ...n('capitalOut')}, {t: 'مساهمات أرباح', ...n('contributed')}, {t: 'إجمالي الحصة', ...n('stake', () => 'strong')}];
   const c3 = [{t: 'التاريخ', w: '112px', a: 'center', v: r => `<span class="ltr fin-date">${esc(r.date)}</span>`}, {t: 'النوع', w: '26%', v: r => `<b>${esc(r.type.trim())}</b>`}, {t: 'المبلغ', w: '128px', a: 'end', v: amt}, {t: 'ملاحظات', v: r => `<span class="fin-note">${esc(r.note)}</span>`}];
-  return `${own && P[0] ? `<div class="fin-kpis">${kpi('المستحق إلك', money(P[0].due))}${kpi('استلمت', money(P[0].paid), 'pos')}${kpi('المتبقي إلك', money(P[0].remaining), P[0].remaining > 0 ? 'hero' : '')}${kpi('حصتك بالصندوق', money(P[0].stake))}</div>` : ''}
+  return `${own && P[0] ? `<div class="fin-kpis">${kpi('المستحق لك', money(P[0].due))}${kpi('تم الاستلام', money(P[0].paid), 'pos')}${kpi('المتبقي لك', money(P[0].remaining), P[0].remaining > 0 ? 'hero' : '')}${kpi('حصتك في الصندوق', money(P[0].stake))}</div>` : ''}
     <div class="panel flush"><h3><i data-lucide="hand-coins"></i>المستحق والمسدّد</h3>${table(c1, P, {foot: P.length > 1 ? footOf(c1) : null})}</div>
     <div class="panel flush"><h3><i data-lucide="landmark"></i>الحصة بالصندوق</h3>${table(c2, P, {foot: P.length > 1 ? footOf(c2) : null})}</div>
-    ${F.data.myMoves ? `<div class="panel flush"><h3><i data-lucide="list"></i>حركاتك</h3>${table(c3, F.data.myMoves, {empty: 'ما في حركات'})}</div>` : ''}`;
+    ${F.data.myMoves ? `<div class="panel flush"><h3><i data-lucide="list"></i>حركاتك</h3>${table(c3, F.data.myMoves, {empty: 'لا توجد حركات'})}</div>` : ''}`;
 }
 
 function vAdmin() {
@@ -324,21 +324,21 @@ function vAdmin() {
       <label class="field"><span>السنة المالية للتقرير الشهري</span><input class="input ltr" type="number" name="fiscalYear" min="2020" max="2100" value="${esc(A.settings.fiscalYear)}"></label>
       <p class="muted small">عدد الشركاء المستحقين للأرباح: <b>${A.partners.length}</b> (من تاب Partners)</p>
       <div class="fin-actions"><button class="btn btn-primary" type="submit"><i data-lucide="save"></i><span>حفظ الإعدادات</span></button></div></form>
-    <div class="panel"><h3><i data-lucide="info"></i>كيف تشتغل الصلاحيات</h3><ul class="fin-help">
-      <li><b>مدير</b>: بيشوف وبيعدّل كل شي، وبيدخل لوحة التحكم.</li>
-      <li><b>مخصّص</b>: بتحدد لكل قسم: ما بيشوف، بيشوف بس، أو بيشوف وبيعدّل.</li>
-      <li><b>حسابه بس</b> بقسم الشركاء: الشخص بيشوف مستحقاته وحركاته هو فقط. لازم تربطه بشريك.</li>
-      <li>الحماية بالوسيط: الشخص ما بيوصله من السيرفر غير المسموح، حتى لو حاول.</li>
-      <li>كل تعديل بينحفظ بتاب Log بالشيت مع الإيميل والوقت.</li></ul></div></div>
+    <div class="panel"><h3><i data-lucide="info"></i>كيف تعمل الصلاحيات</h3><ul class="fin-help">
+      <li><b>مدير</b>: عرض وتعديل كامل، مع الوصول إلى لوحة التحكم.</li>
+      <li><b>مخصّص</b>: تحدد لكل قسم: بلا وصول، أو عرض فقط، أو عرض وتعديل.</li>
+      <li><b>حسابه فقط</b> في قسم الشركاء: يرى المستخدم مستحقاته وحركاته فقط، ويجب ربطه بشريك.</li>
+      <li>الحماية على مستوى الخادم: لا تصل إلى المستخدم إلا البيانات المسموح له بها.</li>
+      <li>يُسجّل كل تعديل في تبويب Log في الجدول مع البريد والوقت.</li></ul></div></div>
   <div class="panel"><h3><i data-lucide="users-round"></i>المستخدمين والصلاحيات <button class="chip" data-fin="perm" data-k="__new"><i data-lucide="user-plus"></i>شخص جديد</button></h3>
     ${p ? `<form class="fin-form fin-perm" data-fin-form="access"><div class="fin-grid">
-      <label class="field"><span>البريد (نفس بريد دخول OS)</span><input class="input ltr" type="email" name="email" value="${esc(p.email)}" ${editing !== '__new' ? 'readonly' : ''} required></label>
+      <label class="field"><span>البريد الإلكتروني (نفس بريد الدخول إلى النظام)</span><input class="input ltr" type="email" name="email" value="${esc(p.email)}" ${editing !== '__new' ? 'readonly' : ''} required></label>
       <label class="field"><span>الاسم</span><input class="input" name="name" value="${esc(p.name)}" maxlength="60"></label>
       <label class="field"><span>الدور</span><select class="input" name="role"><option value="custom" ${p.role !== 'admin' ? 'selected' : ''}>مخصّص</option><option value="admin" ${p.role === 'admin' ? 'selected' : ''}>مدير</option></select></label>
       ${['overview', 'cashbox', 'projects', 'jobs'].map(s => `<label class="field"><span>${SEC[s]}</span>${sel(s, p[s], L3)}</label>`).join('')}
       <label class="field"><span>الشركاء</span>${sel('partners', p.partners, L4)}</label>
       <label class="field"><span>ربط بشريك</span><select class="input" name="partnerCode"><option value="">—</option>${A.partners.map(x => `<option value="${esc(x.code)}" ${p.partnerCode === x.code ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-      <label class="field check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''}><span>الوصول فعّال</span></label>
+      <label class="field check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''}><span>الوصول مفعّل</span></label>
     </div><div class="fin-presets"><span class="muted small">قوالب:</span><button type="button" class="chip sm" data-fin="preset" data-k="partner">شريك</button><button type="button" class="chip sm" data-fin="preset" data-k="accountant">محاسب</button><button type="button" class="chip sm" data-fin="preset" data-k="viewer">مشاهد</button></div>
     <div class="fin-actions"><button class="btn btn-primary" type="submit"><i data-lucide="save"></i><span>حفظ الصلاحيات</span></button><button class="btn btn-ghost" type="button" data-fin="perm" data-k="">إلغاء</button></div></form>` : ''}
     ${table([
@@ -367,7 +367,7 @@ document.addEventListener('click', async e => {
     const kind = b.dataset.kind, path = {cash: '/cashbox/delete', job: '/jobs/delete', project: '/projects/delete', work: '/work/delete'}[kind];
     const key = {cash: 'id', job: 'code', project: 'code', work: 'id'}[kind];
     b.disabled = true;
-    try { await api(path, {row: +b.dataset.row, [key]: b.dataset.key}); toast('انحذف'); F.confirm = null; await show(true); }
+    try { await api(path, {row: +b.dataset.row, [key]: b.dataset.key}); toast('تم الحذف'); F.confirm = null; await show(true); }
     catch (err) { toast(err.message, 'err'); F.confirm = null; render(); }
   }
   else if (a === 'perm') { F.editPerm = k || null; render(); }
@@ -388,12 +388,12 @@ document.addEventListener('submit', async e => {
   const btn = f.querySelector('[type=submit]'); if (btn) btn.disabled = true;
   try {
     const upd = !!v.row;
-    if (kind === 'move') { await api(upd ? '/cashbox/update' : '/cashbox', v); toast(upd ? 'انعدّلت الحركة' : 'انحفظت الحركة'); }
-    else if (kind === 'project') { const r = await api(upd ? '/projects/update' : '/projects', v); toast(upd ? 'انعدّل المشروع' : 'انضاف المشروع ' + r.code); }
-    else if (kind === 'work') { await api(upd ? '/work/update' : '/work', v); toast(upd ? 'انعدّل أجر التنفيذ' : 'انحفظ أجر التنفيذ'); }
-    else if (kind === 'job') { const r = await api(upd ? '/jobs/update' : '/jobs', v); toast(upd ? 'انعدّلت الطلعة' : 'انضافت الطلعة ' + r.code); }
-    else if (kind === 'settings') { await api('/admin/settings', {fundShare: (+v.fundShare || 0) / 100, fiscalYear: +v.fiscalYear}); toast('انحفظت الإعدادات'); F.admin = null; }
-    else if (kind === 'access') { await api('/admin/access', Object.assign(v, {active: !!f.elements.active.checked})); toast('انحفظت الصلاحيات'); F.editPerm = null; F.admin = null; }
+    if (kind === 'move') { await api(upd ? '/cashbox/update' : '/cashbox', v); toast(upd ? 'عُدّلت الحركة' : 'تم حفظ الحركة'); }
+    else if (kind === 'project') { const r = await api(upd ? '/projects/update' : '/projects', v); toast(upd ? 'عُدّل المشروع' : 'أُضيف المشروع ' + r.code); }
+    else if (kind === 'work') { await api(upd ? '/work/update' : '/work', v); toast(upd ? 'عُدّل أجر التنفيذ' : 'تم حفظ أجر التنفيذ'); }
+    else if (kind === 'job') { const r = await api(upd ? '/jobs/update' : '/jobs', v); toast(upd ? 'عُدّلت المصروفات' : 'أُضيفت المصروفات ' + r.code); }
+    else if (kind === 'settings') { await api('/admin/settings', {fundShare: (+v.fundShare || 0) / 100, fiscalYear: +v.fiscalYear}); toast('تم حفظ الإعدادات'); F.admin = null; }
+    else if (kind === 'access') { await api('/admin/access', Object.assign(v, {active: !!f.elements.active.checked})); toast('تم حفظ الصلاحيات'); F.editPerm = null; F.admin = null; }
     F.formOpen = null; F.editing = null; await show(true);
     if (F.tab === 'admin') { await loadAdmin(); render(); }
   } catch (err) { toast(err.message, 'err'); if (btn) btn.disabled = false; }

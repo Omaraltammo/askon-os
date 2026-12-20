@@ -1,0 +1,21 @@
+-- صياغة رسمية لنصوص قوالب اللقطات المحفوظة
+update public.shoot_templates set shots = replace(shots::text, '"text": "الشيف عم يحضّر"', '"text": "الشيف أثناء التحضير"')::jsonb where shots::text like '%"text": "الشيف عم يحضّر"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "الضيف عم يمشي (B-roll)"', '"text": "الضيف أثناء المشي (B-roll)"')::jsonb where shots::text like '%"text": "الضيف عم يمشي (B-roll)"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "الضيف عم يمشي"', '"text": "الضيف أثناء المشي"')::jsonb where shots::text like '%"text": "الضيف عم يمشي"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "الضيف بمكان شغلو"', '"text": "الضيف في مكان عمله"')::jsonb where shots::text like '%"text": "الضيف بمكان شغلو"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "الزبون عم ياكل ويضحك"', '"text": "الزبائن أثناء تناول الطعام"')::jsonb where shots::text like '%"text": "الزبون عم ياكل ويضحك"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "لقاءات وحديث بين الناس"', '"text": "لقاءات وأحاديث بين الحضور"')::jsonb where shots::text like '%"text": "لقاءات وحديث بين الناس"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "كل غرفة عامة"', '"text": "لقطة عامة لكل غرفة"')::jsonb where shots::text like '%"text": "كل غرفة عامة"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "الدخلة والممر"', '"text": "المدخل والممر"')::jsonb where shots::text like '%"text": "الدخلة والممر"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "دخلة المعرض العامة"', '"text": "مدخل المعرض — لقطة عامة"')::jsonb where shots::text like '%"text": "دخلة المعرض العامة"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "فتح العلبة"', '"text": "فتح العبوة"')::jsonb where shots::text like '%"text": "فتح العلبة"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "الطبق جاهز من فوق"', '"text": "الطبق جاهزاً — لقطة علوية"')::jsonb where shots::text like '%"text": "الطبق جاهز من فوق"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "لقطة بطل بالآخر"', '"text": "لقطة ختامية للمنتج"')::jsonb where shots::text like '%"text": "لقطة بطل بالآخر"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "لقطة تأسيسية للمكان من برّا"', '"text": "لقطة تأسيسية للمكان من الخارج"')::jsonb where shots::text like '%"text": "لقطة تأسيسية للمكان من برّا"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "الأجواء جوّا"', '"text": "الأجواء في الداخل"')::jsonb where shots::text like '%"text": "الأجواء جوّا"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "المبنى من برّا"', '"text": "المبنى من الخارج"')::jsonb where shots::text like '%"text": "المبنى من برّا"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "تفاصيل الإيدين والتعابير"', '"text": "تفاصيل اليدين والتعابير"')::jsonb where shots::text like '%"text": "تفاصيل الإيدين والتعابير"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "المكان قبل ما يجي الناس"', '"text": "المكان قبل وصول الحضور"')::jsonb where shots::text like '%"text": "المكان قبل ما يجي الناس"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "تفاصيل الخامة واللوغو"', '"text": "تفاصيل الخامة والشعار"')::jsonb where shots::text like '%"text": "تفاصيل الخامة واللوغو"%';
+update public.shoot_templates set shots = replace(shots::text, '"text": "الإطلالة من الشباك"', '"text": "الإطلالة من النافذة"')::jsonb where shots::text like '%"text": "الإطلالة من الشباك"%';
+select 'formal ok' as status;
