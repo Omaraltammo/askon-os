@@ -1,0 +1,76 @@
+/* AskON — ورقة العقد: A4 بيضاء رسمية مع لمسة آسكون */
+.ct{--ink:#1b0e21;--ink2:#4a3d52;--mute:#8a7f92;--rule:#e9e2e7;--tint:#faf6f8;--acc:#AD2074;background:#fff;color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:13.5px;line-height:1.95;padding:clamp(22px,5vw,56px);border-radius:18px;max-width:900px;margin:0 auto;position:relative;overflow:hidden;text-align:start}
+.ct::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--acc)}
+.ct .ltr{direction:ltr;unicode-bidi:isolate}
+.ct-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.ct-head svg.logo{width:150px;height:auto}.ct-head svg.logo [fill="#F7F4F5"]{fill:var(--ink)}
+.ct-head-r{display:flex;flex-direction:column;align-items:flex-end;font-size:11px;color:var(--mute)}.ct-tag{font:700 10px/1.4 "Archivo",sans-serif;letter-spacing:.4em;color:var(--acc)}
+.ct-titleblk{text-align:center;padding:22px 0 14px}
+.ct-form{display:block;font-size:11px;color:var(--mute);letter-spacing:.02em}
+.ct-titleblk h1{margin:8px 0 2px;font-size:24px;font-weight:800;line-height:1.4}
+.ct-en{font:600 12px/1 "Archivo",sans-serif;color:var(--acc);letter-spacing:.14em;text-transform:uppercase}
+.ct-meta{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0 14px;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule)}
+.ct-meta>div{padding:10px 8px}.ct-meta>div+div{border-inline-start:1px solid var(--rule)}
+.ct-meta dt{font-size:10.5px;color:var(--mute)}.ct-meta dd{margin:0;font-weight:700;font-size:13px}
+.ct-notice{font-size:11.5px;color:var(--ink2);background:var(--tint);border-inline-start:3px solid var(--acc);padding:10px 14px;border-radius:0 8px 8px 0;margin:0 0 6px}
+.ct-sec{margin-top:20px}
+.ct-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:15.5px;font-weight:800;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+.ct-h small{font:500 11px/1 "Archivo",sans-serif;color:var(--mute)}
+.ct-n{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:6px;border:1.5px solid var(--acc);color:var(--acc);font:800 12px/1 "Archivo",sans-serif;align-self:center}
+.ct-n.a{background:var(--acc);color:#fff}
+.ct p{margin:0 0 6px;text-align:justify}
+.ct ul{margin:4px 0 8px;padding-inline-start:20px}.ct li{margin:2px 0}.ct li::marker{color:var(--acc)}
+.ct-parties{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.ct-party,.ct-sig{border:1px solid var(--rule);border-top:3px solid var(--acc);border-radius:4px 4px 12px 12px;padding:12px 14px;break-inside:avoid}
+.ct-pl{display:block;font-size:11px;font-weight:700;color:var(--acc);margin-bottom:4px}
+.ct-party>b{display:block;font-size:14px;margin-bottom:6px}
+.ct-party dl,.ct-sig dl{margin:0;display:flex;flex-direction:column;gap:2px}
+.ct-party dl>div,.ct-sig dl>div{display:grid;grid-template-columns:92px 1fr;gap:6px;font-size:12px}
+.ct-party dt,.ct-sig dt{color:var(--mute)}.ct-party dd,.ct-sig dd{margin:0}
+.ct-party small{display:block;margin-top:6px;font-size:11px;color:var(--mute)}
+.ct-blank{display:inline-block;min-width:150px;border-bottom:1px dotted #b9aec0;height:1em}
+.ct-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}
+.ct-tbl th{text-align:start;font-size:11px;font-weight:700;border-bottom:1.5px solid var(--ink);padding:8px 6px}
+.ct-tbl td{border-bottom:1px solid var(--rule);padding:7px 6px;vertical-align:middle}
+.ct-tbl .i{width:28px;color:var(--acc);font-weight:800}.ct-tbl .n{text-align:center;width:100px}.ct-tbl .ck,.ct-tbl .x{width:28px;text-align:center}
+.ct-tbl tr.off td{opacity:.35;text-decoration:line-through}
+.ct-new{font-style:normal;font-size:10px;color:var(--acc);border:1px solid var(--acc);border-radius:9px;padding:0 6px;margin-inline-start:6px}
+.ct-fin{display:flex;flex-direction:column;gap:8px}
+.ct-sum{margin:4px 0;display:flex;flex-direction:column;max-width:380px;margin-inline-start:auto;border:1px solid var(--rule);border-radius:10px;padding:8px 14px;width:100%}
+.ct-sum>div{display:flex;justify-content:space-between;padding:4px 0;font-size:12.5px}.ct-sum dt{color:var(--ink2)}.ct-sum dd{margin:0;font-weight:700}
+.ct-sum .tot{border-top:1px solid var(--rule);margin-top:4px;padding-top:8px}.ct-sum .tot dd{color:var(--acc);font-size:16px;font-weight:800}
+.ct-sigs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+.ct-ink{position:relative;height:120px;border-bottom:1.5px solid var(--ink);margin-top:8px}
+.ct-ink .ct-stamp{position:absolute;width:min(200px,64%);inset-inline-start:4%;bottom:12px;transform:rotate(-5deg);opacity:.9;mix-blend-mode:multiply}
+.ct-ink .ct-signimg{position:absolute;height:112px;max-width:70%;object-fit:contain;inset-inline-end:6%;bottom:-4px;mix-blend-mode:multiply}
+.ct-ink .ct-signimg.c{inset-inline-end:auto;left:50%;transform:translateX(-50%);height:100px}
+.ct-sl{display:block;font-size:11px;color:var(--mute);margin-top:4px}
+.ct-signs{break-inside:avoid}
+.ct-audit{border:1px dashed var(--rule);border-radius:12px;padding:12px 16px}
+.ct-kv{margin:0;display:flex;flex-direction:column}.ct-kv>div{display:grid;grid-template-columns:150px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid var(--rule);font-size:12px}.ct-kv dt{color:var(--mute)}.ct-kv dd{margin:0}
+.ct-hash{font:600 11.5px/1.4 ui-monospace,Menlo,monospace;word-break:break-all}.ct-ua{font-size:10.5px;color:var(--mute);word-break:break-all}
+.ct-fine{font-size:10.5px;color:var(--mute);margin-top:6px}
+.ct-foot{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:8px;border-top:1.5px solid var(--ink);font-size:11px;color:var(--ink2)}
+/* وضع التعديل */
+.ct-in,.ct-ta{font:inherit;color:var(--ink);background:#fdf8fb;border:1px dashed #e3cfdc;border-radius:6px;padding:2px 6px;width:100%;outline:none}
+.ct-in:focus,.ct-ta:focus{border-color:var(--acc);border-style:solid;background:#fff}
+.ct-in.n{text-align:center}
+.ct-ta{resize:vertical;line-height:1.9;min-height:60px;field-sizing:content}.ct-ta.big{min-height:90px}
+.ct-x{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}.ct-x:hover{color:#c0392b}
+.ct-add{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:4px 0;font:inherit;font-size:12.5px;font-weight:700}
+@media (max-width:700px){.ct-parties,.ct-sigs,.ct-meta{grid-template-columns:1fr}.ct-meta>div+div{border-inline-start:0;border-top:1px solid var(--rule)}.ct-party dl>div,.ct-kv>div{grid-template-columns:1fr}}
+@media print{
+  .ct{border-radius:0;padding:0;max-width:none;font-size:10.5pt;page:contract}
+  .ct::before{display:none}
+  .ct,.ct *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ct-h{break-after:avoid}.ct-cl{break-inside:avoid-page}
+  .ct-audit{break-before:page}
+  .ct-in,.ct-ta{border:0;background:none;padding:0}
+  .ct-add,.ct-x{display:none!important}
+}
+@page contract{size:A4;margin:18mm 16mm 20mm;
+  @top-right{content:"AskON Creative Agency";font:600 8pt "Archivo",sans-serif;color:#AD2074;vertical-align:bottom;padding-bottom:4mm}
+  @top-left{content:"Master Service Agreement — Confidential";font:500 8pt "Archivo",sans-serif;color:#8a7f92;vertical-align:bottom;padding-bottom:4mm}
+  @bottom-right{content:"الأحرف الأولى:  الطرف الأول ______   الطرف الثاني ______";font:500 8pt "IBM Plex Sans Arabic",sans-serif;color:#4a3d52}
+  @bottom-left{content:counter(page) " / " counter(pages);font:700 8pt "Archivo",sans-serif;color:#AD2074}}
+.ct-ink img{background:none!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
