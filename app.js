@@ -794,8 +794,8 @@ function printDoc(cls, name) {
     const done = () => { document.title = old; document.body.classList.remove('printing', cls); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done); setTimeout(() => { window.print(); setTimeout(done, 1500); }, 80);
   };
-  if (store.get('askon_print_ok') === '1') { go(); return; }
-  confirmBox('إعدادات الطباعة / PDF', (isSafari ? 'من Safari: اختار حجم الورق A4 من القائمة.\n' : '') + 'الحجم: A4 (مضبوط لحالو)\nالهوامش: Default (افتراضي)\nالمقياس: 100%\nفعّل «Background graphics / الخلفيات» لتطلع الألوان والختم\nلتحفظ PDF: الوجهة «Save as PDF»', () => { store.set('askon_print_ok', '1'); go(); }, 'تمام، اطبع');
+  if (store.get('askon_print_ok2') === '1') { go(); return; }
+  confirmBox('إعدادات الطباعة / PDF', (isSafari ? 'من Safari: اختار حجم الورق A4 من القائمة.\n' : '') + 'الحجم: A4 (مضبوط لحالو)\nالهوامش: Default (افتراضي) — مو «الحد الأدنى»\nالمقياس: 100%\nفعّل «Background graphics / الخلفيات» لتطلع الألوان والختم\nلتحفظ PDF: الوجهة «Save as PDF»', () => { store.set('askon_print_ok2', '1'); go(); }, 'تمام، اطبع');
 }
 function confirmBox(title, msg, cb, ok) {
   byId('cfTitle').textContent = tr(title); byId('cfMsg').textContent = tr(msg); byId('cfOk').textContent = tr(ok || 'تأكيد'); confirmCb = cb; openModal('confirmModal');
