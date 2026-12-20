@@ -2165,3 +2165,12 @@ html[dir=rtl] .qp-ch li{border-radius:8px 0 0 8px}
   body.print-q .q-doc:not(.qp){padding:0!important;border:0!important;box-shadow:none!important;max-width:none!important}
   body.print-weekly .wk-sheet{max-width:none;padding:0}
 }
+/* هوامش جانبية ثابتة جوّا الأوراق (ما بتعتمد على إعداد «الهوامش» بالطابعة) */
+@page{size:A4 portrait;margin:14mm 0}
+@page callsheet{margin:14mm 0 12mm;@bottom-left{padding-left:12mm}@bottom-right{padding-right:12mm}}
+@media print{
+  body.print-q .q-doc:not(.qp){padding:0 14mm!important}
+  body.print-cs .cp{padding:0 12mm!important}
+  body.print-weekly .wk-sheet{padding:0 14mm!important}
+  body.print-any .main9{padding:0 14mm!important}
+}

@@ -81,3 +81,7 @@
 .ct-box{flex:none;width:18px;height:18px;border:1.5px solid var(--ink);border-radius:3px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;margin-top:3px}
 .ct-box.on{background:var(--acc);border-color:var(--acc)}
 @media (max-width:700px){.ct-choice{grid-template-columns:1fr}}
+/* الهوامش الجانبية جوّا الورقة نفسها: بتضل مزبوطة حتى لو اختار حدا «الحد الأدنى» بالطباعة */
+@media print{.ct{padding:0 16mm!important}}
+@page contract{margin:16mm 0 18mm;
+  @top-right{padding-right:16mm}@top-left{padding-left:16mm}@bottom-right{padding-right:16mm}@bottom-left{padding-left:16mm}}
