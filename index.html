@@ -17,15 +17,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261220fa">
+<link rel="stylesheet" href="styles.css?v=20261221dv">
 <link rel="stylesheet" href="contract.css?v=20261220fa">
 <link rel="stylesheet" href="finance.css?v=20261207b">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="i18n.js"></script>
+<script src="i18n.js?v=20261221dv"></script>
 <script src="contract.js?v=20261220fa" defer></script>
-<script src="app.js?v=20261220fa" defer></script>
+<script src="app.js?v=20261221dv" defer></script>
 <script src="finance.js?v=20261220fa" defer></script>
 </head>
 <body class="auth-pending role-member v9">
@@ -61,6 +61,7 @@
       <button type="button" class="nav-item" data-action="view" data-view="agenda"><i data-lucide="calendar-days"></i><span>الأجندة</span></button>
       <button type="button" class="nav-item" data-action="view" data-view="projects"><i data-lucide="building-2"></i><span>العملاء</span></button>
       <button type="button" class="nav-item" data-action="view" data-view="production"><i data-lucide="clapperboard"></i><span>الإنتاج</span></button>
+      <button type="button" class="nav-item" data-action="view" data-view="deliveries"><i data-lucide="film"></i><span>التسليمات</span><em class="hot badge-dlv" hidden>0</em></button>
       <button type="button" class="nav-item" data-action="view" data-view="content"><i data-lucide="layout-grid"></i><span>المحتوى</span></button>
       <button type="button" class="nav-item" data-action="view" data-view="ideas"><i data-lucide="lightbulb"></i><span>الأفكار</span><em id="badgeIdeas" hidden>0</em></button>
       <button type="button" class="nav-item" data-action="view" data-view="quotes" hidden><i data-lucide="receipt"></i><span>عروض الأسعار</span></button>
@@ -100,6 +101,7 @@
       <section class="view active" id="view-studio" aria-label="اليوم"><div id="studioBox"></div></section>
       <section class="view" id="view-projects" aria-label="العملاء"><div id="projBox"></div></section>
       <section class="view" id="view-production" aria-label="الإنتاج"><div id="prodBox"></div></section>
+      <section class="view" id="view-deliveries" aria-label="التسليمات"><div id="dlvBox"></div></section>
       <section class="view" id="view-content" aria-label="المحتوى"><div id="contentBox"></div></section>
       <section class="view" id="view-ideas" aria-label="الأفكار"><div id="ideasBox"></div></section>
       <section class="view" id="view-agenda" aria-label="الأجندة"><div id="agendaBox"></div></section>
@@ -123,6 +125,7 @@
       <span class="sheet-grip"></span>
       <div class="sheet-grid">
         <button type="button" class="nav-item sg" data-action="view" data-view="production"><i data-lucide="clapperboard"></i><span>الإنتاج</span></button>
+        <button type="button" class="nav-item sg" data-action="view" data-view="deliveries"><i data-lucide="film"></i><span>التسليمات</span><em class="hot badge-dlv" hidden>0</em></button>
         <button type="button" class="nav-item sg" data-action="view" data-view="content"><i data-lucide="layout-grid"></i><span>المحتوى</span></button>
         <button type="button" class="nav-item sg" data-action="view" data-view="ideas"><i data-lucide="lightbulb"></i><span>الأفكار</span></button>
         <button type="button" class="nav-item sg" data-action="view" data-view="quotes" hidden><i data-lucide="receipt"></i><span>عروض الأسعار</span></button>
