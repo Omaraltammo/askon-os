@@ -1,0 +1,71 @@
+/* AskON — الفاتورة وإيصال القبض وكشف الحساب: A4 بيضاء رسمية مع لمسة آسكون */
+.iv{--ink:#1b0e21;--ink2:#4a3d52;--mute:#8a7f92;--rule:#e9e2e7;--tint:#faf6f8;--acc:#AD2074;background:#fff;color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:13px;line-height:1.85;padding:clamp(22px,5vw,52px);border-radius:18px;max-width:900px;margin:0 auto;position:relative;overflow:hidden;text-align:start}
+.iv::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--acc)}
+.iv .ltr{direction:ltr;unicode-bidi:isolate}
+.iv-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.iv-head svg.logo{width:140px;height:auto;flex:none}.iv-head svg.logo [fill="#F7F4F5"]{fill:var(--ink)}
+.iv-co{display:flex;flex-direction:column;align-items:flex-end;text-align:end;font-size:11px;color:var(--mute);line-height:1.6}.iv-co b{font-size:14px;color:var(--ink);font-weight:800}
+.iv-title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:20px 0 12px}
+.iv-title h1{margin:0;font-size:26px;font-weight:800;line-height:1.3}
+.iv-en{font:600 12px/1 "Archivo",sans-serif;color:var(--acc);letter-spacing:.14em;text-transform:uppercase}
+.iv-no{display:flex;flex-direction:column;align-items:flex-end;border:1.5px solid var(--acc);border-radius:10px;padding:6px 14px}
+.iv-no span{font-size:10.5px;color:var(--mute)}.iv-no b{font:800 16px/1.3 "Archivo",sans-serif;color:var(--acc)}
+.iv-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:0 0 14px;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule)}
+.iv-meta>div{padding:9px 8px}.iv-meta>div+div{border-inline-start:1px solid var(--rule)}
+.iv-meta dt{font-size:10.5px;color:var(--mute)}.iv-meta dd{margin:0;font-weight:700;font-size:12.5px}
+.iv-parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.iv-parties.one{grid-template-columns:1fr}
+.iv-to{border:1px solid var(--rule);border-top:3px solid var(--acc);border-radius:4px 4px 12px 12px;padding:10px 14px;break-inside:avoid}
+.iv-pl{display:block;font-size:11px;font-weight:700;color:var(--acc);margin-bottom:2px}
+.iv-to>b{display:block;font-size:14.5px;margin-bottom:4px}
+.iv-to dl,.iv-sig dl{margin:0;display:flex;flex-direction:column;gap:1px}
+.iv-to dl>div,.iv-sig dl>div{display:grid;grid-template-columns:92px 1fr;gap:6px;font-size:12px}
+.iv-to dt,.iv-sig dt{color:var(--mute)}.iv-to dd,.iv-sig dd{margin:0}
+.iv-blank{display:inline-block;min-width:140px;border-bottom:1px dotted #b9aec0;height:1em}
+.iv-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0}
+.iv-tbl th{text-align:start;font-size:11px;font-weight:700;border-bottom:1.5px solid var(--ink);padding:8px 6px;background:var(--tint)}
+.iv-tbl td{border-bottom:1px solid var(--rule);padding:8px 6px;vertical-align:middle}
+.iv-tbl .i{width:30px;color:var(--acc);font-weight:800}.iv-tbl .n{text-align:center;width:110px}.iv-tbl .x{width:28px;text-align:center}
+.iv-bottom{display:grid;grid-template-columns:1fr minmax(240px,340px);gap:18px;margin-top:12px;align-items:start}
+.iv-words{display:flex;flex-direction:column;gap:2px;font-size:12px}.iv-words>span{color:var(--mute);font-size:11px}.iv-words>b{font-weight:600;margin-bottom:8px}
+.iv-pm-l{margin-top:4px}.iv-pm{display:flex;gap:6px;flex-wrap:wrap}.iv-pm i{font-style:normal;font-size:11.5px;border:1px solid var(--rule);border-radius:20px;padding:1px 10px;color:var(--ink2)}
+.iv-pnote{font-size:11.5px;color:var(--ink2);margin:6px 0 0}
+.iv-sum{margin:0;display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:10px;padding:8px 14px}
+.iv-sum>div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12.5px}.iv-sum dt{color:var(--ink2)}.iv-sum dd{margin:0;font-weight:700}
+.iv-sum .tot{border-top:1px solid var(--rule);margin-top:4px;padding-top:8px}.iv-sum .tot dd{color:var(--acc);font-size:17px;font-weight:800}
+.iv-sum .eq dd{font-weight:600;color:var(--ink2)}.iv-sum .bal{border-top:1px dashed var(--rule);margin-top:4px;padding-top:6px}.iv-sum .bal dd{color:var(--acc)}
+.iv-sum.rc{max-width:380px;margin-inline-start:auto;margin-top:12px}
+.iv-notes{margin-top:14px;padding:10px 14px;background:var(--tint);border-radius:10px}.iv-notes p{margin:0;font-size:12px;color:var(--ink2)}
+.iv-signs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px;break-inside:avoid}.iv-signs.one{grid-template-columns:minmax(0,360px)}
+.iv-sig{border:1px solid var(--rule);border-radius:12px;padding:10px 14px}
+.iv-ink{position:relative;height:104px;border-bottom:1.5px solid var(--ink);margin-top:6px}.iv-ink.sm{height:70px}
+.iv-ink .iv-stamp{position:absolute;width:min(170px,60%);inset-inline-start:4%;bottom:8px;transform:rotate(-5deg);opacity:.9;mix-blend-mode:multiply}
+.iv-ink .iv-signimg{position:absolute;height:96px;max-width:68%;object-fit:contain;inset-inline-end:6%;bottom:-4px;mix-blend-mode:multiply}
+.iv-ink img{background:none!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+.iv-sl{display:block;font-size:11px;color:var(--mute);margin-top:4px}
+.iv-sig small{color:var(--mute);font-size:10.5px}
+.iv-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:24px;padding-top:8px;border-top:1.5px solid var(--ink);font-size:10.5px;color:var(--ink2)}
+.iv-fine{font-size:11px;color:var(--mute);margin:10px 0 0}
+.iv-mark{position:absolute;top:120px;inset-inline-start:50%;transform:translateX(50%) rotate(-14deg);font:800 46px/1 "IBM Plex Sans Arabic",sans-serif;padding:4px 26px;border:4px solid currentColor;border-radius:14px;opacity:.16;pointer-events:none;z-index:1}
+[dir=ltr] .iv-mark{transform:translateX(-50%) rotate(-14deg)}
+.iv-mark.paid{color:#1f8a5b}.iv-mark.void{color:#c0392b}
+.iv-rc-body{font-size:14px;line-height:2.1}.iv-rc-body p{margin:0}.iv-rc-amt b{font:800 20px/1 "Archivo",sans-serif;color:var(--acc)}.iv-rc-w{font-weight:600;color:var(--ink2);font-size:13px}
+/* وضع التعديل */
+.iv-in,.iv-ta{font:inherit;color:var(--ink);background:#fdf8fb;border:1px dashed #e3cfdc;border-radius:6px;padding:2px 6px;width:100%;outline:none}
+.iv-in:focus,.iv-ta:focus{border-color:var(--acc);border-style:solid;background:#fff}
+.iv-in.n{text-align:center}
+.iv-ta{resize:vertical;line-height:1.8;min-height:54px;field-sizing:content}
+.iv-x{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}.iv-x:hover{color:#c0392b}
+.iv-add{border:0;background:none;color:var(--acc);cursor:pointer;padding:4px 0;font:inherit;font-size:12.5px;font-weight:700}
+@media (max-width:700px){.iv-parties,.iv-signs,.iv-bottom{grid-template-columns:1fr}.iv-head{flex-direction:column;align-items:flex-start}.iv-co{align-items:flex-start;text-align:start}.iv-meta>div+div{border-inline-start:0}.iv-tbl .n{width:auto}}
+@media print{
+  .iv{border-radius:0;padding:0 15mm!important;max-width:none;font-size:10.5pt;page:invoice}
+  .iv::before{display:none}
+  .iv,.iv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .iv-in,.iv-ta{border:0;background:none;padding:0}
+  .iv-add,.iv-x{display:none!important}
+  .iv+.iv{break-before:page}
+  .iv-mark{top:110px}
+}
+@page invoice{size:A4;margin:14mm 0 14mm;
+  @bottom-left{content:counter(page) " / " counter(pages);font:700 8pt "Archivo",sans-serif;color:#AD2074;padding-left:15mm}
+  @bottom-right{content:"AskON Creative Agency";font:600 8pt "Archivo",sans-serif;color:#8a7f92;padding-right:15mm}}
