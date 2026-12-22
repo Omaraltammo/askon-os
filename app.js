@@ -132,6 +132,16 @@
       { id: uid(), project_id: kanaf.id, title: 'مقابلات كنف — حمص', date: iso(7), call_time: '09:00', location: 'حمص — مركز كنف', contact: '', notes: '', crew: ['u-samer'], shots: [], created_by: ME, created_at: ago(10) }
     ];
     DB.contracts = []; DB.contract_templates = [];
+    (function () { var cl = function (p) { return p.client_id || null; }, cn = function (p) { var c = DB.clients.filter(function (x) { return x.id === p.client_id; })[0]; return c ? c.name : ''; };
+      function I(p, kind, status, seq, items, issue, due, cur, rate) { var doc = { to: { name: cn(p), contact: '', addr: '' }, project: p.name || '', ref: '', po: '', items: items, cur: cur || 'USD', rate: rate || 0, discount: 0, notes: '', payNote: '' }, t = items.reduce(function (a, x) { return a + x.q * x.p; }, 0), id = uid();
+        DB.invoices.push({ id: id, seq: seq, kind: kind, status: status, client_id: cl(p), project_id: p.id || null, to_name: cn(p), doc: doc, currency: cur || 'USD', total: t, issue_date: issue == null ? null : iso(issue), due_date: due == null ? null : iso(due), created_at: ago(20 - (seq || 9)) }); return id; }
+      DB.invoices = []; DB.invoice_payments = [];
+      I(menu, 'deposit', 'issued', 1, [{ d: 'الدفعة المقدمة 50% — إعلان المنيو الجديد', q: 1, p: 800 }], -10, -3, 'USD', 14000);
+      var b = I(heal, 'milestone', 'issued', 2, [{ d: 'الدفعة المرحلية — اعتماد المسودات', q: 1, p: 1200 }], -6, 2);
+      var c = I(heal, 'change', 'issued', 3, [{ d: 'تعديل إضافي على النسخة المربعة', q: 2, p: 150 }], -4, 3);
+      I(menu, 'final', 'draft', null, [{ d: 'الدفعة الختامية 50% — إعلان المنيو الجديد', q: 1, p: 800 }], null, null, 'USD', 14000);
+      DB.invoice_payments.push({ id: uid(), invoice_id: b, seq: 1, amount: 500, currency: 'USD', amount_inv: 500, method: 'shamcash', paid_on: iso(-2), ref: 'SC-77812', created_at: ago(2) }, { id: uid(), invoice_id: c, seq: 2, amount: 4200000, currency: 'SYP', rate: 14000, amount_inv: 300, method: 'cash', paid_on: iso(-1), created_at: ago(1) });
+    })();
     DB.shoot_templates = [['معرض', 'store', [['لقطة تأسيسية للمكان من الخارج', 'Establishing', 'ثابتة'], ['مدخل المعرض — لقطة عامة', 'WS عامة', 'مشي بالرونين'], ['الزوار بين الأجنحة', 'MS متوسطة', 'Tracking'], ['تفاصيل المنتجات', 'Detail / Insert', 'Slider'], ['مقابلة مع المنظّم', 'Interview A-cam', 'ثابتة']]],
       ['مقابلة', 'mic', [['الضيف واسع مع المكان', 'Interview A-cam', 'ثابتة'], ['قريبة على الضيف', 'Interview B-cam', 'ثابتة'], ['الضيف أثناء المشي', 'MS متوسطة', 'مشي بالرونين'], ['Room tone 30 ثانية', 'WS عامة', 'ثابتة']]]]
       .map(function (t) { return { id: uid(), name: t[0], icon: t[1], shots: t[2].map(function (x, i) { return { id: 't' + i, text: x[0], size: x[1], move: x[2], speed: 'عادي', prio: 'must', angle: 'مستوى العين' }; }), cam: {}, created_by: ME, created_at: ago(30) }; });
@@ -165,6 +175,11 @@
 
   var blobs = {};
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function trig(t, r) {
+    var yr = function (v) { return String(v || '').slice(0, 4); }, mx = function (list, k, y) { return list.filter(function (x) { return x !== r && x.seq && yr(x[k]) === y; }).reduce(function (m, x) { return Math.max(m, x.seq); }, 0) + 1; };
+    if (t === 'invoices') { if (!r.status || r.status === 'draft') { r.seq = null; return; } if (!r.seq) { r.issue_date = r.issue_date || new Date().toISOString().slice(0, 10); r.seq = mx(DB.invoices, 'issue_date', yr(r.issue_date)); } }
+    if (t === 'invoice_payments') { r.paid_on = r.paid_on || new Date().toISOString().slice(0, 10); r.seq = mx(DB.invoice_payments, 'paid_on', yr(r.paid_on)); }
+  }
   function Query(table) { this.t = table; this.op = 'select'; this.f = []; this.ord = null; this.lim = null; this.one = false; this.p = null; }
   Query.prototype.select = function () { return this; };
   Query.prototype.insert = function (rows) { this.op = 'insert'; this.p = Array.isArray(rows) ? rows : [rows]; return this; };
@@ -183,12 +198,12 @@
       out = this.p.map(function (row) {
         var r = Object.assign({ id: uid(), created_at: new Date().toISOString() }, clone(row));
         if (this.t === 'notes') { if (r.pinned === undefined) r.pinned = false; if (!r.reactions) r.reactions = {}; }
-        db.unshift(r); return clone(r);
+        db.unshift(r); trig(this.t, r); return clone(r);
       }, this);
       return { data: out, error: null };
     }
     if (this.op === 'upsert') { var row = clone(this.p), k = row.key ? 'key' : 'id', ex = db.filter(function (r) { return r[k] === row[k]; })[0]; if (ex) Object.assign(ex, row); else db.push(row); return { data: [clone(ex || row)], error: null }; }
-    if (this.op === 'update') { var p = this.p; out = db.filter(match).map(function (r) { Object.assign(r, clone(p)); return clone(r); }); return { data: out, error: null }; }
+    if (this.op === 'update') { var p = this.p, tt = this.t; out = db.filter(match).map(function (r) { Object.assign(r, clone(p)); trig(tt, r); return clone(r); }); return { data: out, error: null }; }
     if (this.op === 'delete') {
       out = db.filter(match); DB[this.t] = db.filter(function (r) { return !match(r); });
       if (this.t === 'tasks') { var ids = out.map(function (r) { return r.id; }); DB.attachments = DB.attachments.filter(function (a) { return ids.indexOf(a.task_id) < 0; }); }
@@ -264,7 +279,7 @@ const NOTE_COLORS = ['note-yellow','note-pink','note-blue','note-green','note-pu
 const NOTE_PICK = ['note-yellow','note-pink','note-blue','note-green','note-purple','note-orange'];
 const STICKERS = ['💡','🎬','📸','🎯','🔥','⭐','❤️','🚀','🎨','✅','⚡','🎤'];
 const REACTS = ['👍','❤️','🔥','💡','👏'];
-const VIEW_TITLES = {studio:'اليوم',production:'الإنتاج',content:'المحتوى',projects:'العملاء',deliveries:'التسليمات',ideas:'الأفكار',quotes:'عروض الأسعار',contracts:'العقود',agenda:'الأجندة',admin:'الإدارة',finance:'المالية'};
+const VIEW_TITLES = {studio:'اليوم',production:'الإنتاج',content:'المحتوى',projects:'العملاء',deliveries:'التسليمات',ideas:'الأفكار',quotes:'عروض الأسعار',contracts:'العقود',invoices:'الفواتير',agenda:'الأجندة',admin:'الإدارة',finance:'المالية'};
 /* امتداد → نوع MIME معتمد (يطابق قائمة السيرفر) */
 const FILE_TYPES = {
   jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',pdf:'application/pdf',
@@ -592,7 +607,7 @@ async function startSession(user) {
     S.me = user.id; initSeen();
     await loadAll();
     applyRole(); populateAssignees(); renderAll(); subscribeRealtime();
-    registerSW(); ensureCronLink(); setTimeout(() => { const u = new URLSearchParams(location.search); if (u.get('view') && (BOARDS.some(b => b[0] === u.get('view')) || ['agenda','finance','quotes','ideas','contracts','deliveries'].includes(u.get('view')))) setView(u.get('view')); if (u.get('new')) A.newAny && A.newAny(); if (u.get('view') || u.get('new')) { u.delete('view'); u.delete('new'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } handleHash(); checkReminders(); }, 300);
+    registerSW(); ensureCronLink(); setTimeout(() => { const u = new URLSearchParams(location.search); if (u.get('view') && (BOARDS.some(b => b[0] === u.get('view')) || ['agenda','finance','quotes','ideas','contracts','invoices','deliveries'].includes(u.get('view')))) setView(u.get('view')); if (u.get('new')) A.newAny && A.newAny(); if (u.get('view') || u.get('new')) { u.delete('view'); u.delete('new'); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } handleHash(); checkReminders(); }, 300);
     lastActive = Date.now();
     if (window.AskonFinance && !S.demo) window.AskonFinance.boot();
   } catch (err) {
@@ -604,7 +619,7 @@ function applyRole() {
   const m = me();
   document.body.classList.toggle('role-member', !(m && m.isAdmin));
   document.body.classList.toggle('role-admin', !!(m && m.isAdmin));
-  $$('.nav-item[data-view]').forEach(n => { const v = n.dataset.view; if (v === 'finance') return; n.hidden = ['admin', 'quotes', 'contracts'].includes(v) ? !isAdmin() : !canSee(v); });
+  $$('.nav-item[data-view]').forEach(n => { const v = n.dataset.view; if (v === 'finance') return; n.hidden = ['admin', 'quotes', 'contracts', 'invoices'].includes(v) ? !isAdmin() : !canSee(v); });
   const none = m && !m.isAdmin && !BOARDS.some(b => canSee(b[0]));
   document.body.classList.toggle('no-access', !!none);
   if (m && !none && S.view !== 'finance' && (S.view === 'admin' ? !isAdmin() : !canSee(S.view))) setView(firstView());
@@ -713,7 +728,7 @@ function renderCurrent() {
   const v = S.view;
   if (v === 'studio') renderStudio(); else if (v === 'projects') renderProjects(); else if (v === 'ideas') renderIdeas();
   else if (v === 'agenda') renderAgenda(); else if (v === 'admin') renderAdmin();
-  else if (v === 'production') renderProduction(); else if (v === 'content') renderContent(); else if (v === 'deliveries') renderDeliveries(); else if (v === 'quotes') renderQuotes(); else if (v === 'contracts') renderContracts();
+  else if (v === 'production') renderProduction(); else if (v === 'content') renderContent(); else if (v === 'deliveries') renderDeliveries(); else if (v === 'quotes') renderQuotes(); else if (v === 'contracts') renderContracts(); else if (v === 'invoices') renderInvoices();
 }
 function renderKpis() {
   const nf = byId('navFinance'); $$('.nav-fin').forEach(x => { x.hidden = !nf || nf.hidden; });
@@ -769,8 +784,8 @@ async function togglePin(id) {
    ========================================================================== */
 function setView(v) {
   if (!VIEW_TITLES[v]) v = 'studio';
-  if (['admin', 'quotes', 'contracts'].includes(v) && S.me && !isAdmin()) { toast('هذا القسم للمدراء فقط', 'err'); return; }
-  if (S.me && v !== 'finance' && v !== 'admin' && v !== 'quotes' && v !== 'contracts' && !canSee(v)) { toast('ليست لديك صلاحية على هذه اللوحة', 'err'); return; }
+  if (['admin', 'quotes', 'contracts', 'invoices'].includes(v) && S.me && !isAdmin()) { toast('هذا القسم للمدراء فقط', 'err'); return; }
+  if (S.me && v !== 'finance' && v !== 'admin' && v !== 'quotes' && v !== 'contracts' && v !== 'invoices' && !canSee(v)) { toast('ليست لديك صلاحية على هذه اللوحة', 'err'); return; }
   if (v === 'projects' && S.view === 'projects') S.projKey = null;
   S.view = v; closeMore(); const tt = byId('tlTitle'); if (tt) tt.textContent = tr(VIEW_TITLES[v]); renderCurrent();
   $$('.view').forEach(x => { const on = x.id === 'view-' + v; x.classList.toggle('active', on); if (on) { x.classList.remove('enter'); void x.offsetWidth; x.classList.add('enter'); } });
@@ -2480,6 +2495,7 @@ function renderContract(box, c) {
       ${sig && sig.img ? `<button type="button" data-action="ctPrint" data-m="final"><i data-lucide="badge-check"></i><span><b>${esc(tr('النسخة النهائية الموقّعة'))}</b><small>${esc(tr('التوقيعان + سجل التوقيع'))}</small></span></button>` : ''}</div>` : ''}</div>
     ${d.status === 'draft' ? `<button type="button" class="btn btn-rec sm" data-action="ctSend"><i data-lucide="send"></i>${esc(tr('رابط توقيع للعميل'))}</button>` : ''}
     ${['draft', 'sent'].includes(d.status) ? `<button type="button" class="btn btn-ghost sm" data-action="ctHand"><i data-lucide="pen-line"></i>${esc(tr('توقيع يدوي'))}</button>` : ''}
+    ${['signed', 'active'].includes(d.status) && S.v9i ? (() => { const n = S.invs.filter(x => x.contractId === d.id && x.status !== 'void').length; return n ? `<button type="button" class="btn btn-ghost sm" data-action="invCtList" data-id="${esc(d.id)}"><i data-lucide="receipt-text"></i>${esc(tr('الفواتير ({n})', {n}))}</button>` : `<button type="button" class="btn btn-ghost sm" data-action="invFromContract" data-id="${esc(d.id)}"><i data-lucide="receipt-text"></i>${esc(tr('ولّد فواتير الدفعات'))}</button>`; })() : ''}
     ${d.status === 'signed' ? `<button type="button" class="btn btn-rec sm" data-action="ctActivate"><i data-lucide="check-circle-2"></i>${esc(tr('تفعيل العقد'))}</button>` : ''}
     ${d.status === 'draft' ? `<button type="button" class="icon-btn sm" data-action="ctDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : !['void', 'active'].includes(d.status) ? `<button type="button" class="link danger-txt" data-action="ctVoid">${esc(tr('إلغاء العقد'))}</button>` : ''}</div>
   ${d.status === 'sent' && d.token ? `<div class="ct-link"><i data-lucide="link"></i><div><b>${esc(tr('رابط التوقيع جاهز — أرسله للعميل'))}</b><code class="ltr">${esc(signUrl(d))}</code></div><button type="button" class="btn btn-ghost sm" data-action="copyText" data-t="${esc(signUrl(d))}"><i data-lucide="copy"></i>${esc(tr('نسخ'))}</button><a class="btn btn-ghost sm" href="https://wa.me/?text=${encodeURIComponent(tr('مرحباً، هذا رابط عقد آسكون للمراجعة والتوقيع: ') + signUrl(d))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a><button type="button" class="link" data-action="ctUnsend">${esc(tr('إعادة إلى مسودة'))}</button></div>` : ''}
@@ -2538,6 +2554,284 @@ function renderCtTpl(box) {
     <div class="go-acts"><button type="button" class="btn btn-rec" data-action="cttSave"><i data-lucide="save"></i>${esc(tr('حفظ كإصدار جديد'))}</button><button type="button" class="btn btn-ghost" data-action="ctTplClose">${esc(tr('إلغاء'))}</button></div></section>`;
 }
 function cttRead() { const t = S.ctTplDraft; if (!t) return; $$('[data-tt]').forEach(el => { const ks = el.dataset.tt.split('.'), v = el.type === 'checkbox' ? el.checked : el.value; let o = t; for (let i = 0; i < ks.length - 1; i++) { o = o[ks[i]]; if (o == null) return; } o[ks[ks.length - 1]] = v; }); }
+/* ==========================================================================
+   الفواتير — فاتورة رسمية باسم شركة أسكون للاستشارات، دفعات بإيصال قبض، كشف حساب
+   ========================================================================== */
+const INV_ST = {draft: ['مسودة', ''], issued: ['صادرة', 'blue'], partial: ['مدفوعة جزئياً', 'gold'], paid: ['مدفوعة', 'pos'], late: ['متأخرة', 'err'], void: ['ملغاة', '']};
+const INV_KINDS = [['standard', 'فاتورة'], ['deposit', 'دفعة مقدمة'], ['milestone', 'دفعة مرحلية'], ['final', 'فاتورة ختامية'], ['change', 'أمر تعديل إضافي']];
+const INV_METHODS = [['cash', 'نقدي', 'banknote'], ['bank', 'تحويل بنكي', 'landmark'], ['shamcash', 'شام كاش', 'smartphone']];
+const IVA = () => window.AskonInvoice;
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const invNo = i => i && i.seq ? 'INV-' + (i.issue || TODAY).slice(0, 4) + '-' + String(i.seq).padStart(3, '0') : '';
+const rcNo = p => 'RC-' + (p.date || TODAY).slice(0, 4) + '-' + String(p.seq || 0).padStart(3, '0');
+const invPays = i => (S.invPays || []).filter(p => p.invId === i.id).sort((a, b) => (a.date + a.seq).localeCompare(b.date + b.seq));
+const invPaid = i => r2(invPays(i).reduce((a, p) => a + p.amountInv, 0));
+const invBal = i => i.status === 'issued' ? Math.max(0, r2(i.total - invPaid(i))) : 0;
+const invName = i => (i.doc.to && i.doc.to.name) || (i.clientId && (S.clients.find(c => c.id === i.clientId) || {}).name) || i.toName || '';
+const invCKey = i => i.clientId || ('n:' + invName(i).trim().toLowerCase());
+const invUrl = i => location.origin + location.pathname.replace(/[^/]*$/, '') + 'invoice.html#' + i.token;
+function invState(i) {
+  if (i.status !== 'issued') return i.status; const pd = invPaid(i);
+  if (i.total > 0 && pd >= i.total - 0.005) return 'paid';
+  if (i.due && i.due < TODAY) return 'late';
+  return pd > 0 ? 'partial' : 'issued';
+}
+function invDocClean(r) {
+  const s = (v, n) => String(v ?? '').slice(0, n); r = r && typeof r === 'object' ? r : {}; const to = r.to && typeof r.to === 'object' ? r.to : {};
+  return {to: {name: s(to.name, 160), contact: s(to.contact, 160), addr: s(to.addr, 200)}, project: s(r.project, 160), ref: s(r.ref, 40), po: s(r.po, 60),
+    items: (Array.isArray(r.items) ? r.items : []).slice(0, 60).map(x => ({d: s(x && x.d, 300), q: Math.max(0, +(x && x.q) || 0), p: Math.max(0, +(x && x.p) || 0)})),
+    cur: ['USD', 'SYP', 'EUR'].includes(r.cur) ? r.cur : 'USD', rate: Math.max(0, +r.rate || 0), discount: Math.max(0, +r.discount || 0), notes: s(r.notes, 2000), payNote: s(r.payNote, 300)};
+}
+const fromInvoice = r => ({id: safeId(r.id), seq: +r.seq || 0, kind: IVA() && IVA().KIND[r.kind] ? r.kind : 'standard', status: ['draft', 'issued', 'void'].includes(r.status) ? r.status : 'draft',
+  clientId: r.client_id ? safeId(r.client_id) : '', projectId: r.project_id ? safeId(r.project_id) : '', contractId: r.contract_id ? safeId(r.contract_id) : '', quoteId: r.quote_id ? safeId(r.quote_id) : '',
+  toName: String(r.to_name || '').slice(0, 160), doc: invDocClean(r.doc), currency: ['USD', 'SYP', 'EUR'].includes(r.currency) ? r.currency : 'USD', total: Math.max(0, +r.total || 0),
+  issue: isDateStr(r.issue_date) ? String(r.issue_date).slice(0, 10) : '', due: isDateStr(r.due_date) ? String(r.due_date).slice(0, 10) : '', token: /^[a-f0-9]{36}$/.test(r.token || '') ? r.token : '',
+  askonSig: r.askon_sig && typeof r.askon_sig === 'object' ? r.askon_sig : null, ack: r.ack && typeof r.ack === 'object' && r.ack.name ? {name: String(r.ack.name).slice(0, 120), at: String(r.ack.at || '')} : null,
+  file: r.signed_file && typeof r.signed_file === 'object' && r.signed_file.path ? {path: String(r.signed_file.path).slice(0, 300), name: String(r.signed_file.name || 'file').slice(0, 160), at: String(r.signed_file.at || '')} : null,
+  at: String(r.created_at || '')});
+const fromPay = r => ({id: safeId(r.id), invId: safeId(r.invoice_id), seq: +r.seq || 0, amount: +r.amount || 0, cur: ['USD', 'SYP', 'EUR'].includes(r.currency) ? r.currency : 'USD', rate: +r.rate || 0, amountInv: +r.amount_inv || 0,
+  method: ['cash', 'bank', 'shamcash'].includes(r.method) ? r.method : 'cash', date: isDateStr(r.paid_on) ? String(r.paid_on).slice(0, 10) : TODAY, ref: String(r.ref || '').slice(0, 120), note: String(r.note || '').slice(0, 500), at: String(r.created_at || '')});
+async function loadInvoices() {
+  if (!isAdmin()) { S.invs = []; S.invPays = []; S.v9i = false; return; }
+  try { const [iv, pp] = await Promise.all([sb.from('invoices').select('*').order('created_at', {ascending: false}), sb.from('invoice_payments').select('*').order('paid_on')]);
+    S.v9i = !iv.error; S.invs = iv.error ? [] : iv.data.map(fromInvoice); S.invPays = pp.error ? [] : pp.data.map(fromPay); } catch (e) { S.v9i = false; S.invs = []; S.invPays = []; }
+}
+/* مجموع حسب العملة: {USD: 100, SYP: 5000} → "$100 · 5,000 ل.س" */
+const curSum = (list, f) => list.reduce((m, x) => { const v = f(x); if (v) m[x.c] = r2((m[x.c] || 0) + v); return m; }, {});
+const curTxt = m => { const k = Object.keys(m).filter(c => m[c]); return k.length ? k.map(c => money9(m[c], c)).join(' · ') : money9(0, 'USD'); };
+function invRow(i) {
+  const st = invState(i), bal = invBal(i), K = IVA().KIND[i.kind][0];
+  return `<button type="button" class="row9 q-row iv-row" data-action="invOpen" data-id="${esc(i.id)}"><span class="q-num ltr">${esc(invNo(i) || tr('مسودة'))}</span>
+    <span class="r-main"><b>${esc(invName(i) || tr('بدون عميل'))}</b><small>${esc([i.doc.project, tr(K), i.issue ? fmtDate(i.issue) : ''].filter(Boolean).join(' · '))}</small></span>
+    <span class="iv-amt"><b class="ltr">${esc(money9(i.total, i.currency))}</b>${['partial', 'late'].includes(st) && bal ? `<small>${esc(tr('الباقي {v}', {v: money9(bal, i.currency)}))}</small>` : ''}</span>
+    <span class="iv-due">${i.due && i.status === 'issued' ? esc(fmtDate(i.due)) : '—'}</span><span class="pill9 ${INV_ST[st][1]}">${esc(tr(INV_ST[st][0]))}${st === 'late' ? ' · ' + esc(tr('{n} يوم', {n: dayDiff(i.due, TODAY)})) : ''}</span></button>`;
+}
+function renderInvoices() {
+  const box = byId('ivBox'); if (!box || !S.me) return;
+  if (!isAdmin()) { box.innerHTML = `<div class="vw-empty">${esc(tr('هذا القسم للمدراء فقط'))}</div>`; return; }
+  if (!S.v9i) { box.innerHTML = `<div class="ph9"><div><h1>${esc(tr('الفواتير'))}</h1></div></div><div class="notice">${esc(tr('تعمل الفواتير بعد تحديث قاعدة البيانات (ملف supabase/2026-12-22-invoices.sql).'))}</div>`; return; }
+  if (S.invKey) { const i = S.invs.find(x => x.id === S.invKey); if (i) { renderInvoice(box, i); return; } S.invKey = null; S.invDraft = null; }
+  if (S.invClient) { renderStatement(box, S.invClient); return; }
+  const live = S.invs.filter(i => i.status === 'issued'), mo = TODAY.slice(0, 7), tab = S.invTab || 'all';
+  const kp = [
+    ['صدر هذا الشهر', curSum(live.filter(i => i.issue.slice(0, 7) === mo).map(i => ({c: i.currency, i})), x => x.i.total), ''],
+    ['المحصّل هذا الشهر', curSum((S.invPays || []).filter(p => p.date.slice(0, 7) === mo).map(p => ({c: (S.invs.find(i => i.id === p.invId) || {}).currency || 'USD', p})), x => x.p.amountInv), 'pos'],
+    ['المستحق', curSum(live.map(i => ({c: i.currency, i})), x => invBal(x.i)), ''],
+    ['المتأخر', curSum(live.filter(i => invState(i) === 'late').map(i => ({c: i.currency, i})), x => invBal(x.i)), 'neg']];
+  const late = live.filter(i => invState(i) === 'late').length, soon = live.filter(i => ['issued', 'partial'].includes(invState(i)) && i.due && dayDiff(TODAY, i.due) <= 2).length;
+  let body = '';
+  if (tab === 'clients') {
+    const g = new Map(); S.invs.filter(i => i.status !== 'void').forEach(i => { const k = invCKey(i); if (!g.has(k)) g.set(k, {k, name: invName(i) || tr('بدون عميل'), list: []}); g.get(k).list.push(i); });
+    const rows = [...g.values()].map(x => ({...x, inv: curSum(x.list.filter(i => i.status === 'issued').map(i => ({c: i.currency, i})), y => y.i.total), paid: curSum(x.list.map(i => ({c: i.currency, i})), y => invPaid(y.i)), bal: curSum(x.list.map(i => ({c: i.currency, i})), y => invBal(y.i)), late: x.list.some(i => invState(i) === 'late')}))
+      .sort((a, b) => Number(b.late) - Number(a.late) || a.name.localeCompare(b.name, 'ar'));
+    body = `<section class="card9">${rows.map(x => `<button type="button" class="row9 iv-grow" data-action="invClient" data-k="${esc(x.k)}"><span class="r-main"><b>${esc(x.name)}</b><small>${esc(tr('{n} فواتير', {n: x.list.length}))}</small></span>
+      <span class="iv-kv"><small>${esc(tr('الفواتير'))}</small><b class="ltr">${esc(curTxt(x.inv))}</b></span><span class="iv-kv"><small>${esc(tr('المدفوع'))}</small><b class="ltr">${esc(curTxt(x.paid))}</b></span><span class="iv-kv ${x.late ? 'neg' : ''}"><small>${esc(tr('الرصيد'))}</small><b class="ltr">${esc(curTxt(x.bal))}</b></span><i data-lucide="chevron-left" class="flip-r"></i></button>`).join('') || `<div class="vw-empty">${esc(tr('لا توجد فواتير بعد.'))}</div>`}</section>`;
+  } else if (tab === 'projects') {
+    const g = new Map(); S.invs.filter(i => i.status !== 'void').forEach(i => { const k = i.projectId || ('n:' + (i.doc.project || '').trim()); if (!g.has(k)) g.set(k, {k, pid: i.projectId, name: (i.projectId && (projById(i.projectId) || {}).name) || i.doc.project || tr('بدون مشروع'), client: invName(i), list: []}); g.get(k).list.push(i); });
+    body = `<section class="card9">${[...g.values()].map(x => { const inv = curSum(x.list.filter(i => i.status === 'issued').map(i => ({c: i.currency, i})), y => y.i.total), bal = curSum(x.list.map(i => ({c: i.currency, i})), y => invBal(y.i));
+      return `<button type="button" class="row9 iv-grow" data-action="invProj" data-k="${esc(x.k)}"><span class="r-main"><b>${esc(x.name)}</b><small>${esc([x.client, tr('{n} فواتير', {n: x.list.length})].filter(Boolean).join(' · '))}</small></span><span class="iv-kv"><small>${esc(tr('الفواتير'))}</small><b class="ltr">${esc(curTxt(inv))}</b></span><span class="iv-kv"><small>${esc(tr('الرصيد'))}</small><b class="ltr">${esc(curTxt(bal))}</b></span><i data-lucide="chevron-left" class="flip-r"></i></button>`; }).join('') || `<div class="vw-empty">${esc(tr('لا توجد فواتير بعد.'))}</div>`}</section>`;
+  } else {
+    const f = S.invFilter || 'all', pk = S.invProjK, ck = S.invCt;
+    let list = S.invs.filter(i => (f === 'all' || invState(i) === f) && (!pk || (i.projectId || ('n:' + (i.doc.project || '').trim())) === pk) && (!ck || i.contractId === ck));
+    const KO = {deposit: 0, milestone: 1, standard: 1, change: 1, final: 2}; list.sort((x, y) => (y.issue || y.at.slice(0, 10)).localeCompare(x.issue || x.at.slice(0, 10)) || (y.seq - x.seq) || (KO[x.kind] - KO[y.kind]));
+    const cnt = k => S.invs.filter(i => (k === 'all' || invState(i) === k) && (!pk || (i.projectId || ('n:' + (i.doc.project || '').trim())) === pk) && (!ck || i.contractId === ck)).length;
+    const chip = pk ? (projById(pk) || {}).name || pk.slice(2) : ck ? ctNo(S.contracts.find(c => c.id === ck) || {}) : '';
+    body = `<div class="iv-filt"><div class="seg">${[['all', 'الكل'], ['draft', 'مسودة'], ['issued', 'صادرة'], ['partial', 'مدفوعة جزئياً'], ['late', 'متأخرة'], ['paid', 'مدفوعة'], ['void', 'ملغاة']].map(([k, l]) => `<button type="button" class="${f === k ? 'on' : ''}" data-action="invFilter" data-f="${k}">${esc(tr(l))}<em>${cnt(k)}</em></button>`).join('')}</div>
+      ${chip ? `<span class="tg iv-chip">${esc(chip)}<button type="button" data-action="invClearFilter" aria-label="${esc(tr('إزالة الفلتر'))}"><i data-lucide="x"></i></button></span>` : ''}</div>
+      <section class="card9">${list.length ? `<div class="iv-hrow"><span>${esc(tr('الرقم'))}</span><span>${esc(tr('العميل · المشروع'))}</span><span>${esc(tr('المبلغ'))}</span><span>${esc(tr('الاستحقاق'))}</span><span>${esc(tr('الحالة'))}</span></div>` + list.map(invRow).join('') : `<div class="vw-empty">${esc(tr(S.invs.length ? 'لا توجد فواتير بهذا الفلتر.' : 'لا توجد فواتير بعد. أنشئ فاتورة جديدة، أو ولّد فواتير الدفعات من صفحة العقد.'))}</div>`}</section>`;
+  }
+  box.innerHTML = `<header class="ph9"><div><h1>${esc(tr('الفواتير'))}</h1><p class="muted">${esc(tr('فواتير رسمية باسم شركة أسكون للاستشارات: دفعات العقود، وأوامر التعديل، والفواتير المستقلة.'))}</p></div><span class="grow"></span>
+    <button type="button" class="btn btn-rec" data-action="invNew"><i data-lucide="plus"></i><span>${esc(tr('فاتورة جديدة'))}</span></button></header>
+    ${late || soon ? `<div class="notice">${esc([late ? tr('فواتير متأخرة: {n}', {n: late}) : '', soon ? tr('فواتير مستحقة خلال يومين: {n}', {n: soon}) : ''].filter(Boolean).join(' · '))}</div>` : ''}
+    <div class="iv-kpis">${kp.map(([l, m, c]) => `<div class="${c}"><span>${esc(tr(l))}</span><b class="ltr">${esc(curTxt(m))}</b></div>`).join('')}</div>
+    <div class="tabs9">${[['all', 'كل الفواتير', S.invs.length], ['clients', 'حسب العميل', new Set(S.invs.map(invCKey)).size], ['projects', 'حسب المشروع', new Set(S.invs.filter(i => i.projectId || i.doc.project).map(i => i.projectId || i.doc.project)).size]].map(([k, l, n]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-action="invTab" data-t="${k}">${esc(tr(l))}<em>${n}</em></button>`).join('')}</div>
+    ${body}`;
+}
+/* ---------- كشف حساب العميل ---------- */
+function stRows(key) {
+  const list = S.invs.filter(i => invCKey(i) === key), out = {};
+  list.filter(i => i.status === 'issued').forEach(i => { (out[i.currency] = out[i.currency] || []).push({date: i.issue, text: tr('فاتورة {n}', {n: invNo(i)}) + (i.doc.project ? ' — ' + i.doc.project : ''), debit: i.total, credit: 0, o: 0});
+    invPays(i).forEach(p => out[i.currency].push({date: p.date, text: tr('إيصال {n} · {m}', {n: rcNo(p), m: IVA().METHOD[p.method]}) + ' — ' + invNo(i), debit: 0, credit: p.amountInv, o: 1})); });
+  Object.values(out).forEach(a => a.sort((x, y) => (x.date + x.o).localeCompare(y.date + y.o)));
+  return {list, cur: out};
+}
+function renderStatement(box, key) {
+  const {list, cur} = stRows(key); if (!list.length) { S.invClient = null; renderInvoices(); return; }
+  const name = invName(list[0]) || tr('بدون عميل'), A = IVA();
+  box.innerHTML = `<nav class="crumb"><button type="button" class="link" data-action="invBack">${esc(tr('الفواتير'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b>${esc(tr('كشف حساب'))} — ${esc(name)}</b></nav>
+    <div class="q-bar"><span class="grow"></span><button type="button" class="btn btn-ghost sm" data-action="invNew" data-client="${esc(key.startsWith('n:') ? '' : key)}" data-name="${esc(name)}"><i data-lucide="plus"></i>${esc(tr('فاتورة لهذا العميل'))}</button>
+      <button type="button" class="btn btn-ghost sm" data-action="invStPrint" data-m="hand"><i data-lucide="printer"></i>${esc(tr('طباعة الكشف'))}</button><button type="button" class="btn btn-ghost sm" data-action="invStPrint" data-m="askon"><i data-lucide="stamp"></i>${esc(tr('كشف مختوم'))}</button></div>
+    ${Object.keys(cur).length ? Object.entries(cur).map(([c, rows]) => { let b = 0; const dr = r2(rows.reduce((a, r) => a + r.debit, 0)), cr = r2(rows.reduce((a, r) => a + r.credit, 0));
+      return `<div class="iv-kpis three"><div><span>${esc(tr('إجمالي الفواتير'))}</span><b class="ltr">${esc(money9(dr, c))}</b></div><div class="pos"><span>${esc(tr('المدفوع'))}</span><b class="ltr">${esc(money9(cr, c))}</b></div><div class="${dr - cr > 0.005 ? 'neg' : ''}"><span>${esc(tr('الرصيد المستحق'))}</span><b class="ltr">${esc(money9(r2(dr - cr), c))}</b></div></div>
+      <section class="card9 iv-led"><table><thead><tr><th>${esc(tr('التاريخ'))}</th><th>${esc(tr('البيان'))}</th><th>${esc(tr('مدين'))}</th><th>${esc(tr('دائن'))}</th><th>${esc(tr('الرصيد'))}</th></tr></thead><tbody>${rows.map(r => { b = r2(b + r.debit - r.credit); return `<tr><td>${esc(fmtDate(r.date))}</td><td>${esc(r.text)}</td><td class="ltr">${r.debit ? esc(money9(r.debit, c)) : '—'}</td><td class="ltr">${r.credit ? esc(money9(r.credit, c)) : '—'}</td><td class="ltr"><b>${esc(money9(b, c))}</b></td></tr>`; }).join('')}</tbody></table></section>`; }).join('')
+      : `<div class="notice">${esc(tr('لا توجد فواتير صادرة لهذا العميل بعد، فقط مسودات.'))}</div>`}
+    <div class="sec-h cp-sec"><h2>${esc(tr('فواتير العميل'))}</h2><span class="tg">${list.length}</span></div><section class="card9">${list.map(invRow).join('')}</section>
+    <div id="ivPaper" class="iv-paper"></div>`;
+}
+/* ---------- صفحة الفاتورة ---------- */
+function renderInvoice(box, i) {
+  const ed = i.status === 'draft', d = ed ? (S.invDraft && S.invDraft.id === i.id ? S.invDraft : (S.invDraft = JSON.parse(JSON.stringify(i)))) : i, doc = d.doc, A = IVA();
+  const st = invState(i), pays = invPays(i), paid = invPaid(i), bal = invBal(i), ct = i.contractId && S.contracts.find(c => c.id === i.contractId), proj = i.projectId && projById(i.projectId);
+  const AS = i.askonSig || (brandImg('sign') ? {sign: brandImg('sign'), stamp: brandImg('stamp')} : {});
+  const projOpts = S.projects.filter(p => !d.clientId || p.clientId === d.clientId || p.id === d.projectId);
+  box.innerHTML = `<nav class="crumb"><button type="button" class="link" data-action="invBack">${esc(tr('الفواتير'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b class="ltr">${esc(invNo(i) || tr('مسودة'))}</b></nav>
+  <div class="q-bar"><span class="pill9 ${INV_ST[st][1]}">${esc(tr(INV_ST[st][0]))}</span>${ct ? `<button type="button" class="link" data-action="ctOpen" data-id="${esc(ct.id)}"><i data-lucide="file-signature"></i>${esc(ctNo(ct))}</button>` : ''}${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}
+    ${!ed && invCKey(i) ? `<button type="button" class="link" data-action="invClient" data-k="${esc(invCKey(i))}"><i data-lucide="book-open"></i>${esc(tr('كشف الحساب'))}</button>` : ''}<span class="grow"></span>
+    ${ed ? `<button type="button" class="btn btn-ghost sm" data-action="invSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
+    <div class="ct-pdf"><button type="button" class="btn btn-ghost sm" data-action="invPdfMenu"><i data-lucide="file-down"></i>PDF<i data-lucide="chevron-down"></i></button>${S.invPdf ? `<div class="ct-pdf-m card9">
+      <button type="button" data-action="invPrint" data-m="hand"><i data-lucide="pen-line"></i><span><b>${esc(tr('للطباعة والتوقيع باليد'))}</b><small>${esc(tr('خانات التوقيع والختم فارغة'))}</small></span></button>
+      <button type="button" data-action="invPrint" data-m="askon"><i data-lucide="stamp"></i><span><b>${esc(tr('موقّعة ومختومة من آسكون'))}</b><small>${esc(tr(AS.sign ? 'توقيعك وختمك مطبوعان، ويوقّع العميل بالاستلام' : 'ارفع التوقيع والختم من قسم عروض الأسعار أولاً'))}</small></span></button></div>` : ''}</div>
+    ${ed ? `<button type="button" class="btn btn-rec sm" data-action="invIssue"><i data-lucide="check-circle-2"></i>${esc(tr('إصدار الفاتورة'))}</button>` : ''}
+    ${i.status === 'issued' && st !== 'paid' ? `<button type="button" class="btn btn-rec sm" data-action="invPayOpen"><i data-lucide="hand-coins"></i>${esc(tr('تسجيل دفعة'))}</button>` : ''}
+    ${i.status === 'issued' && !i.token ? `<button type="button" class="btn btn-ghost sm" data-action="invLink"><i data-lucide="link"></i>${esc(tr('رابط للعميل'))}</button>` : ''}
+    ${i.status === 'issued' ? `<button type="button" class="btn btn-ghost sm" data-action="invFileUp"><i data-lucide="upload"></i>${esc(tr(i.file ? 'استبدال النسخة الموقّعة' : 'رفع النسخة الموقّعة'))}</button>` : ''}
+    ${i.status === 'issued' && !pays.length ? `<button type="button" class="link" data-action="invUnissue">${esc(tr('إعادة إلى مسودة'))}</button><button type="button" class="link danger-txt" data-action="invVoid">${esc(tr('إلغاء الفاتورة'))}</button>` : ''}
+    ${i.status !== 'issued' && !pays.length ? `<button type="button" class="icon-btn sm" data-action="invDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : ''}
+    <input type="file" id="ivFile" accept="application/pdf,image/jpeg,image/png,image/webp" hidden></div>
+  ${i.ack ? `<div class="ct-signed"><i data-lucide="badge-check"></i><span>${esc(tr('أكّد العميل ({n}) استلام الفاتورة إلكترونياً {d}', {n: i.ack.name, d: i.ack.at ? new Date(i.ack.at).toLocaleString(loc()) : ''}))}</span></div>` : ''}
+  ${i.status === 'issued' && i.token ? `<div class="ct-link"><i data-lucide="link"></i><div><b>${esc(tr('رابط الفاتورة للعميل'))}</b><code class="ltr">${esc(invUrl(i))}</code></div><button type="button" class="btn btn-ghost sm" data-action="copyText" data-t="${esc(invUrl(i))}"><i data-lucide="copy"></i>${esc(tr('نسخ'))}</button><a class="btn btn-ghost sm" href="https://wa.me/?text=${encodeURIComponent(tr('مرحباً، هذه فاتورة شركة أسكون للاستشارات رقم {n}: ', {n: invNo(i)}) + invUrl(i))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a><button type="button" class="link" data-action="invUnlink">${esc(tr('إيقاف الرابط'))}</button></div>` : ''}
+  ${i.file ? `<div class="iv-file"><i data-lucide="file-check-2"></i><div><b>${esc(tr('النسخة الموقّعة مرفوعة'))}</b><small>${esc([i.file.name, i.file.at ? fmtDate(i.file.at.slice(0, 10)) : ''].filter(Boolean).join(' · '))}</small></div><button type="button" class="btn btn-ghost sm" data-action="invFileView"><i data-lucide="eye"></i>${esc(tr('عرض'))}</button><button type="button" class="icon-btn sm" data-action="invFileDel" aria-label="${esc(tr('حذف الملف'))}" title="${esc(tr('حذف الملف'))}"><i data-lucide="trash-2"></i></button></div>` : ''}
+  ${ed ? `<section class="card9 iv-set"><div class="sec-h"><h2>${esc(tr('بيانات الفاتورة'))}</h2><span class="muted small">${esc(tr('البيان والمبالغ تُعدّل مباشرة في الورقة أدناه. الرقم يُعطى عند الإصدار.'))}</span></div>
+    <div class="iv-set-g">
+      <label><span>${esc(tr('نوع الفاتورة'))}</span><select class="input sm" data-ivs="kind">${INV_KINDS.map(([k, l]) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select></label>
+      <label><span>${esc(tr('العميل'))}</span><input class="input sm" data-ivs="client" list="ivClients" value="${esc(doc.to.name)}" placeholder="${esc(tr('اختر عميلاً أو اكتب اسماً'))}"><datalist id="ivClients">${S.clients.filter(c => !c.internal).map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></label>
+      <label><span>${esc(tr('المشروع'))}</span><select class="input sm" data-ivs="project"><option value="">${esc(tr('بدون مشروع'))}</option>${projOpts.map(p => `<option value="${esc(p.id)}" ${d.projectId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <label><span>${esc(tr('العقد'))}</span><select class="input sm" data-ivs="contract"><option value="">${esc(tr('بدون عقد'))}</option>${S.contracts.filter(c => c.status !== 'void' && (!d.clientId || !c.clientId || c.clientId === d.clientId || c.id === d.contractId)).map(c => `<option value="${esc(c.id)}" ${d.contractId === c.id ? 'selected' : ''}>${esc(ctNo(c) + ' — ' + (ctName(c) || ''))}</option>`).join('')}</select></label>
+      <label><span>${esc(tr('تاريخ الإصدار'))}</span><input type="date" class="input sm ltr" data-ivs="issue" value="${esc(d.issue)}"><small class="muted">${esc(tr('اتركه فارغاً ليأخذ تاريخ يوم الإصدار'))}</small></label>
+      <label><span>${esc(tr('تاريخ الاستحقاق'))}</span><input type="date" class="input sm ltr" data-ivs="due" value="${esc(d.due)}"></label>
+      <label><span>${esc(tr('العملة'))}</span><select class="input sm" data-ivs="cur">${['USD', 'SYP', 'EUR'].map(k => `<option ${doc.cur === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+      ${doc.cur === 'USD' ? `<label><span>${esc(tr('سعر الصرف (لإظهار ما يعادل بالليرة)'))}</span><input type="number" min="0" class="input sm ltr" data-ivs="rate" value="${doc.rate || ''}" placeholder="14000"></label>` : ''}
+      <label><span>${esc(tr('خصم'))}</span><input type="number" min="0" step="0.01" class="input sm ltr" data-ivs="discount" value="${doc.discount || 0}"></label>
+      <label class="wide"><span>${esc(tr('ملاحظة تحت طرق الدفع (اختياري)'))}</span><input class="input sm" data-ivs="payNote" value="${esc(doc.payNote)}" maxlength="300" placeholder="${esc(tr('مثال: يُرجى ذكر رقم الفاتورة عند التحويل'))}"></label>
+    </div></section>` : ''}
+  ${i.status !== 'draft' ? `<section class="card9 iv-pays"><div class="sec-h"><h2>${esc(tr('الدفعات وإيصالات القبض'))}</h2><span class="grow"></span><span class="muted small ltr">${esc(money9(paid, i.currency))} / ${esc(money9(i.total, i.currency))}</span></div>
+    <div class="iv-prog"><i style="width:${i.total ? Math.min(100, Math.round(paid / i.total * 100)) : 0}%"></i></div>
+    ${pays.map(p => `<div class="iv-pay"><span class="q-num ltr">${esc(rcNo(p))}</span><span class="r-main"><b><span class="ltr">${esc(money9(p.amount, p.cur))}</span>${p.cur !== i.currency ? ` <small class="ltr">≈ ${esc(money9(p.amountInv, i.currency))}</small>` : ''}</b><small>${esc([fmtDate(p.date), tr(INV_METHODS.find(m => m[0] === p.method)[1]), p.ref].filter(Boolean).join(' · '))}</small></span>
+      <button type="button" class="btn btn-ghost sm" data-action="invRcPrint" data-id="${esc(p.id)}" data-m="askon"><i data-lucide="printer"></i>${esc(tr('الإيصال'))}</button><button type="button" class="icon-btn sm" data-action="invPayDel" data-id="${esc(p.id)}" aria-label="${esc(tr('حذف الدفعة'))}" title="${esc(tr('حذف الدفعة'))}"><i data-lucide="trash-2"></i></button></div>`).join('') || `<div class="vw-empty">${esc(tr('لم تُسجّل أي دفعة بعد.'))}</div>`}
+    ${S.invPayOpen && i.status === 'issued' ? invPayForm(i, bal) : ''}</section>` : ''}
+  <div class="ct-wrap" id="ivDoc">${A.render({no: invNo(d), kind: d.kind, issue: d.issue, due: d.due, doc, status: i.status, paid: ed ? 0 : paid}, {edit: ed, mode: 'screen', logo: ctLogo(), askon: AS, ack: i.ack})}</div>
+  <div id="ivPaper" class="iv-paper"></div>`;
+  if (S.invPayOpen) setTimeout(() => { const a = byId('ivpAmt'); if (a) a.focus(); }, 30);
+}
+function invPayForm(i, bal) {
+  const pc = S.invPayCur || i.currency, rate = S.invPayRate != null ? S.invPayRate : (i.doc.rate || ''), m = S.invPayM || 'cash';
+  return `<div class="iv-pform"><h3>${esc(tr('تسجيل دفعة جديدة'))}</h3><div class="iv-pform-g">
+    <label><span>${esc(tr('المبلغ'))}</span><input id="ivpAmt" type="number" min="0" step="any" class="input sm ltr" value="${pc === i.currency ? bal : ''}"></label>
+    <label><span>${esc(tr('العملة'))}</span><select id="ivpCur" class="input sm" data-change="ivpCur">${['USD', 'SYP', 'EUR'].map(k => `<option ${pc === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+    ${pc !== i.currency ? `<label><span>${esc(tr('سعر الصرف (1 {a} = ? {b})', i.currency === 'SYP' ? {a: pc, b: 'SYP'} : {a: i.currency, b: pc}))}</span><input id="ivpRate" type="number" min="0" step="any" class="input sm ltr" value="${esc(rate)}"></label>` : ''}
+    <label><span>${esc(tr('تاريخ الدفع'))}</span><input id="ivpDate" type="date" class="input sm ltr" value="${TODAY}"></label>
+    <div class="wide"><span class="lbl">${esc(tr('طريقة الدفع'))}</span><div class="seg iv-meth">${INV_METHODS.map(([k, l, ic]) => `<button type="button" class="${m === k ? 'on' : ''}" data-action="ivpMethod" data-m="${k}"><i data-lucide="${ic}"></i>${esc(tr(l))}</button>`).join('')}</div></div>
+    <label><span>${esc(tr(m === 'cash' ? 'اسم الدافع / ملاحظة (اختياري)' : 'رقم العملية / المرجع'))}</span><input id="ivpRef" class="input sm" maxlength="120"></label>
+    <label><span>${esc(tr('ملاحظة (اختياري)'))}</span><input id="ivpNote" class="input sm" maxlength="500"></label>
+  </div><div class="sg-err iv-err" id="ivpErr" hidden></div><div class="go-acts"><button type="button" class="btn btn-rec" data-action="invPaySave"><i data-lucide="check"></i>${esc(tr('حفظ وإصدار الإيصال'))}</button><button type="button" class="btn btn-ghost" data-action="invPayCancel">${esc(tr('إلغاء'))}</button></div></div>`;
+}
+function invRead() {
+  const d = S.invDraft; if (!d) return; const doc = d.doc;
+  $$('#ivBox [data-iv]').forEach(el => { const ks = el.dataset.iv.split('.'); let o = doc; for (let k = 0; k < ks.length - 1; k++) { o = o[ks[k]]; if (o == null) return; }
+    const k = ks[ks.length - 1]; o[k] = ['q', 'p'].includes(k) ? Math.max(0, +el.value || 0) : el.value; });
+  $$('#ivBox [data-ivs]').forEach(el => { const k = el.dataset.ivs, v = el.value;
+    if (k === 'kind') d.kind = v; else if (k === 'issue') d.issue = v; else if (k === 'due') d.due = v; else if (k === 'project') d.projectId = v; else if (k === 'contract') d.contractId = v;
+    else if (k === 'client') { const c = S.clients.find(x => x.name.trim().toLowerCase() === v.trim().toLowerCase()); if (v.trim() !== doc.to.name.trim()) { doc.to.name = v; if (c && !doc.to.contact) doc.to.contact = [c.contact, c.phone].filter(Boolean).join(' · '); } d.clientId = c ? c.id : ''; }
+    else if (k === 'cur') doc.cur = v; else if (k === 'rate' || k === 'discount') doc[k] = Math.max(0, +v || 0); else if (k === 'payNote') doc.payNote = v; });
+}
+function invRowOf(d) {
+  const doc = invDocClean(d.doc); doc.items = doc.items.filter(x => x.d.trim() || x.p);
+  return {kind: d.kind, client_id: d.clientId || null, project_id: d.projectId || null, contract_id: d.contractId || null, to_name: doc.to.name.trim().slice(0, 160) || null, doc, currency: doc.cur, total: IVA().totalOf(doc),
+    issue_date: d.issue || null, due_date: d.due || null, updated_at: new Date().toISOString()};
+}
+async function invSave(quiet) {
+  invRead(); const d = S.invDraft; if (!d) return false;
+  if (!(await run(sb.from('invoices').update(invRowOf(d)).eq('id', d.id)))) return false; if (!quiet) toast('تم الحفظ', 'ok'); await refresh(); return true;
+}
+function invFresh(o) {
+  o = o || {}; const c = o.clientId && S.clients.find(x => x.id === o.clientId), p = o.projectId && projById(o.projectId), ct = o.contractId && S.contracts.find(x => x.id === o.contractId);
+  return {to: {name: (ct && ct.doc.p2.name) || (c && c.name) || o.name || '', contact: c ? [c.contact, c.phone].filter(Boolean).join(' · ') : ((ct && ct.doc.p2.rep) || ''), addr: (ct && ct.doc.p2.addr) || ''},
+    project: (p && p.name) || (ct && ct.doc.project) || '', ref: ct ? ctNo(ct) : '', po: '', items: o.items || [{d: '', q: 1, p: 0}], cur: (ct && ct.doc.currency) || 'USD', rate: (ct && ct.doc.rate) || 0, discount: 0,
+    notes: ct ? tr('تُسدد هذه الفاتورة وفق الملحق المالي للعقد رقم {n}.', {n: ctNo(ct)}) : '', payNote: ''};
+}
+function invPrintPaper(html, cls, name) { const pp = byId('ivPaper'); if (!pp) return; pp.innerHTML = html; S.invPdf = false; printDoc('print-iv', name); }
+function invArgs(i) { return {no: invNo(i), kind: i.kind, issue: i.issue, due: i.due, doc: i.doc, status: i.status, paid: invPaid(i)}; }
+/* شارة الفواتير بصفحة المشروع والعميل */
+function projInvCard(p) {
+  if (!S.v9i) return ''; const list = S.invs.filter(i => i.projectId === p.id && i.status !== 'void');
+  const bal = curSum(list.map(i => ({c: i.currency, i})), x => invBal(x.i)), paid = curSum(list.map(i => ({c: i.currency, i})), x => invPaid(x.i));
+  return `<section class="pj-card iv-pj"><div class="sec-h"><h2>${esc(tr('الفواتير'))}</h2><span class="lock-tag"><i data-lucide="lock"></i>${esc(tr('للمدير فقط'))}</span><span class="grow"></span>
+    ${list.length ? `<span class="muted small">${esc(tr('المحصّل {a} · المتبقي {b}', {a: curTxt(paid), b: curTxt(bal)}))}</span>` : ''}<button type="button" class="link" data-action="invNew" data-project="${esc(p.id)}" data-client="${esc(p.clientId || '')}"><i data-lucide="plus"></i>${esc(tr('فاتورة'))}</button></div>
+    ${list.length ? `<div class="iv-mini">${list.map(invRow).join('')}</div>` : `<div class="vw-empty">${esc(tr('لا توجد فواتير لهذا المشروع.'))}</div>`}</section>`;
+}
+const INV_A = {
+  invOpen: el => { byId('searchPop').hidden = true; S.invKey = el.dataset.id; S.invDraft = null; S.invPdf = false; S.invPayOpen = false; if (S.view !== 'invoices') setView('invoices'); else { renderInvoices(); icons(); } window.scrollTo({top: 0}); },
+  invBack: () => { if (S.invKey && S.invDraft && S.invs.find(x => x.id === S.invKey && x.status === 'draft')) invSave(true); S.invKey = null; S.invDraft = null; S.invClient = null; S.invPayOpen = false; renderInvoices(); icons(); },
+  invTab: el => { S.invTab = el.dataset.t; S.invProjK = null; S.invCt = null; renderInvoices(); icons(); },
+  invFilter: el => { S.invFilter = el.dataset.f; renderInvoices(); icons(); },
+  invClearFilter: () => { S.invProjK = null; S.invCt = null; renderInvoices(); icons(); },
+  invProj: el => { S.invTab = 'all'; S.invFilter = 'all'; S.invProjK = el.dataset.k; renderInvoices(); icons(); },
+  invClient: el => { S.invKey = null; S.invDraft = null; S.invClient = el.dataset.k; if (S.view !== 'invoices') setView('invoices'); else { renderInvoices(); icons(); } window.scrollTo({top: 0}); },
+  invNew: async el => { if (!isAdmin()) return; const ds = (el && el.dataset) || {}, o = {clientId: ds.client || '', projectId: ds.project || '', name: ds.name || ''};
+    if (o.projectId && !o.clientId) o.clientId = (projById(o.projectId) || {}).clientId || '';
+    const doc = invFresh(o), d = await run(sb.from('invoices').insert({kind: 'standard', client_id: o.clientId || null, project_id: o.projectId || null, to_name: doc.to.name || null, doc, currency: doc.cur, total: 0}));
+    if (!d) return; await refresh(); INV_A.invOpen({dataset: {id: d[0].id}}); setTimeout(() => { const n = $('#ivBox [data-iv="items.0.d"]'); if (n) n.focus(); }, 80); },
+  invFromContract: el => { const c = S.contracts.find(x => x.id === (el.dataset.id || S.ctKey)); if (!c) return; const ex = S.invs.filter(i => i.contractId === c.id && i.status !== 'void');
+    const go = async () => { const tot = window.AskonContract.totalOf(c.doc), pay = c.doc.pay.length ? c.doc.pay : [{pct: 100, label: 'قيمة العقد'}], n = pay.length;
+      const rows = pay.map((x, k) => { const kind = n === 1 ? 'standard' : k === 0 ? 'deposit' : k === n - 1 ? 'final' : 'milestone', amt = r2(tot * x.pct / 100);
+        const doc = invFresh({clientId: c.clientId, projectId: c.projectId, contractId: c.id, items: [{d: `${x.label} (${x.pct}%)${c.doc.project ? ' — ' + c.doc.project : ''}`, q: 1, p: amt}]});
+        return {kind, client_id: c.clientId || null, project_id: c.projectId || null, contract_id: c.id, quote_id: c.quoteId || null, to_name: doc.to.name || null, doc, currency: doc.cur, total: IVA().totalOf(doc), due_date: k === 0 ? TODAY : null}; });
+      if (!(await run(sb.from('invoices').insert(rows)))) return; toast(tr('أُنشئت {n} فواتير مسودة من العقد — راجعها وأصدرها عند استحقاق كل دفعة', {n: rows.length}), 'ok');
+      S.ctKey = null; S.ctDraft = null; S.invKey = null; S.invClient = null; S.invTab = 'all'; S.invFilter = 'all'; S.invProjK = null; S.invCt = c.id; await refresh(); setView('invoices'); };
+    if (ex.length) confirmBox('فواتير العقد', tr('يوجد {n} فواتير مرتبطة بهذا العقد. هل تريد توليد فواتير الدفعات من جديد؟', {n: ex.length}), go, 'توليد'); else go(); },
+  invCtList: el => { S.invKey = null; S.invClient = null; S.invTab = 'all'; S.invFilter = 'all'; S.invProjK = null; S.invCt = el.dataset.id; setView('invoices'); },
+  invSave: () => invSave(),
+  invItemAdd: () => { invRead(); S.invDraft.doc.items.push({d: '', q: 1, p: 0}); renderInvoices(); icons(); const n = $$('#ivBox [data-iv$=".d"]').pop(); if (n) n.focus(); },
+  invItemDel: el => { invRead(); S.invDraft.doc.items.splice(+el.dataset.i, 1); if (!S.invDraft.doc.items.length) S.invDraft.doc.items.push({d: '', q: 1, p: 0}); const y = window.scrollY; renderInvoices(); icons(); window.scrollTo(0, y); },
+  invPdfMenu: () => { S.invPdf = !S.invPdf; const y = window.scrollY; renderInvoices(); icons(); window.scrollTo(0, y); },
+  invPrint: async el => { const i = S.invs.find(x => x.id === S.invKey); if (!i) return; if (i.status === 'draft' && !(await invSave(true))) return; const j = S.invs.find(x => x.id === S.invKey), m = el.dataset.m;
+    const AS = j.askonSig || {sign: brandImg('sign'), stamp: brandImg('stamp')}; if (m === 'askon' && !AS.sign) { toast('ارفع التوقيع والختم من قسم عروض الأسعار أولاً', 'err'); return; }
+    S.invPdf = false; renderInvoices(); icons();
+    invPrintPaper(IVA().render(invArgs(j), {mode: m, logo: ctLogo(), askon: AS, ack: j.ack}), 'print-iv', `AskON ${invNo(j) || tr('مسودة فاتورة')} ${invName(j)}${m === 'hand' ? ' — ' + tr('للتوقيع باليد') : ''}`); },
+  invIssue: async () => { if (!(await invSave(true))) return; const i = S.invs.find(x => x.id === S.invKey); if (!i) return;
+    if (!invName(i).trim()) { toast('اكتب اسم العميل أولاً', 'err'); return; } if (!(i.total > 0)) { toast('أضف بنداً بمبلغ قبل الإصدار', 'err'); return; }
+    confirmBox('إصدار الفاتورة', tr('ستأخذ الفاتورة رقماً رسمياً بقيمة {v}، ولن يمكن تعديلها بعد الإصدار إلا بإعادتها إلى مسودة قبل تسجيل أي دفعة.', {v: money9(i.total, i.currency)}), async () => {
+      if (await run(sb.from('invoices').update({status: 'issued', issue_date: i.issue || TODAY, updated_at: new Date().toISOString()}).eq('id', i.id))) { S.invDraft = null; toast('صدرت الفاتورة', 'ok'); await refresh(); } }, 'إصدار'); },
+  invUnissue: () => confirmBox('إعادة إلى مسودة', 'سيُحرَّر رقم الفاتورة ويتوقف رابط العميل، ويمكنك تعديلها مجدداً.', async () => { if (await run(sb.from('invoices').update({status: 'draft', seq: null, token: null, ack: null, updated_at: new Date().toISOString()}).eq('id', S.invKey))) { S.invDraft = null; await refresh(); } }, 'إعادة'),
+  invVoid: () => confirmBox('إلغاء الفاتورة', 'ستُلغى الفاتورة ويتوقف رابطها، وتبقى محفوظة في السجل برقمها.', async () => { if (await run(sb.from('invoices').update({status: 'void', token: null, updated_at: new Date().toISOString()}).eq('id', S.invKey))) { S.invDraft = null; await refresh(); } }, 'إلغاء'),
+  invDelete: () => { const i = S.invs.find(x => x.id === S.invKey); confirmBox('حذف الفاتورة', 'ستُحذف الفاتورة نهائياً.', async () => { if (await run(sb.from('invoices').delete().eq('id', S.invKey))) { if (i && i.file) { try { await sb.storage.from('invoice-files').remove([i.file.path]); } catch (e) {} } S.invKey = null; S.invDraft = null; toast('تم الحذف'); await refresh(); } }, 'حذف'); },
+  invLink: async () => { const i = S.invs.find(x => x.id === S.invKey); if (!i) return; const tok = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, '0')).join(''), as = brandImg('sign') ? {sign: brandImg('sign'), stamp: brandImg('stamp')} : null;
+    if (await run(sb.from('invoices').update({token: tok, askon_sig: as, updated_at: new Date().toISOString()}).eq('id', i.id))) { toast('الرابط جاهز — انسخه وأرسله للعميل', 'ok'); await refresh(); } },
+  invUnlink: () => confirmBox('إيقاف الرابط', 'لن يتمكن العميل من فتح الفاتورة من الرابط الحالي.', async () => { if (await run(sb.from('invoices').update({token: null, updated_at: new Date().toISOString()}).eq('id', S.invKey))) await refresh(); }, 'إيقاف'),
+  invFileUp: () => { const f = byId('ivFile'); if (!f) return; f.value = ''; f.onchange = async () => { const file = f.files[0]; if (!file) return; const i = S.invs.find(x => x.id === S.invKey); if (!i) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase(), mime = {pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp'}[ext];
+      if (!mime || file.type && file.type !== mime) { toast('الملف يجب أن يكون PDF أو صورة (JPG / PNG / WEBP)', 'err'); return; } if (file.size > 15 * 1048576) { toast('حجم الملف أكبر من 15 ميغابايت', 'err'); return; }
+      const path = `${i.id}/${Date.now()}.${ext}`; toast('جارٍ رفع الملف…');
+      const up = await sb.storage.from('invoice-files').upload(path, file, {contentType: mime, upsert: false}); if (up.error) { toast('تعذّر رفع الملف', 'err'); return; }
+      if (await run(sb.from('invoices').update({signed_file: {path, name: file.name.slice(0, 160), type: mime, size: file.size, at: new Date().toISOString()}, updated_at: new Date().toISOString()}).eq('id', i.id))) {
+        if (i.file) { try { await sb.storage.from('invoice-files').remove([i.file.path]); } catch (e) {} } toast('رُفعت النسخة الموقّعة', 'ok'); await refresh(); } else { try { await sb.storage.from('invoice-files').remove([path]); } catch (e) {} } };
+    f.click(); },
+  invFileView: async () => { const i = S.invs.find(x => x.id === S.invKey); if (!i || !i.file) return; const w = window.open('', '_blank');
+    const {data, error} = await sb.storage.from('invoice-files').createSignedUrl(i.file.path, 120); if (error || !data) { if (w) w.close(); toast('تعذّر فتح الملف', 'err'); return; } if (w) w.location = data.signedUrl; else location.href = data.signedUrl; },
+  invFileDel: () => confirmBox('حذف النسخة الموقّعة', 'سيُحذف الملف المرفوع من الفاتورة.', async () => { const i = S.invs.find(x => x.id === S.invKey); if (!i || !i.file) return;
+    if (await run(sb.from('invoices').update({signed_file: null, updated_at: new Date().toISOString()}).eq('id', i.id))) { try { await sb.storage.from('invoice-files').remove([i.file.path]); } catch (e) {} await refresh(); } }, 'حذف'),
+  invPayOpen: () => { S.invPayOpen = true; S.invPayCur = null; S.invPayRate = null; S.invPayM = 'cash'; renderInvoices(); icons(); const f = $('.iv-pform'); if (f) f.scrollIntoView({block: 'center'}); },
+  invPayCancel: () => { S.invPayOpen = false; renderInvoices(); icons(); },
+  ivpMethod: el => { S.invPayM = el.dataset.m; $$('.iv-meth button').forEach(b => b.classList.toggle('on', b.dataset.m === S.invPayM)); const r = byId('ivpRef'), l = r && r.previousElementSibling; if (l) l.textContent = tr(S.invPayM === 'cash' ? 'اسم الدافع / ملاحظة (اختياري)' : 'رقم العملية / المرجع'); },
+  invPaySave: async () => { const i = S.invs.find(x => x.id === S.invKey); if (!i) return; const err = byId('ivpErr'), fail = m => { err.textContent = tr(m); err.hidden = false; };
+    const amt = r2(byId('ivpAmt').value), cur = byId('ivpCur').value, rEl = byId('ivpRate'), rate = rEl ? +rEl.value || 0 : 0, date = byId('ivpDate').value || TODAY;
+    if (!(amt > 0)) return fail('اكتب مبلغ الدفعة');
+    if (cur !== i.currency && !(rate > 0)) return fail('اكتب سعر الصرف لتحويل المبلغ إلى عملة الفاتورة');
+    const inv = cur === i.currency ? amt : (i.currency === 'SYP' ? r2(amt * rate) : r2(amt / rate)), bal = invBal(i);
+    if (inv > bal + 0.01) return fail(tr('المبلغ أكبر من الرصيد المتبقي ({v})', {v: money9(bal, i.currency)}));
+    const d = await run(sb.from('invoice_payments').insert({invoice_id: i.id, amount: amt, currency: cur, rate: cur !== i.currency ? rate : null, amount_inv: inv, method: S.invPayM || 'cash', paid_on: date, ref: byId('ivpRef').value.trim().slice(0, 120) || null, note: byId('ivpNote').value.trim().slice(0, 500) || null}));
+    if (!d) return; S.invPayOpen = false; await refresh(); const p = (S.invPays || []).find(x => x.id === safeId(d[0].id));
+    toast(tr(inv >= bal - 0.005 ? 'سُجّلت الدفعة — الفاتورة مدفوعة بالكامل' : 'سُجّلت الدفعة'), 'ok', p ? {label: tr('طباعة الإيصال'), action: 'invRcLast'} : null); S.invRcLast = p ? p.id : null; },
+  invRcLast: () => { if (S.invRcLast) INV_A.invRcPrint({dataset: {id: S.invRcLast, m: 'askon'}}); },
+  invRcPrint: el => { const p = (S.invPays || []).find(x => x.id === el.dataset.id); if (!p) return; const i = S.invs.find(x => x.id === p.invId); if (!i) return;
+    const upto = r2(invPays(i).filter(x => (x.date + String(x.seq).padStart(5, '0')) <= (p.date + String(p.seq).padStart(5, '0'))).reduce((a, x) => a + x.amountInv, 0));
+    const AS = i.askonSig || {sign: brandImg('sign'), stamp: brandImg('stamp')}, m = AS.sign ? el.dataset.m : 'hand';
+    invPrintPaper(IVA().receipt({no: rcNo(p), date: p.date, amount: p.amount, cur: p.cur, amountInv: p.amountInv, method: p.method, ref: p.ref, note: p.note}, {no: invNo(i), doc: i.doc, total: i.total, paidAfter: upto}, {logo: ctLogo(), askon: AS, mode: m}), 'print-iv', `AskON ${rcNo(p)} ${invName(i)}`); },
+  invPayDel: el => confirmBox('حذف الدفعة', 'سيُحذف إيصال القبض وتعود القيمة إلى رصيد الفاتورة.', async () => { if (await run(sb.from('invoice_payments').delete().eq('id', el.dataset.id))) { toast('حُذفت الدفعة'); await refresh(); } }, 'حذف'),
+  invStPrint: el => { const {list, cur} = stRows(S.invClient); if (!list.length) return; const AS = {sign: brandImg('sign'), stamp: brandImg('stamp')}, m = el.dataset.m === 'askon' && AS.sign ? 'askon' : 'hand', name = invName(list[0]);
+    const cs = Object.keys(cur); if (!cs.length) { toast('لا توجد فواتير صادرة لطباعة الكشف', 'err'); return; }
+    invPrintPaper(cs.map(c => IVA().statement({name, cur: c, rows: cur[c]}, {logo: ctLogo(), askon: AS, mode: m, today: TODAY})).join(''), 'print-iv', `AskON ${tr('كشف حساب')} ${name} ${TODAY}`); }
+};
 function qRead() {
   const d = S.qDraft; if (!d) return;
   $$('#qDoc [data-q]').forEach(el => { const k = el.dataset.q; d[k] = k === 'discount' ? Math.max(0, +el.value || 0) : el.value; });
@@ -2607,6 +2901,7 @@ function renderSearch() {
   const ps = S.projects.filter(p => (p.name + ' ' + p.client).toLowerCase().includes(q)).slice(0, 4);
   const cs = (S.clients || []).filter(c => (c.name + ' ' + c.contact).toLowerCase().includes(q)).slice(0, 3);
   const shs = (S.shoots || []).filter(x => (x.title + ' ' + x.location).toLowerCase().includes(q)).slice(0, 3), cis = (S.content || []).filter(ci => ci.title.toLowerCase().includes(q)).slice(0, 3);
+  const ivs = isAdmin() ? (S.invs || []).filter(i => (invNo(i) + ' ' + invName(i) + ' ' + i.doc.project).toLowerCase().includes(q)).slice(0, 4) : [];
   const ns = S.notes.filter(n => n.title.toLowerCase().includes(q)).slice(0, 4);
   const ms = S.team.filter(m => m.name.toLowerCase().includes(q)).slice(0, 3);
   const sec = (h, items) => items ? `<div class="sp-h">${esc(tr(h))}</div>${items}` : '';
@@ -2615,6 +2910,7 @@ function renderSearch() {
     + sec('محتوى', cis.map(ci => `<button type="button" class="sp-i" data-action="editContent" data-id="${esc(ci.id)}"><i data-lucide="layout-grid"></i><b>${esc(ci.title)}</b><small>${esc(fmtDate(ci.date))}</small></button>`).join(''))
     + sec('عملاء', cs.map(c => `<button type="button" class="sp-i" data-action="openClient" data-id="${esc(c.id)}"><i data-lucide="building-2"></i><b>${esc(c.name)}</b><small>${esc(c.sector || c.contact)}</small></button>`).join(''))
     + sec('مشاريع', ps.map(p => `<button type="button" class="sp-i" data-action="openProject" data-key="${esc(p.id)}"><i data-lucide="film"></i><b>${esc(p.name)}</b><small>${esc(p.client)}</small></button>`).join(''))
+    + sec('فواتير', ivs.map(i => `<button type="button" class="sp-i" data-action="invOpen" data-id="${esc(i.id)}"><i data-lucide="receipt-text"></i><b>${esc(invNo(i) || tr('مسودة'))} — ${esc(invName(i))}</b><small>${esc(money9(i.total, i.currency))}</small></button>`).join(''))
     + sec('أفكار', ns.map(n => `<button type="button" class="sp-i" data-action="openIdea" data-id="${esc(n.id)}"><i data-lucide="lightbulb"></i><b>${esc(n.title)}</b></button>`).join(''))
     + sec('أشخاص', ms.map(m => `<button type="button" class="sp-i" data-action="agendaOf" data-id="${esc(m.id)}">${avatar(m.name, m.id)}<b>${esc(m.name)}</b><small>${esc(m.role)}</small></button>`).join(''));
   pop.innerHTML = html || `<div class="sp-empty">${esc(tr('لا توجد نتائج'))}</div>`; pop.hidden = false; icons();
@@ -2793,6 +3089,7 @@ function renderClientPage(c) {
   act.forEach(p => { const x = st.get(p.id); if (p.deadline && x.left !== null && x.left <= 3) need.push({k: 'due', html: `<span class="tg ${x.left < 0 ? 'hot' : 'blue'}">${esc(tr('تسليم'))}</span><span class="nd-t">${esc(tr('«{p}» — التسليم النهائي {d}', {p: p.name, d: leftText(x.left)}))}</span>`, act: `data-action="openProject" data-key="${esc(p.id)}"`});
     p.milestones.filter(m => !m.done && m.date && dayDiff(TODAY, m.date) <= 2).forEach(m => need.push({k: 'ms', html: `<span class="tg blue">${esc(tr('موعد'))}</span><span class="nd-t">${esc(m.label)} · ${esc(leftText(dayDiff(TODAY, m.date)))} <small>${esc(p.name)}</small></span>`, act: `data-action="openProject" data-key="${esc(p.id)}"`})); });
   if (isAdmin()) ps.filter(p => p.payDue && dayDiff(TODAY, p.payDue) <= 3 && ['active', 'delivered'].includes(p.status)).forEach(p => need.push({k: 'pay', html: `<span class="tg gold">${esc(tr('دفعة'))}</span><span class="nd-t">${esc(tr('«{p}» — {d}', {p: p.name, d: leftText(dayDiff(TODAY, p.payDue))}))}${p.payNote ? ` <small>${esc(p.payNote)}</small>` : ''}</span>`, act: `data-action="openProject" data-key="${esc(p.id)}"`}));
+  if (isAdmin() && S.v9i) S.invs.filter(i => i.clientId === c.id && i.status === 'issued' && ['late', 'issued', 'partial'].includes(invState(i)) && i.due && dayDiff(TODAY, i.due) <= 2).forEach(i => need.push({k: 'inv', html: `<span class="tg ${invState(i) === 'late' ? 'hot' : 'gold'}">${esc(tr('فاتورة'))}</span><span class="nd-t">${esc(tr('{n} — الباقي {v} · {d}', {n: invNo(i), v: money9(invBal(i), i.currency), d: leftText(dayDiff(TODAY, i.due))}))}</span>`, act: `data-action="invOpen" data-id="${esc(i.id)}"`}));
   const waiting = ps.reduce((n, p) => n + st.get(p.id).waiting, 0);
   const phone = (c.phone || '').replace(/[^\d]/g, '');
   box.innerHTML = `
@@ -2812,7 +3109,7 @@ function renderClientPage(c) {
     <div><span>${esc(tr('مشاريع منجزة'))}</span><b class="ltr">${done.length + del.length}</b></div>
     ${isAdmin() ? `<div class="fin" id="cpFin"><span>${esc(tr('العقود / المحصّل · للمدير'))}</span><b class="ltr">…</b></div>` : ''}
   </div>
-  ${S.portalOpen && canE && !c.internal ? portalCard(c) : ''}${isAdmin() && S.v9 && !c.internal ? (() => { const n = S.quotes.filter(q => q.clientId === c.id).length; return `<div class="cp-qlink"><button type="button" class="link" data-action="newQuote" data-id="${esc(c.id)}"><i data-lucide="receipt"></i>${esc(tr('عرض سعر لهذا العميل'))}</button>${n ? `<button type="button" class="link muted" data-action="quotesOf" data-id="${esc(c.id)}">${esc(tr('{n} عروض سابقة', {n}))}</button>` : ''}</div>`; })() : ''}
+  ${S.portalOpen && canE && !c.internal ? portalCard(c) : ''}${isAdmin() && S.v9 && !c.internal ? (() => { const n = S.quotes.filter(q => q.clientId === c.id).length; return `<div class="cp-qlink"><button type="button" class="link" data-action="newQuote" data-id="${esc(c.id)}"><i data-lucide="receipt"></i>${esc(tr('عرض سعر لهذا العميل'))}</button>${n ? `<button type="button" class="link muted" data-action="quotesOf" data-id="${esc(c.id)}">${esc(tr('{n} عروض سابقة', {n}))}</button>` : ''}${S.v9i ? (() => { const iv = S.invs.filter(i => i.clientId === c.id && i.status !== 'void'), b = curSum(iv.map(i => ({c: i.currency, i})), x => invBal(x.i)); return `<button type="button" class="link" data-action="invNew" data-client="${esc(c.id)}"><i data-lucide="receipt-text"></i>${esc(tr('فاتورة لهذا العميل'))}</button>${iv.length ? `<button type="button" class="link muted" data-action="invClient" data-k="${esc(c.id)}">${esc(tr('كشف الحساب · الرصيد {b}', {b: curTxt(b)}))}</button>` : ''}`; })() : ''}</div>`; })() : ''}
   ${need.length ? `<section class="cp-need"><div class="sec-h"><h2>${esc(tr('مطلوب منا الآن'))}</h2><span class="muted small">${esc(tr('من جميع مشاريع هذا العميل'))}</span></div>${need.slice(0, 8).map(n => `<button type="button" class="nd" ${n.act}>${n.html}<i data-lucide="chevron-left" class="flip-r"></i></button>`).join('')}</section>` : ''}
   <div class="tabs9">${[['projects', 'المشاريع', 'folder', ps.length], ['content', 'المحتوى', 'layout-grid', S.content.filter(ci => ci.clientId === c.id && ci.date >= TODAY).length], ['archive', 'الأرشيف', 'archive', S.rAssets.filter(a => a.status === 'approved' && ps.some(p => p.id === a.projectId)).length]].filter(t => S.v9 || t[0] === 'projects').map(([k, l, ic, n]) => `<button type="button" class="${S.cliTab === k ? 'on' : ''}" data-action="cliTab" data-t="${k}"><i data-lucide="${ic}"></i>${esc(tr(l))}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>
   ${S.cliTab === 'content' ? clientContentTab(c) : S.cliTab === 'archive' ? clientArchiveTab(c, ps) : `
@@ -2915,7 +3212,7 @@ function renderProjectPage(p) {
     <div class="kb-board">${cols.map(([k, l, f]) => { const items = x.ts.filter(f).sort(ord); return `<div class="col kb-col" data-status="${k}"><div class="kb-h"><b>${esc(tr(l))}</b><em class="ltr">${items.length}</em></div>${items.slice(0, k === 'completed' ? 6 : 40).map(card).join('') || `<div class="kb-empty">—</div>`}${k === 'completed' && items.length > 6 ? `<div class="muted small kb-more">${esc(tr('و{n} المزيد', {n: items.length - 6}))}</div>` : ''}</div>`; }).join('')}</div>
   </section>
 
-  ${isAdmin() && S.v9 ? paymentsCard(p) : ''}
+  ${isAdmin() && S.v9 ? paymentsCard(p) : ''}${isAdmin() ? projInvCard(p) : ''}
   <div class="pj-2">
     <section class="pj-card"><div class="sec-h"><h2>${esc(tr('الفريق'))}</h2><span class="grow"></span>${canE ? `<button type="button" class="link" data-action="editProject" data-id="${esc(p.id)}"><i data-lucide="pencil"></i>${esc(tr('تعديل'))}</button>` : ''}</div>
       ${team.length ? team.map(t => `<div class="tm-row">${avatar(t.m.name, t.m.id)}<b>${esc(t.m.name)}</b><span class="muted">${esc(t.role || t.m.role || '')}</span></div>`).join('') : `<div class="vw-empty">${esc(tr('لا يوجد أعضاء في هذا المشروع بعد'))}</div>`}</section>
@@ -3127,14 +3424,15 @@ const fromCLink = r => ({id: safeId(r.id), clientId: safeId(r.client_id), token:
 const fromContent = r => ({id: safeId(r.id), clientId: safeId(r.client_id), projectId: r.project_id ? safeId(r.project_id) : '', date: isDateStr(r.date) ? String(r.date).slice(0, 10) : '', platform: PLATFORMS[r.platform] ? r.platform : 'other', kind: CKINDS[r.kind] ? r.kind : 'post',
   title: String(r.title || '').slice(0, 160), caption: String(r.caption || '').slice(0, 4000), status: CSTATUS[r.status] ? r.status : 'planned', assetId: r.asset_id ? safeId(r.asset_id) : '', ownerId: r.owner_id ? safeId(r.owner_id) : '', link: /^https?:\/\//i.test(String(r.link || '')) ? String(r.link).slice(0, 500) : ''});
 async function loadV9() {
-  S.gear = []; S.shoots = []; S.bookings = []; S.quotes = []; S.cLinks = []; S.content = []; S.v9 = false;
+  S.gear = []; S.shoots = []; S.bookings = []; S.quotes = []; S.invs = S.invs || []; S.invPays = S.invPays || []; S.cLinks = []; S.content = []; S.v9 = false;
   try {
     const [g, sh, b, ci, cl] = await Promise.all([sb.from('gear').select('*').order('name'), sb.from('shoots').select('*').order('date'), sb.from('gear_bookings').select('*').order('date_from'), sb.from('content_items').select('*').order('date'), sb.from('client_links').select('*').order('created_at')]);
     if (g.error || sh.error || b.error || ci.error) throw g.error || sh.error || b.error || ci.error;
     S.gear = g.data.map(fromGear); S.shoots = sh.data.map(fromShoot); S.bookings = b.data.map(fromBooking); S.content = ci.data.map(fromContent); S.cLinks = cl.error ? [] : cl.data.map(fromCLink); S.v9 = true;
     const tp = await sb.from('shoot_templates').select('*').order('created_at'); S.v9t = !tp.error; S.shTpls = tp.error ? [] : tp.data.map(r => ({id: safeId(r.id), name: String(r.name || '').slice(0, 80), shots: (Array.isArray(r.shots) ? r.shots : []).filter(x => x && x.text).map(cleanShot), cam: cleanCam(r.cam), icon: /^[a-z0-9-]{1,30}$/.test(r.icon || '') ? r.icon : 'bookmark', by: r.created_by ? safeId(r.created_by) : ''}));
     if (isAdmin()) { const q = await sb.from('quotes').select('*').order('seq', {ascending: false}); S.quotes = q.error ? [] : q.data.map(fromQuote); if (!q.error && q.data.length) S.qDocCol = 'doc' in q.data[0]; { const [ct, tp] = await Promise.all([sb.from('contracts').select('*').order('seq', {ascending: false}), sb.from('contract_templates').select('*').order('created_at', {ascending: false}).limit(1)]); S.v9c = !ct.error; S.contracts = ct.error ? [] : ct.data.map(fromContract); S.ctTpl = !tp.error && tp.data.length && tp.data[0].body && Array.isArray(tp.data[0].body.clauses) ? {...tp.data[0].body, version: String(tp.data[0].version)} : null; }
-      if (!S.brand) { const br = await sb.from('brand_assets').select('key,data'); S.brand = {}; if (!br.error) br.data.forEach(r => { if (r.key === 'sign' || r.key === 'stamp') S.brand[r.key] = r.data; }); } }
+      if (!S.brand) { const br = await sb.from('brand_assets').select('key,data'); S.brand = {}; if (!br.error) br.data.forEach(r => { if (r.key === 'sign' || r.key === 'stamp') S.brand[r.key] = r.data; }); }
+      await loadInvoices(); }
   } catch (e) { S.v9 = false; }
 }
 async function loadV6() {
@@ -3866,6 +4164,7 @@ const A = {
   sendComment, delComment: el => delComment(el.dataset.id), pickMention: el => pickMention(el.dataset.id),
   togglePw: el => { const i = byId('loginPassword'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}"></i>`; icons(); }
 };
+Object.assign(A, INV_A);
 document.addEventListener('click', e => {
   if (!e.target.closest('#notifWrap')) byId('notifWrap').classList.remove('open');
   if (!e.target.closest('#meWrap')) byId('meWrap').classList.remove('open');
@@ -3875,6 +4174,8 @@ document.addEventListener('click', e => {
   const fn = A[el.dataset.action]; if (fn) { fn(el, e); }
 });
 document.addEventListener('change', e => {
+  if (e.target.closest && e.target.closest('#ivBox') && S.invDraft && (e.target.dataset.ivs || (e.target.dataset.iv && e.target.type === 'number'))) { invRead(); const f = document.activeElement, sel = f && f.dataset && (f.dataset.iv ? `[data-iv="${f.dataset.iv}"]` : f.dataset.ivs ? `[data-ivs="${f.dataset.ivs}"]` : ''), y = window.scrollY; renderInvoices(); icons(); window.scrollTo(0, y); if (sel) { const n = $('#ivBox ' + sel); if (n) n.focus({preventScroll: true}); } return; }
+  if (e.target.id === 'ivpCur') { const a = byId('ivpAmt'), keep = a ? a.value : ''; S.invPayCur = e.target.value; const y = window.scrollY; renderInvoices(); icons(); window.scrollTo(0, y); const b = byId('ivpAmt'); if (b && S.invPayCur !== (S.invs.find(x => x.id === S.invKey) || {}).currency) b.value = ''; else if (b) b.value = keep; return; }
   if (e.target.closest && e.target.closest('#ctBox') && e.target.dataset.cd && S.ctDraft && (e.target.type === 'number' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT' || e.target.type === 'date')) { ctRead(); const y = window.scrollY; renderContracts(); icons(); window.scrollTo(0, y); return; }
   if (e.target.closest && e.target.closest('.ctt') && e.target.type === 'checkbox') { cttRead(); renderContracts(); icons(); return; }
   if (e.target.dataset && e.target.dataset.sf) { const el = e.target; if (el.dataset.sf.endsWith('.prio')) { el.dataset.v = el.value === 'اختيارية' ? 'nice' : 'must'; } shFieldX(el); return; }
