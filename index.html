@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://finance-api.askonltd.com https://askon-finance.omaraltammoo.workers.dev https://review.askonltd.com; media-src 'self' blob: https://review.askonltd.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://finance-api.askonltd.com https://review.askonltd.com; media-src 'self' blob: https://review.askonltd.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
@@ -17,17 +17,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261223sa">
+<link rel="stylesheet" href="styles.css?v=20261223sb">
 <link rel="stylesheet" href="contract.css?v=20261223sa">
 <link rel="stylesheet" href="invoice.css?v=20261223sa">
 <link rel="stylesheet" href="finance.css?v=20261207b">
-<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="vendor/lucide-0.469.0.min.js"></script>
+<script src="vendor/supabase-2.45.4.js"></script>
 <script src="config.js"></script>
-<script src="i18n.js?v=20261223sa"></script>
+<script src="i18n.js?v=20261223sb"></script>
 <script src="contract.js?v=20261223sa" defer></script>
 <script src="invoice.js?v=20261223sa" defer></script>
-<script src="app.js?v=20261223sa" defer></script>
+<script src="app.js?v=20261223sb" defer></script>
 <script src="finance.js?v=20261223sa" defer></script>
 </head>
 <body class="auth-pending role-member v9">
@@ -49,6 +49,15 @@
     <div class="login-error" id="loginError" role="alert" aria-live="polite"></div>
     <button type="submit" class="btn btn-rec btn-block" id="loginBtn"><span class="rb" aria-hidden="true"></span><span class="bl">دخول</span></button>
     <a class="demo-link" id="demoLink" href="?demo=1" hidden>جرّب النسخة التجريبية</a>
+  </form>
+  <form class="login-card" id="mfaForm" novalidate hidden>
+    <i class="vc c1"></i><i class="vc c2"></i><i class="vc c3"></i><i class="vc c4"></i>
+    <h2 class="login-h">التحقق بخطوتين</h2>
+    <p class="login-sub">أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة على هاتفك</p>
+    <label class="field"><span>رمز التحقق</span><input type="text" id="mfaCode" class="input mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required></label>
+    <div class="login-error" id="mfaError" role="alert" aria-live="polite"></div>
+    <button type="submit" class="btn btn-rec btn-block" id="mfaBtn"><span class="rb" aria-hidden="true"></span><span class="bl">تأكيد</span></button>
+    <button type="button" class="demo-link mfa-back" data-action="logout">العودة إلى تسجيل الدخول</button>
   </form>
   <p class="login-foot">خليك عم تسأل</p>
 </div>
@@ -92,6 +101,7 @@
         <div class="me-pop">
           <div class="me-txt"><b id="meName">—</b><span id="meRole">—</span></div>
           <button type="button" class="me-i" id="pushItem" data-action="pushToggle"><i data-lucide="bell-ring"></i><span>تفعيل الإشعارات على هذا الجهاز</span></button>
+          <button type="button" class="me-i" id="mfaItem" data-action="mfaOpen"><i data-lucide="shield-check"></i><span>التحقق بخطوتين</span></button>
           <button type="button" class="me-i" data-action="toggleTheme"><i data-lucide="moon"></i><span>الوضع الليلي / النهاري</span></button>
           <button type="button" class="me-i" data-action="toggleLang"><i data-lucide="globe"></i><span data-lang-label>EN</span></button>
           <button type="button" class="me-i admin-only" data-action="exportData"><i data-lucide="download"></i><span>نسخة احتياطية</span></button>
@@ -231,12 +241,20 @@
     <div class="m-body">
       <label class="field"><span>نسخة المراجعة — MP4 (مطلوبة)</span><input type="file" class="input" id="upReview" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v"></label>
       <p class="muted small">صدّرها بدقة 1080p وحجم خفيف (مثل إعداد YouTube 1080p في Premiere) لتعمل بسلاسة لدى العميل.</p>
-      <label class="field"><span>النسخة الأصلية (اختياري — للتنزيل)</span><input type="file" class="input" id="upOrig"></label>
+      <label class="field"><span>النسخة الأصلية (اختياري — للتنزيل)</span><input type="file" class="input" id="upOrig" accept=".mp4,.m4v,.mov,.webm,.mxf,.mkv,.avi,.wav,.mp3,.m4a,.jpg,.jpeg,.png,.tif,.tiff,.webp,.pdf,.zip"></label>
       <label class="field"><span>ملاحظة على النسخة (اختياري)</span><input type="text" class="input" id="upNote" maxlength="400" placeholder="مثال: عدّلت الافتتاحية وغيّرت الموسيقى"></label>
       <p class="muted small">ملاحظة: عند رفع هذه النسخة، يُحذف فيديو النسخة السابقة تلقائياً لتوفير المساحة، مع الاحتفاظ بملاحظاتها.</p>
       <p class="muted small" id="upInfo"></p>
     </div>
     <footer class="m-foot"><button type="button" class="btn btn-primary" data-action="startUpload">ابدأ الرفع</button><button type="button" class="btn btn-ghost" data-action="closeUpload">إلغاء</button></footer>
+  </div>
+</div>
+
+<div class="modal" id="mfaModal" data-modal>
+  <div class="modal-card sm">
+    <header class="m-head"><h3>التحقق بخطوتين</h3><button type="button" class="icon-btn" data-action="closeMfa" aria-label="إغلاق"><i data-lucide="x"></i></button></header>
+    <div class="m-body" id="mfaBox"></div>
+    <footer class="m-foot" id="mfaFoot"></footer>
   </div>
 </div>
 

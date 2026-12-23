@@ -2260,3 +2260,11 @@ html[dir=rtl] .qp-ch li{border-radius:8px 0 0 8px}
   body.print-iv .iv-paper{display:block!important}
 }
 .iv-led td.ltr{text-align:right}
+
+/* التحقق بخطوتين */
+.login-card[hidden]{display:none}
+.mfa-code{font:700 22px/1 Archivo,monospace;letter-spacing:.4em;text-align:center}
+.mfa-back{width:100%;background:none;border:0;cursor:pointer}
+.mfa-qr{display:grid;place-items:center;margin:10px 0}
+.mfa-qr img{width:190px;height:190px;background:#fff;border-radius:12px;padding:10px}
+.mfa-key{font:600 13px/1.6 monospace;word-break:break-all;text-align:center;user-select:all;background:var(--surface-2,rgba(127,127,127,.1));border-radius:10px;padding:8px}
