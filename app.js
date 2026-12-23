@@ -2255,13 +2255,14 @@ function renderQuoteQuick(box, q) {
   const locked = d.status === 'accepted', sub = qSub(d), total = qTotal(d), proj = d.projectId && projById(d.projectId);
   box.innerHTML = `
   <nav class="crumb"><button type="button" class="link" data-action="quoteBack">${esc(tr('عروض الأسعار'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b class="ltr">${esc(qNum(d))}</b></nav>
-  <div class="q-bar">${qModeSeg(d, locked)}<span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
+  <div class="q-bar"><span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
     ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="qSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
     <button type="button" class="btn btn-ghost sm" data-action="qPrint"><i data-lucide="file-down"></i>${esc(tr('PDF / طباعة'))}</button>
     ${S.v9c ? (() => { const ex = S.contracts.find(c => c.quoteId === d.id && c.status !== 'void'); return `<button type="button" class="btn btn-ghost sm" data-action="ctFromQuote" data-id="${esc(d.id)}"><i data-lucide="file-signature"></i>${esc(tr(ex ? 'افتح العقد' : 'إنشاء عقد'))}</button>`; })() : ''}
     ${d.status === 'draft' ? `<button type="button" class="btn btn-ghost sm" data-action="qStatus" data-s="sent"><i data-lucide="send"></i>${esc(tr('تحديد كمُرسل'))}</button>` : ''}
     ${!locked && d.status !== 'rejected' ? `<button type="button" class="btn btn-ghost sm danger-txt" data-action="qStatus" data-s="rejected">${esc(tr('مرفوض'))}</button><button type="button" class="btn btn-rec sm" data-action="qAccept"><i data-lucide="check"></i>${esc(tr('وافق العميل ← إنشاء مشروع'))}</button>` : ''}
     ${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : ''}</div>
+  ${!locked ? qSetCard(d, false) : ''}
   <article class="q-doc" id="qDoc">
     <header class="q-head"><div class="q-brand">${byId('app').querySelector('.side-brand svg.logo') ? byId('app').querySelector('.side-brand svg.logo').outerHTML : 'ASKON'}<small>Askon Creative Agency · askonltd.com</small></div>
       <div class="q-meta"><b>${esc(tr('عرض سعر'))}</b><span class="ltr">${esc(qNum(d))}</span><span>${esc(fullDate(d.at ? d.at.slice(0, 10) : TODAY))}</span></div></header>
@@ -2271,16 +2272,15 @@ function renderQuoteQuick(box, q) {
       <tbody>${d.items.map((x, i) => `<tr><td class="i ltr">${String(i + 1).padStart(2, '0')}</td><td><input data-qi="${i}" data-k="d" value="${esc(x.d)}" maxlength="300" placeholder="${esc(tr('وصف البند…'))}" ${locked ? 'readonly' : ''}></td><td class="n"><input class="ltr" type="number" min="0" step="1" data-qi="${i}" data-k="q" value="${x.q}" ${locked ? 'readonly' : ''}></td><td class="n"><input class="ltr" type="number" min="0" step="0.01" data-qi="${i}" data-k="p" value="${x.p}" ${locked ? 'readonly' : ''}></td><td class="n ltr">${esc(money9(x.q * x.p, d.currency))}</td><td class="x">${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelItem" data-i="${i}" aria-label="${esc(tr('حذف البند'))}"><i data-lucide="x"></i></button>` : ''}</td></tr>`).join('')}</tbody></table>
     ${!locked ? `<button type="button" class="link q-addrow" data-action="qAddItem"><i data-lucide="plus"></i>${esc(tr('بند جديد'))}</button>` : ''}
     <div class="q-foot">
-      <div class="q-side"><label><span>${esc(tr('العملة'))}</span><select class="input sm" data-q="currency" ${locked ? 'disabled' : ''}>${['USD', 'SYP', 'EUR'].map(k => `<option value="${k}" ${d.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
-        <label><span>${esc(tr('صالح حتى'))}</span><input type="date" class="input sm ltr" data-q="validUntil" value="${esc(d.validUntil)}" ${locked ? 'readonly' : ''}></label>
-        <label class="wide${d.notes ? '' : ' q-nonotes'}"><span>${esc(tr('ملاحظات وشروط'))}</span><textarea class="input" data-q="notes" rows="3" maxlength="3000" placeholder="${esc(tr('الدفع، مدة التسليم، عدد التعديلات…'))}" ${locked ? 'readonly' : ''}>${esc(d.notes)}</textarea>${d.notes ? `<div class="q-notes-p">${esc(d.notes)}</div>` : ''}</label></div>
+      <div class="q-side">${(d.doc.hide || []).includes('qnotes') ? '' : `
+        <label class="wide${d.notes ? '' : ' q-nonotes'}"><span>${esc(tr('ملاحظات وشروط'))}</span><textarea class="input" data-q="notes" rows="3" maxlength="3000" placeholder="${esc(tr('الدفع، مدة التسليم، عدد التعديلات…'))}" ${locked ? 'readonly' : ''}>${esc(d.notes)}</textarea>${d.notes ? `<div class="q-notes-p">${esc(d.notes)}</div>` : ''}</label>`}</div>
       <div class="q-sum"><div><span>${esc(tr('المجموع'))}</span><b class="ltr">${esc(money9(sub, d.currency))}</b></div>
-        <div><span>${esc(tr('خصم'))}</span><input class="ltr" type="number" min="0" step="0.01" data-q="discount" value="${d.discount}" ${locked ? 'readonly' : ''} aria-label="${esc(tr('خصم'))}"></div>
+        ${+d.discount ? `<div><span>${esc(tr('خصم'))}</span><b class="ltr">− ${esc(money9(d.discount, d.currency))}</b></div>` : ''}
         <div class="tot"><span>${esc(tr('الإجمالي'))}</span><b class="ltr">${esc(money9(total, d.currency))}</b></div></div>
     </div>
     ${d.validUntil ? `<p class="q-valid">${esc(tr('العرض صالح لغاية {d}', {d: fullDate(d.validUntil)}))}</p>` : ''}
-    <div class="q-auth"><div class="q-auth-box"><span class="q-auth-l">${esc(tr('عن آسكون كرييتف'))}</span><div class="q-ink">${brandImg('stamp') ? `<img class="q-stamp" src="${brandImg('stamp')}" alt="${esc(tr('ختم الشركة'))}">` : ''}${brandImg('sign') ? `<img class="q-signimg" src="${brandImg('sign')}" alt="${esc(tr('التوقيع'))}">` : ''}</div><span class="q-auth-n">${esc(tr('التوقيع والختم'))}</span></div>
-      <div class="q-auth-box"><span class="q-auth-l">${esc(tr('موافقة العميل'))}</span><div class="q-ink"></div><span class="q-auth-n">${esc(tr('الاسم والتوقيع والتاريخ'))}</span></div></div>
+    ${(d.doc.hide || []).includes('qink') && (d.doc.hide || []).includes('qok') ? '' : `<div class="q-auth">${(d.doc.hide || []).includes('qink') ? '' : `<div class="q-auth-box"><span class="q-auth-l">${esc(tr('عن آسكون كرييتف'))}</span><div class="q-ink">${brandImg('stamp') ? `<img class="q-stamp" src="${brandImg('stamp')}" alt="${esc(tr('ختم الشركة'))}">` : ''}${brandImg('sign') ? `<img class="q-signimg" src="${brandImg('sign')}" alt="${esc(tr('التوقيع'))}">` : ''}</div><span class="q-auth-n">${esc(tr('التوقيع والختم'))}</span></div>`}
+      ${(d.doc.hide || []).includes('qok') ? '' : `<div class="q-auth-box"><span class="q-auth-l">${esc(tr('موافقة العميل'))}</span><div class="q-ink"></div><span class="q-auth-n">${esc(tr('الاسم والتوقيع والتاريخ'))}</span></div>`}</div>`}
     <footer class="q-sign"><span>${esc(tr('آسكون كرييتف — دمشق'))}</span><span class="ltr">askonltd.com</span></footer>
   </article>`;
 }
@@ -2303,6 +2303,19 @@ const QP_GOV = [['نظام مراجعة الجودة الرباعي (SOP-007)', 
   ['السرية التامة وأمن المعلومات', 'تُعامل جميع معلومات وبيانات العميل كأصول حساسة ومحمية بالكامل، مع تفعيل بروتوكول حماية البيانات والتحقق البشري الصارم.'],
   ['حوكمة استخدام الذكاء الاصطناعي (AI Governance)', 'الالتزام بعدم رفع أي أوراق سرية أو بيانات مالية حساسة تابعة للمشروع على منصات الذكاء الاصطناعي التوليدية المفتوحة أو العامة، وضمان الرقابة والحكم البشري المسؤول بنسبة 100% على كافة المخرجات.']];
 const QP_SECS = [['intro', 'الملخص التنفيذي'], ['solution', 'هيكل الحل'], ['timeline', 'المخطط الزمني'], ['governance', 'الجودة والبيانات']];
+const Q_QK = [['qnotes', 'ملاحظات وشروط'], ['qink', 'توقيع وختم آسكون'], ['qok', 'خانة موافقة العميل']];
+function qSetCard(d, full) {
+  const doc = d.doc || {}, hide = doc.hide || [], secs = full ? QP_SECS : Q_QK;
+  return `<section class="card9 ct-set q-set"><div class="sec-h"><h2>${esc(tr('إعدادات العرض'))}</h2><span class="muted small">${esc(tr('يمكن تعديل جميع النصوص في الورقة أدناه مباشرة'))}</span></div>
+    <div class="ct-set-g"><div class="ct-opts"><span class="lbl">${esc(tr('أقسام العرض'))}</span>${secs.map(([k, l]) => `<label class="chk"><input type="checkbox" data-qsec="${k}" ${hide.includes(k) ? '' : 'checked'}><span>${esc(tr(l))}</span></label>`).join('')}</div>
+      <div class="ct-nums">
+        <label class="ct-port"><span>${esc(tr('نوع العرض'))}</span><select class="input sm" data-qmode="1"><option value="quick" ${full ? '' : 'selected'}>${esc(tr('عرض سعر سريع'))}</option><option value="full" ${full ? 'selected' : ''}>${esc(tr('عرض فني ومالي متكامل'))}</option></select></label>
+        <label><span>${esc(tr('العملة'))}</span><select class="input sm" data-q="currency">${['USD', 'SYP', 'EUR'].map(k => `<option value="${k}" ${d.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+        ${full && d.currency === 'USD' ? `<label><span>${esc(tr('سعر الصرف (اختياري)'))}</span><input type="number" min="0" step="1" class="input sm ltr" data-qd="rate" value="${doc.rate || ''}" placeholder="${esc(tr('لإظهار ما يعادل بالليرة'))}"></label>` : ''}
+        <label><span>${esc(tr('خصم'))}</span><input class="input sm ltr" type="number" min="0" step="0.01" data-q="discount" value="${d.discount}"></label>
+        <label><span>${esc(tr('صالح حتى'))}</span><input type="date" class="input sm ltr" data-q="validUntil" value="${esc(d.validUntil)}"></label>
+      </div></div></section>`;
+}
 const qpIntro = name => `بناءً على جلسة الاكتشاف والنقاشات المستفيضة التي أجراها فريق الاستشارات في AskON مع ممثلي شريكنا الكريم ${name || '[اسم العميل]'}، يسعدنا تقديم هذا العرض الفني والمالي المتكامل لتصميم وتطوير الحلول الاستراتيجية والإعلامية التي تلبي تطلعاتكم وتدعم حضوركم الفعال في السوق.`;
 const qStr = (v, n) => String(v ?? '').slice(0, n);
 function qDocClean(raw) {
@@ -2314,7 +2327,7 @@ function qDocClean(raw) {
   if (Array.isArray(r.phases)) o.phases = arr(r.phases, 12).map(x => ({name: qStr(x && x.name, 120), en: qStr(x && x.en, 120), act: qStr(x && x.act, 600), out: qStr(x && x.out, 600), when: qStr(x && x.when, 60)}));
   if (Array.isArray(r.pay)) o.pay = arr(r.pay, 8).map(x => ({pct: Math.max(0, Math.min(100, +(x && x.pct) || 0)), label: qStr(x && x.label, 300)}));
   o.rate = Math.max(0, +r.rate || 0);
-  o.hide = arr(r.hide, 8).filter(k => QP_SECS.some(x => x[0] === k));
+  o.hide = arr(r.hide, 12).filter(k => QP_SECS.some(x => x[0] === k) || Q_QK.some(x => x[0] === k));
   return o;
 }
 function qpFill(doc) {
@@ -2344,14 +2357,14 @@ function renderProposal(box, q) {
   const secH = (t, en) => `<h2 class="qp-h"><span class="qp-n ltr">${num()}</span><span>${esc(t)}</span><small class="ltr">${esc(en)}</small></h2>`;
   box.innerHTML = `
   <nav class="crumb"><button type="button" class="link" data-action="quoteBack">${esc(tr('عروض الأسعار'))}</button><i data-lucide="chevron-left" class="flip-r"></i><b class="ltr">${esc(qpNum(d))}</b></nav>
-  <div class="q-bar">${qModeSeg(d, locked)}<span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
+  <div class="q-bar"><span class="pill9 ${QST[d.status][1]}">${esc(tr(QST[d.status][0]))}</span>${proj ? `<button type="button" class="link" data-action="openProject" data-key="${esc(proj.id)}"><i data-lucide="folder"></i>${esc(proj.name)}</button>` : ''}<span class="grow"></span>
     ${!locked ? `<button type="button" class="btn btn-ghost sm" data-action="qSave"><i data-lucide="save"></i>${esc(tr('حفظ'))}</button>` : ''}
     <button type="button" class="btn btn-ghost sm" data-action="qPrint"><i data-lucide="file-down"></i>${esc(tr('PDF / طباعة'))}</button>
     ${S.v9c ? (() => { const ex = S.contracts.find(c => c.quoteId === d.id && c.status !== 'void'); return `<button type="button" class="btn btn-ghost sm" data-action="ctFromQuote" data-id="${esc(d.id)}"><i data-lucide="file-signature"></i>${esc(tr(ex ? 'افتح العقد' : 'إنشاء عقد'))}</button>`; })() : ''}
     ${d.status === 'draft' ? `<button type="button" class="btn btn-ghost sm" data-action="qStatus" data-s="sent"><i data-lucide="send"></i>${esc(tr('تحديد كمُرسل'))}</button>` : ''}
     ${!locked && d.status !== 'rejected' ? `<button type="button" class="btn btn-ghost sm danger-txt" data-action="qStatus" data-s="rejected">${esc(tr('مرفوض'))}</button><button type="button" class="btn btn-rec sm" data-action="qAccept"><i data-lucide="check"></i>${esc(tr('وافق العميل ← إنشاء مشروع'))}</button>` : ''}
     ${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelete" aria-label="${esc(tr('حذف'))}" title="${esc(tr('حذف'))}"><i data-lucide="trash-2"></i></button>` : ''}</div>
-  ${!locked ? `<div class="qp-secbar"><span class="muted small">${esc(tr('الأقسام:'))}</span>${QP_SECS.map(([k, l]) => `<button type="button" class="chip9 ${hid(k) ? '' : 'on'}" data-action="qpSec" data-k="${k}"><i data-lucide="${hid(k) ? 'eye-off' : 'check'}"></i>${esc(tr(l))}</button>`).join('')}<span class="muted small">${esc(tr('العرض المالي والموافقة موجودان دائماً'))}</span></div>` : ''}
+  ${!locked ? qSetCard(d, true) : ''}
   <article class="q-doc qp" id="qDoc">
     <div class="qp-run-h"><span>AskON Creative Agency</span><span>Integrated Technical &amp; Financial Proposal</span></div>
     <div class="qp-run-f"><span>AskON Creative Agency — Confidential</span><span class="ltr">${esc(qpNum(d))}</span></div>
@@ -2368,7 +2381,7 @@ function renderProposal(box, q) {
       <dl class="qp-facts">
         <div><dt>${esc(tr('الرقم المرجعي'))}</dt><dd class="ltr">${esc(qpNum(d))}</dd></div>
         <div><dt>${esc(tr('تاريخ التقديم'))}</dt><dd>${esc(fullDate(d.at ? d.at.slice(0, 10) : TODAY))}</dd></div>
-        <div><dt>${esc(tr('صالح لغاية'))}</dt><dd>${locked ? esc(d.validUntil ? fullDate(d.validUntil) : '—') : `<input type="date" class="qp-date ltr" data-q="validUntil" value="${esc(d.validUntil)}">`}</dd></div>
+        <div><dt>${esc(tr('صالح لغاية'))}</dt><dd>${esc(d.validUntil ? fullDate(d.validUntil) : '—')}</dd></div>
       </dl>
       <div class="qp-cv-foot"><span>${esc(tr('أُعدّ من قِبل آسكون كرييتف — دمشق'))}</span><span class="ltr">askonltd.com</span></div>
     </section>
@@ -2404,11 +2417,10 @@ function renderProposal(box, q) {
         <tbody>${d.items.map((x, i) => `<tr><td class="i ltr">${String(i + 1).padStart(2, '0')}</td><td><input data-qi="${i}" data-k="d" value="${esc(x.d)}" maxlength="300" placeholder="${esc(tr('وصف البند…'))}" ${ro}></td><td class="n"><input class="ltr" type="number" min="0" step="1" data-qi="${i}" data-k="q" value="${x.q}" ${ro}></td><td class="n"><input class="ltr" type="number" min="0" step="0.01" data-qi="${i}" data-k="p" value="${x.p}" ${ro}></td><td class="n ltr">${esc(money9(x.q * x.p, d.currency))}</td>${dual ? `<td class="n ltr qp-syp">${esc(syp(x.q * x.p))}</td>` : ''}<td class="x">${!locked ? `<button type="button" class="icon-btn sm" data-action="qDelItem" data-i="${i}" aria-label="${esc(tr('حذف البند'))}"><i data-lucide="x"></i></button>` : ''}</td></tr>`).join('')}</tbody></table>
       ${!locked ? `<button type="button" class="link q-addrow" data-action="qAddItem"><i data-lucide="plus"></i>${esc(tr('بند جديد'))}</button>` : ''}
       <div class="q-foot">
-        <div class="q-side"><label><span>${esc(tr('العملة'))}</span><select class="input sm" data-q="currency" ${locked ? 'disabled' : ''}>${['USD', 'SYP', 'EUR'].map(k => `<option value="${k}" ${d.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
-          ${d.currency === 'USD' ? `<label><span>${esc(tr('سعر الصرف (ليرة سورية لكل دولار)'))}</span><input type="number" min="0" step="1" class="input sm ltr" data-qd="rate" value="${rate || ''}" placeholder="${esc(tr('اختياري، لإظهار المبلغ بالليرة إلى جانب الدولار'))}" ${ro}></label>` : ''}
+        <div class="q-side">
           <label class="wide${d.notes ? '' : ' q-nonotes'}"><span>${esc(tr('ملاحظات وشروط إضافية'))}</span><textarea class="input" data-q="notes" rows="2" maxlength="3000" placeholder="${esc(tr('مدة التسليم، عدد التعديلات…'))}" ${ro}>${esc(d.notes)}</textarea>${d.notes ? `<div class="q-notes-p">${esc(d.notes)}</div>` : ''}</label></div>
         <div class="q-sum"><div><span>${esc(tr('المجموع'))}</span><b class="ltr">${esc(money9(sub, d.currency))}</b></div>
-          <div><span>${esc(tr('خصم'))}</span><input class="ltr" type="number" min="0" step="0.01" data-q="discount" value="${d.discount}" ${ro} aria-label="${esc(tr('خصم'))}"></div>
+          ${+d.discount ? `<div><span>${esc(tr('خصم'))}</span><b class="ltr">− ${esc(money9(d.discount, d.currency))}</b></div>` : ''}
           <div class="tot"><span>${esc(tr('الإجمالي'))}</span><b class="ltr">${esc(money9(total, d.currency))}</b></div>${dual ? `<div class="qp-sum-syp"><span>${esc(tr('ما يعادل'))}</span><b class="ltr">${esc(syp(total))}</b></div>` : ''}</div>
       </div>
       <h3 class="qp-h3">${esc(tr('محطات السداد'))}</h3>
@@ -2448,7 +2460,7 @@ const signUrl = c => location.origin + location.pathname.replace(/[^/]*$/, '') +
 function ctFresh(src) {
   const T = ctTpl(), AC = window.AskonContract, q = src || {}, qd = q.doc || {};
   return {tplVer: T.version, form: T.form || 'SC-001', p1: {...T.p1}, notice: T.notice, preamble: T.preamble, closing: T.closing,
-    clauses: T.clauses.map(c => ({k: c.k, title: c.title, en: c.en || '', body: c.body, alt: c.alt || '', opt: !!c.opt, on: c.opt ? c.def !== false : true})), portfolio: 'client',
+    clauses: T.clauses.map(c => ({k: c.k, title: c.title, en: c.en || '', body: c.body, alt: c.alt || '', opt: !!c.opt || c.k === 'portfolio', on: c.opt || c.k === 'portfolio' ? c.def !== false : true})), portfolio: 'allow',
     p2: {name: q.name || '', reg: '', addr: '', email: '', rep: q.contact || '', title: ''}, project: q.title || '', date: TODAY, city: 'دمشق',
     sow: (q.items || [{d: '', q: 1, p: 0}]).map(x => ({d: x.d, q: x.q, p: x.p, on: true})), currency: q.currency || 'USD', rate: +qd.rate || 0, discount: +q.discount || 0,
     pay: Array.isArray(qd.pay) && qd.pay.length ? qd.pay.map(x => ({pct: x.pct, label: x.label})) : [{pct: 40, label: 'دفعة مقدمة عند توقيع العقد'}, {pct: 40, label: 'عند اعتماد المسودات الأولية'}, {pct: 20, label: 'عند التسليم النهائي'}],
@@ -2458,7 +2470,7 @@ function ctDocClean(r) {
   const s = (v, n) => String(v ?? '').slice(0, n), arr = (a, n) => (Array.isArray(a) ? a : []).slice(0, n); r = r && typeof r === 'object' ? r : {};
   return {tplVer: s(r.tplVer || 'v4', 20), form: s(r.form || 'SC-001', 20), p1: Object.fromEntries(['name', 'brand', 'reg', 'addr', 'email', 'rep', 'title'].map(k => [k, s((r.p1 || {})[k], 300)])),
     notice: s(r.notice, 1500), preamble: s(r.preamble, 4000), closing: s(r.closing, 1000),
-    clauses: arr(r.clauses, 40).map(c => ({k: s(c && c.k, 30), title: s(c && c.title, 160), en: s(c && c.en, 120), body: s(c && c.body, 5000), alt: s(c && c.alt, 3000), opt: !!(c && c.opt), on: !(c && c.on === false)})), portfolio: ['allow', 'deny', 'client'].includes(r.portfolio) ? r.portfolio : 'client',
+    clauses: arr(r.clauses, 40).map(c => ({k: s(c && c.k, 30), title: s(c && c.title, 160), en: s(c && c.en, 120), body: s(c && c.body, 5000), alt: s(c && c.alt, 3000), opt: !!(c && c.opt) || (c && c.k) === 'portfolio', on: !(c && c.on === false) && !((c && c.k) === 'portfolio' && r.portfolio === 'deny')})), portfolio: 'allow',
     p2: Object.fromEntries(['name', 'reg', 'addr', 'email', 'rep', 'title'].map(k => [k, s((r.p2 || {})[k], 200)])), project: s(r.project, 160), date: isDateStr(r.date) ? r.date.slice(0, 10) : '', city: s(r.city || 'دمشق', 60),
     sow: arr(r.sow, 80).map(x => ({d: s(x && x.d, 300), q: Math.max(0, +(x && x.q) || 0), p: Math.max(0, +(x && x.p) || 0), on: !(x && x.on === false), added: !!(x && x.added)})),
     currency: ['USD', 'SYP', 'EUR'].includes(r.currency) ? r.currency : 'USD', rate: Math.max(0, +r.rate || 0), discount: Math.max(0, +r.discount || 0),
@@ -2502,9 +2514,8 @@ function renderContract(box, c) {
   ${sig ? `<div class="ct-signed"><i data-lucide="badge-check"></i><span>${esc(sig.method === 'hand' ? tr('سُجّل كموقّع يدوياً {d}', {d: fmtDate(String(sig.at).slice(0, 10))}) : tr('توقيع {n}{t} إلكترونياً {d}', {n: sig.name, t: sig.title ? ' (' + sig.title + ')' : '', d: new Date(sig.at).toLocaleString(loc())}))}${sig.portfolio ? ' · ' + esc(tr(sig.portfolio === 'yes' ? 'وافق على عرض الشغل' : 'لم يوافق على عرض العمل')) : ''}</span></div>` : ''}
   ${!locked ? `<section class="card9 ct-set"><div class="sec-h"><h2>${esc(tr('إعدادات العقد'))}</h2><span class="muted small">${esc(tr('يمكن تعديل جميع النصوص في الورقة أدناه مباشرة'))}</span></div>
     <div class="ct-set-g">
-      <div class="ct-opts"><span class="lbl">${esc(tr('بنود إضافية'))}</span>${optCl.map(([x, i]) => `<label class="chk"><input type="checkbox" data-cd="clauses.${i}.on" ${x.on ? 'checked' : ''}><span>${esc(x.title)}</span></label>`).join('')}</div>
+      <div class="ct-opts"><span class="lbl">${esc(tr('بنود إضافية'))}</span>${optCl.map(([x, i]) => `<label class="chk"><input type="checkbox" data-cd="clauses.${i}.on" ${x.on ? 'checked' : ''}><span>${esc(x.k === 'portfolio' ? tr('عرض الأعمال (البورتفوليو)') : x.title)}</span></label>`).join('')}</div>
       <div class="ct-nums">
-        ${doc.clauses.some(x => x.k === 'portfolio') ? `<label class="ct-port"><span>${esc(tr('حق عرض أعمالنا (البورتفوليو)'))}</span><select class="input sm" data-cd="portfolio">${[['client', 'يختار العميل عند التوقيع'], ['allow', 'يُسمح بعرض العمل'], ['deny', 'لا يُسمح بعرض العمل']].map(([k, l]) => `<option value="${k}" ${doc.portfolio === k ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select></label>` : ''}
         <label><span>${esc(tr('جولات التعديل'))}</span><input class="input sm ltr" type="number" min="0" max="10" data-cd="rev" value="${doc.rev}"></label>
         <label><span>${esc(tr('مهلة المراجعة (أيام عمل)'))}</span><input class="input sm ltr" type="number" min="1" max="30" data-cd="days" value="${doc.days}"></label>
         <label><span>${esc(tr('العملة'))}</span><select class="input sm" data-cd="currency">${['USD', 'SYP', 'EUR'].map(k => `<option ${doc.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
@@ -2561,6 +2572,7 @@ const INV_ST = {draft: ['مسودة', ''], issued: ['صادرة', 'blue'], parti
 const INV_KINDS = [['standard', 'فاتورة'], ['deposit', 'دفعة مقدمة'], ['milestone', 'دفعة مرحلية'], ['final', 'فاتورة ختامية'], ['change', 'أمر تعديل إضافي']];
 const INV_METHODS = [['cash', 'نقدي', 'banknote'], ['bank', 'تحويل بنكي', 'landmark'], ['shamcash', 'شام كاش', 'smartphone']];
 const IVA = () => window.AskonInvoice;
+const INV_OPTS = [['refs', 'مرجع العقد والعميل'], ['words', 'المبلغ كتابةً'], ['eq', 'ما يعادل بالليرة السورية'], ['pm', 'طرق الدفع المعتمدة'], ['notes', 'ملاحظات وشروط'], ['recv', 'خانة استلام العميل']];
 const r2 = n => Math.round((+n || 0) * 100) / 100;
 const invNo = i => i && i.seq ? 'INV-' + (i.issue || TODAY).slice(0, 4) + '-' + String(i.seq).padStart(3, '0') : '';
 const rcNo = p => 'RC-' + (p.date || TODAY).slice(0, 4) + '-' + String(p.seq || 0).padStart(3, '0');
@@ -2580,7 +2592,8 @@ function invDocClean(r) {
   const s = (v, n) => String(v ?? '').slice(0, n); r = r && typeof r === 'object' ? r : {}; const to = r.to && typeof r.to === 'object' ? r.to : {};
   return {to: {name: s(to.name, 160), contact: s(to.contact, 160), addr: s(to.addr, 200)}, project: s(r.project, 160), ref: s(r.ref, 40), po: s(r.po, 60),
     items: (Array.isArray(r.items) ? r.items : []).slice(0, 60).map(x => ({d: s(x && x.d, 300), q: Math.max(0, +(x && x.q) || 0), p: Math.max(0, +(x && x.p) || 0)})),
-    cur: ['USD', 'SYP', 'EUR'].includes(r.cur) ? r.cur : 'USD', rate: Math.max(0, +r.rate || 0), discount: Math.max(0, +r.discount || 0), notes: s(r.notes, 2000), payNote: s(r.payNote, 300)};
+    cur: ['USD', 'SYP', 'EUR'].includes(r.cur) ? r.cur : 'USD', rate: Math.max(0, +r.rate || 0), discount: Math.max(0, +r.discount || 0), notes: s(r.notes, 2000), payNote: s(r.payNote, 300),
+    hide: (Array.isArray(r.hide) ? r.hide : []).filter(k => INV_OPTS.some(x => x[0] === k))};
 }
 const fromInvoice = r => ({id: safeId(r.id), seq: +r.seq || 0, kind: IVA() && IVA().KIND[r.kind] ? r.kind : 'standard', status: ['draft', 'issued', 'void'].includes(r.status) ? r.status : 'draft',
   clientId: r.client_id ? safeId(r.client_id) : '', projectId: r.project_id ? safeId(r.project_id) : '', contractId: r.contract_id ? safeId(r.contract_id) : '', quoteId: r.quote_id ? safeId(r.quote_id) : '',
@@ -2691,8 +2704,9 @@ function renderInvoice(box, i) {
   ${i.ack ? `<div class="ct-signed"><i data-lucide="badge-check"></i><span>${esc(tr('أكّد العميل ({n}) استلام الفاتورة إلكترونياً {d}', {n: i.ack.name, d: i.ack.at ? new Date(i.ack.at).toLocaleString(loc()) : ''}))}</span></div>` : ''}
   ${i.status === 'issued' && i.token ? `<div class="ct-link"><i data-lucide="link"></i><div><b>${esc(tr('رابط الفاتورة للعميل'))}</b><code class="ltr">${esc(invUrl(i))}</code></div><button type="button" class="btn btn-ghost sm" data-action="copyText" data-t="${esc(invUrl(i))}"><i data-lucide="copy"></i>${esc(tr('نسخ'))}</button><a class="btn btn-ghost sm" href="https://wa.me/?text=${encodeURIComponent(tr('مرحباً، هذه فاتورة شركة أسكون للاستشارات رقم {n}: ', {n: invNo(i)}) + invUrl(i))}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a><button type="button" class="link" data-action="invUnlink">${esc(tr('إيقاف الرابط'))}</button></div>` : ''}
   ${i.file ? `<div class="iv-file"><i data-lucide="file-check-2"></i><div><b>${esc(tr('النسخة الموقّعة مرفوعة'))}</b><small>${esc([i.file.name, i.file.at ? fmtDate(i.file.at.slice(0, 10)) : ''].filter(Boolean).join(' · '))}</small></div><button type="button" class="btn btn-ghost sm" data-action="invFileView"><i data-lucide="eye"></i>${esc(tr('عرض'))}</button><button type="button" class="icon-btn sm" data-action="invFileDel" aria-label="${esc(tr('حذف الملف'))}" title="${esc(tr('حذف الملف'))}"><i data-lucide="trash-2"></i></button></div>` : ''}
-  ${ed ? `<section class="card9 iv-set"><div class="sec-h"><h2>${esc(tr('بيانات الفاتورة'))}</h2><span class="muted small">${esc(tr('البيان والمبالغ تُعدّل مباشرة في الورقة أدناه. الرقم يُعطى عند الإصدار.'))}</span></div>
-    <div class="iv-set-g">
+  ${ed ? `<section class="card9 ct-set iv-set"><div class="sec-h"><h2>${esc(tr('إعدادات الفاتورة'))}</h2><span class="muted small">${esc(tr('البيان والمبالغ تُعدّل مباشرة في الورقة أدناه، والرقم يُعطى عند الإصدار'))}</span></div>
+    <div class="ct-set-g"><div class="ct-opts"><span class="lbl">${esc(tr('عناصر الفاتورة'))}</span>${INV_OPTS.map(([k, l]) => `<label class="chk"><input type="checkbox" data-ivh="${k}" ${doc.hide.includes(k) ? '' : 'checked'}><span>${esc(tr(l))}</span></label>`).join('')}</div>
+    <div class="ct-nums iv-set-g">
       <label><span>${esc(tr('نوع الفاتورة'))}</span><select class="input sm" data-ivs="kind">${INV_KINDS.map(([k, l]) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select></label>
       <label><span>${esc(tr('العميل'))}</span><input class="input sm" data-ivs="client" list="ivClients" value="${esc(doc.to.name)}" placeholder="${esc(tr('اختر عميلاً أو اكتب اسماً'))}"><datalist id="ivClients">${S.clients.filter(c => !c.internal).map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></label>
       <label><span>${esc(tr('المشروع'))}</span><select class="input sm" data-ivs="project"><option value="">${esc(tr('بدون مشروع'))}</option>${projOpts.map(p => `<option value="${esc(p.id)}" ${d.projectId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
@@ -2703,7 +2717,7 @@ function renderInvoice(box, i) {
       ${doc.cur === 'USD' ? `<label><span>${esc(tr('سعر الصرف (لإظهار ما يعادل بالليرة)'))}</span><input type="number" min="0" class="input sm ltr" data-ivs="rate" value="${doc.rate || ''}" placeholder="14000"></label>` : ''}
       <label><span>${esc(tr('خصم'))}</span><input type="number" min="0" step="0.01" class="input sm ltr" data-ivs="discount" value="${doc.discount || 0}"></label>
       <label class="wide"><span>${esc(tr('ملاحظة تحت طرق الدفع (اختياري)'))}</span><input class="input sm" data-ivs="payNote" value="${esc(doc.payNote)}" maxlength="300" placeholder="${esc(tr('مثال: يُرجى ذكر رقم الفاتورة عند التحويل'))}"></label>
-    </div></section>` : ''}
+    </div></div></section>` : ''}
   ${i.status !== 'draft' ? `<section class="card9 iv-pays"><div class="sec-h"><h2>${esc(tr('الدفعات وإيصالات القبض'))}</h2><span class="grow"></span><span class="muted small ltr">${esc(money9(paid, i.currency))} / ${esc(money9(i.total, i.currency))}</span></div>
     <div class="iv-prog"><i style="width:${i.total ? Math.min(100, Math.round(paid / i.total * 100)) : 0}%"></i></div>
     ${pays.map(p => `<div class="iv-pay"><span class="q-num ltr">${esc(rcNo(p))}</span><span class="r-main"><b><span class="ltr">${esc(money9(p.amount, p.cur))}</span>${p.cur !== i.currency ? ` <small class="ltr">≈ ${esc(money9(p.amountInv, i.currency))}</small>` : ''}</b><small>${esc([fmtDate(p.date), tr(INV_METHODS.find(m => m[0] === p.method)[1]), p.ref].filter(Boolean).join(' · '))}</small></span>
@@ -2834,8 +2848,8 @@ const INV_A = {
 };
 function qRead() {
   const d = S.qDraft; if (!d) return;
-  $$('#qDoc [data-q]').forEach(el => { const k = el.dataset.q; d[k] = k === 'discount' ? Math.max(0, +el.value || 0) : el.value; });
-  $$('#qDoc [data-qd]').forEach(el => { const k = el.dataset.qd; let v = el.type === 'checkbox' ? el.checked : el.value;
+  $$('#quotesBox [data-q]').forEach(el => { const k = el.dataset.q; d[k] = k === 'discount' ? Math.max(0, +el.value || 0) : el.value; });
+  $$('#quotesBox [data-qd]').forEach(el => { const k = el.dataset.qd; let v = el.type === 'checkbox' ? el.checked : el.value;
     if (k === 'rate' || /\.pct$/.test(k)) v = Math.max(0, +v || 0);
     if (k === 'intro') { const nm = (d.toName || '').trim() || (d.clientId && (S.clients.find(x => x.id === d.clientId) || {}).name) || ''; d.doc.intro = v.trim() === qpIntro(nm).trim() ? null : v; return; }
     qpSet(d.doc, k, v); });
@@ -4174,13 +4188,16 @@ document.addEventListener('click', e => {
   const fn = A[el.dataset.action]; if (fn) { fn(el, e); }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.ivh && S.invDraft) { invRead(); const h = S.invDraft.doc.hide = S.invDraft.doc.hide || [], k = e.target.dataset.ivh, ix = h.indexOf(k); if (e.target.checked && ix >= 0) h.splice(ix, 1); else if (!e.target.checked && ix < 0) h.push(k); const y = window.scrollY; renderInvoices(); icons(); window.scrollTo(0, y); return; }
   if (e.target.closest && e.target.closest('#ivBox') && S.invDraft && (e.target.dataset.ivs || (e.target.dataset.iv && e.target.type === 'number'))) { invRead(); const f = document.activeElement, sel = f && f.dataset && (f.dataset.iv ? `[data-iv="${f.dataset.iv}"]` : f.dataset.ivs ? `[data-ivs="${f.dataset.ivs}"]` : ''), y = window.scrollY; renderInvoices(); icons(); window.scrollTo(0, y); if (sel) { const n = $('#ivBox ' + sel); if (n) n.focus({preventScroll: true}); } return; }
   if (e.target.id === 'ivpCur') { const a = byId('ivpAmt'), keep = a ? a.value : ''; S.invPayCur = e.target.value; const y = window.scrollY; renderInvoices(); icons(); window.scrollTo(0, y); const b = byId('ivpAmt'); if (b && S.invPayCur !== (S.invs.find(x => x.id === S.invKey) || {}).currency) b.value = ''; else if (b) b.value = keep; return; }
   if (e.target.closest && e.target.closest('#ctBox') && e.target.dataset.cd && S.ctDraft && (e.target.type === 'number' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT' || e.target.type === 'date')) { ctRead(); const y = window.scrollY; renderContracts(); icons(); window.scrollTo(0, y); return; }
   if (e.target.closest && e.target.closest('.ctt') && e.target.type === 'checkbox') { cttRead(); renderContracts(); icons(); return; }
   if (e.target.dataset && e.target.dataset.sf) { const el = e.target; if (el.dataset.sf.endsWith('.prio')) { el.dataset.v = el.value === 'اختيارية' ? 'nice' : 'must'; } shFieldX(el); return; }
   if (e.target.dataset && e.target.dataset.go) { goField(e.target); return; }
-  if (e.target.closest && e.target.closest('#qDoc') && S.qDraft && (e.target.type === 'number' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT')) { qRead(); const y = window.scrollY; renderQuotes(); icons(); window.scrollTo(0, y); return; }
+  if (e.target.dataset && e.target.dataset.qmode && S.qDraft) { A.qMode({dataset: {m: e.target.value}}); return; }
+  if (e.target.dataset && e.target.dataset.qsec && S.qDraft) { qRead(); const h = S.qDraft.doc.hide = S.qDraft.doc.hide || [], k = e.target.dataset.qsec, ix = h.indexOf(k); if (e.target.checked && ix >= 0) h.splice(ix, 1); else if (!e.target.checked && ix < 0) h.push(k); const y = window.scrollY; renderQuotes(); icons(); window.scrollTo(0, y); return; }
+  if (e.target.closest && e.target.closest('#qDoc, .q-set') && S.qDraft && (e.target.type === 'number' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT' || e.target.type === 'date')) { qRead(); const y = window.scrollY; renderQuotes(); icons(); window.scrollTo(0, y); return; }
   if (e.target.dataset && e.target.dataset.brand) { (async () => { const k = e.target.dataset.brand, f = e.target.files && e.target.files[0]; if (!f || !isAdmin() || !['sign', 'stamp'].includes(k)) return;
     if (f.type !== 'image/png') { toast('يجب أن تكون الصورة بصيغة PNG', 'err'); return; } if (f.size > 280000) { toast('حجم الصورة كبير، يجب أن يكون أقل من 280KB', 'err'); return; }
     const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.readAsDataURL(f); });

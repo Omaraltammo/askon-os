@@ -45,14 +45,14 @@
     o = o || {}; var E = !!o.edit, d = inv.doc || {}, cur = d.cur || 'USD', rate = +d.rate || 0, dual = cur === 'USD' && rate > 0, to = d.to || {};
     var K = KIND[inv.kind] || KIND.standard, sub = subOf(d), tot = totalOf(d), paid = +inv.paid || 0, bal = Math.max(0, Math.round((tot - paid) * 100) / 100);
     var fIn = function (path, val, ph, cls) { return E ? '<input class="iv-in ' + (cls || '') + '" data-iv="' + path + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">' : (val ? esc(val) : '<span class="iv-blank"></span>'); };
-    var showA = o.mode === 'askon';
+    var showA = o.mode === 'askon', H = function (k) { return (d.hide || []).indexOf(k) >= 0; };
     var h = '<article class="iv" data-mode="' + esc(o.mode || 'screen') + '">';
     if (inv.status === 'void') h += '<div class="iv-mark void">ملغاة</div>'; else if (!E && tot > 0 && paid >= tot - 0.005) h += '<div class="iv-mark paid">مدفوعة</div>';
     h += head(o, K[0], K[1], inv.no);
-    h += '<dl class="iv-meta"><div><dt>تاريخ الإصدار</dt><dd>' + esc(fullDate(inv.issue) || (E ? 'عند الإصدار' : '—')) + '</dd></div><div><dt>تاريخ الاستحقاق</dt><dd>' + esc(fullDate(inv.due) || 'عند الاستلام') + '</dd></div><div><dt>العملة</dt><dd>' + esc(CUR[cur] || cur) + '</dd></div>' + (dual ? '<div><dt>سعر الصرف</dt><dd class="ltr">1 USD = ' + esc(num(rate, 0)) + ' SYP</dd></div>' : '') + '</dl>';
+    h += '<dl class="iv-meta"><div><dt>تاريخ الإصدار</dt><dd>' + esc(fullDate(inv.issue) || (E ? 'عند الإصدار' : '—')) + '</dd></div><div><dt>تاريخ الاستحقاق</dt><dd>' + esc(fullDate(inv.due) || 'عند الاستلام') + '</dd></div><div><dt>العملة</dt><dd>' + esc(CUR[cur] || cur) + '</dd></div>' + (dual && !H('eq') ? '<div><dt>سعر الصرف</dt><dd class="ltr">1 USD = ' + esc(num(rate, 0)) + ' SYP</dd></div>' : '') + '</dl>';
     h += '<div class="iv-parties"><div class="iv-to"><span class="iv-pl">فاتورة إلى السادة</span><b>' + fIn('to.name', to.name, 'اسم العميل / الجهة') + '</b>' +
       '<dl><div><dt>جهة الاتصال</dt><dd>' + fIn('to.contact', to.contact, 'الاسم أو الهاتف') + '</dd></div><div><dt>العنوان</dt><dd>' + fIn('to.addr', to.addr, 'العنوان (اختياري)') + '</dd></div></dl></div>' +
-      '<div class="iv-to"><span class="iv-pl">بخصوص</span><b>' + fIn('project', d.project, 'اسم المشروع') + '</b><dl><div><dt>مرجع العقد</dt><dd class="ltr">' + fIn('ref', d.ref, 'SC-…') + '</dd></div>' + (d.po || E ? '<div><dt>مرجع العميل</dt><dd>' + fIn('po', d.po, 'رقم أمر الشراء إن وُجد') + '</dd></div>' : '') + '</dl></div></div>';
+      '<div class="iv-to"><span class="iv-pl">بخصوص</span><b>' + fIn('project', d.project, 'اسم المشروع') + '</b>' + (H('refs') ? '' : '<dl><div><dt>مرجع العقد</dt><dd class="ltr">' + fIn('ref', d.ref, 'SC-…') + '</dd></div>' + (d.po || E ? '<div><dt>مرجع العميل</dt><dd>' + fIn('po', d.po, 'رقم أمر الشراء إن وُجد') + '</dd></div>' : '') + '</dl>') + '</div></div>';
     h += '<table class="iv-tbl"><thead><tr><th class="i">#</th><th>البيان</th><th class="n">الكمية</th><th class="n">سعر الوحدة</th><th class="n">المجموع</th>' + (E ? '<th class="x"></th>' : '') + '</tr></thead><tbody>';
     (d.items || []).forEach(function (x, i) {
       h += '<tr><td class="i ltr">' + String(i + 1).padStart(2, '0') + '</td><td>' + (E ? '<input class="iv-in" data-iv="items.' + i + '.d" value="' + esc(x.d) + '" placeholder="وصف الخدمة أو الدفعة">' : esc(x.d)) + '</td>' +
@@ -61,16 +61,16 @@
         '<td class="n ltr">' + esc(money((+x.q || 0) * (+x.p || 0), cur)) + '</td>' + (E ? '<td class="x"><button type="button" class="iv-x" data-action="ivItemDel" data-i="' + i + '" aria-label="حذف البند">×</button></td>' : '') + '</tr>';
     });
     h += '</tbody></table>' + (E ? '<button type="button" class="iv-add" data-action="ivItemAdd">+ بند جديد</button>' : '');
-    h += '<div class="iv-bottom"><div class="iv-words">' + (tot > 0 ? '<span>المبلغ المستحق كتابةً</span><b>' + esc(inWords(tot, cur)) + '</b>' : '') +
-      '<span class="iv-pm-l">طرق الدفع المعتمدة</span><div class="iv-pm">' + ['cash', 'bank', 'shamcash'].map(function (k) { return '<i>' + esc(METHOD[k]) + '</i>'; }).join('') + '</div>' +
+    h += '<div class="iv-bottom"><div class="iv-words">' + (tot > 0 && !H('words') ? '<span>المبلغ المستحق كتابةً</span><b>' + esc(inWords(tot, cur)) + '</b>' : '') +
+      (H('pm') ? '' : '<span class="iv-pm-l">طرق الدفع المعتمدة</span><div class="iv-pm">' + ['cash', 'bank', 'shamcash'].map(function (k) { return '<i>' + esc(METHOD[k]) + '</i>'; }).join('') + '</div>') +
       (d.payNote ? '<p class="iv-pnote">' + esc(d.payNote) + '</p>' : '') + '</div>';
     h += '<dl class="iv-sum"><div><dt>المجموع</dt><dd class="ltr">' + esc(money(sub, cur)) + '</dd></div>' + (+d.discount ? '<div><dt>الخصم</dt><dd class="ltr">− ' + esc(money(d.discount, cur)) + '</dd></div>' : '') +
-      '<div class="tot"><dt>الإجمالي المستحق</dt><dd class="ltr">' + esc(money(tot, cur)) + '</dd></div>' + (dual ? '<div class="eq"><dt>ما يعادل</dt><dd class="ltr">' + esc(sypOf(tot, rate)) + '</dd></div>' : '') +
+      '<div class="tot"><dt>الإجمالي المستحق</dt><dd class="ltr">' + esc(money(tot, cur)) + '</dd></div>' + (dual && !H('eq') ? '<div class="eq"><dt>ما يعادل</dt><dd class="ltr">' + esc(sypOf(tot, rate)) + '</dd></div>' : '') +
       (paid > 0 ? '<div><dt>المدفوع</dt><dd class="ltr">' + esc(money(paid, cur)) + '</dd></div><div class="bal"><dt>الرصيد المتبقي</dt><dd class="ltr">' + esc(money(bal, cur)) + '</dd></div>' : '') + '</dl></div>';
-    if (d.notes || E) h += '<section class="iv-notes"><span class="iv-pl">ملاحظات وشروط</span>' + (E ? '<textarea class="iv-ta" data-iv="notes" rows="2" placeholder="مثال: تُسدد هذه الفاتورة وفق الملحق المالي للعقد.">' + esc(d.notes || '') + '</textarea>' : '<p>' + esc(d.notes).replace(/\n/g, '<br>') + '</p>') + '</section>';
+    if ((d.notes || E) && !H('notes')) h += '<section class="iv-notes"><span class="iv-pl">ملاحظات وشروط</span>' + (E ? '<textarea class="iv-ta" data-iv="notes" rows="2" placeholder="مثال: تُسدد هذه الفاتورة وفق الملحق المالي للعقد.">' + esc(d.notes || '') + '</textarea>' : '<p>' + esc(d.notes).replace(/\n/g, '<br>') + '</p>') + '</section>';
     var ack = o.ack;
-    h += '<section class="iv-signs"><div class="iv-sig"><span class="iv-pl">عن ' + esc(CO.name) + '</span>' + ink(o.askon, showA) + '<span class="iv-sl">التوقيع والختم</span></div>' +
-      '<div class="iv-sig"><span class="iv-pl">استلام العميل</span><dl><div><dt>الاسم</dt><dd>' + (ack ? esc(ack.name) : '<span class="iv-blank"></span>') + '</dd></div><div><dt>التاريخ</dt><dd>' + (ack ? esc(fullDate(String(ack.at).slice(0, 10))) + ' <small>(تأكيد إلكتروني)</small>' : '<span class="iv-blank"></span>') + '</dd></div></dl><div class="iv-ink sm"></div><span class="iv-sl">توقيع المستلم</span></div></section>';
+    h += '<section class="iv-signs' + (H('recv') ? ' one' : '') + '"><div class="iv-sig"><span class="iv-pl">عن ' + esc(CO.name) + '</span>' + ink(o.askon, showA) + '<span class="iv-sl">التوقيع والختم</span></div>' + (H('recv') ? '' :
+      '<div class="iv-sig"><span class="iv-pl">استلام العميل</span><dl><div><dt>الاسم</dt><dd>' + (ack ? esc(ack.name) : '<span class="iv-blank"></span>') + '</dd></div><div><dt>التاريخ</dt><dd>' + (ack ? esc(fullDate(String(ack.at).slice(0, 10))) + ' <small>(تأكيد إلكتروني)</small>' : '<span class="iv-blank"></span>') + '</dd></div></dl><div class="iv-ink sm"></div><span class="iv-sl">توقيع المستلم</span></div>') + '</section>';
     h += foot(inv.no) + '</article>';
     return h;
   }
