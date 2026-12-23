@@ -2229,10 +2229,10 @@ html[dir=rtl] .qp-ch li{border-radius:8px 0 0 8px}
 .iv-led{overflow-x:auto}.iv-led table{width:100%;border-collapse:collapse;font-size:13px}
 .iv-led th{text-align:start;font-size:11.5px;color:var(--text-3);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
 .iv-led td{padding:9px 8px;border-bottom:1px solid var(--line-2)}.iv-led tr:last-child td{border-bottom:0}
-.iv-set-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+.iv-set-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
 .iv-set-g label,.iv-pform-g label,.iv-pform-g>div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .iv-set-g label>span,.iv-pform-g label>span,.iv-pform-g .lbl{font-size:11.5px;color:var(--text-3)}.iv-set-g small{font-size:11px}
-.iv-set-g .wide{grid-column:span 2}
+.iv-set-g .wide{grid-column:1/-1}
 .iv-pays .sec-h{align-items:center}
 .iv-prog{height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin:2px 0 8px}.iv-prog i{display:block;height:100%;background:var(--pos);border-radius:4px}
 .iv-pay{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line-2)}
@@ -2244,7 +2244,7 @@ html[dir=rtl] .qp-ch li{border-radius:8px 0 0 8px}
 .iv-err{color:var(--err);font-size:13px;margin-top:8px}
 .iv-file{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;margin-bottom:12px;border:1px solid color-mix(in srgb,#2e9e6b 45%,var(--line));background:color-mix(in srgb,#2e9e6b 7%,transparent)}
 .iv-file>svg{color:#2e9e6b}.iv-file>div{flex:1;min-width:180px;display:flex;flex-direction:column}.iv-file small{color:var(--text-2);font-size:12px}
-@media (max-width:1100px){.iv-set-g,.iv-pform-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){.iv-pform-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:820px){
   .iv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.iv-kpis.three{grid-template-columns:1fr 1fr 1fr}
   .iv-hrow{display:none}
