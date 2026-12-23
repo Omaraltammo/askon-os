@@ -561,6 +561,7 @@ const isUrgentOrLate = t => t.status !== 'completed' && (t.priority === 'urgent'
 function setLoginError(m) { byId('loginError').textContent = m ? tr(m) : ''; }
 function showLogin(msg) {
   document.body.classList.add('auth-pending'); byId('loginOverlay').classList.add('show');
+  byId('mfaForm').hidden = true; byId('loginForm').hidden = false;
   setLoginError(msg); byId('loginBtn').disabled = false; byId('loginBtn').textContent = tr('دخول');
 }
 function hideLogin() { document.body.classList.remove('auth-pending'); byId('loginOverlay').classList.remove('show'); }
@@ -594,14 +595,99 @@ async function logout(msg) {
   urlCache.clear(); closeDrawer(true); closeAllLayers();
   showLogin(typeof msg === 'string' ? msg : '');
 }
+/* --- التحقق بخطوتين (تطبيق مصادقة) ---
+   الحماية الفعلية بقاعدة البيانات (askon_mfa_ok): من فعّلها لا تُفتح بياناته بكلمة المرور وحدها. */
+let mfaFactor = null, mfaEnroll = null;
+const mfaCodeOk = c => /^\d{6}$/.test(c);
+const mfaDigits = v => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+function mfaErrorText(m) {
+  if (/invalid|expired|incorrect/i.test(m || '')) return 'الرمز غير صحيح أو انتهت صلاحيته';
+  if (/rate limit|too many/i.test(m || '')) return 'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة';
+  return 'تعذّر التحقق. حاول مرة أخرى';
+}
+async function mfaNeeded() {
+  if (S.demo) return false;
+  const {data, error} = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw error;
+  return data.nextLevel === 'aal2' && data.currentLevel !== 'aal2';
+}
+async function showMfa() {
+  const {data, error} = await sb.auth.mfa.listFactors();
+  mfaFactor = !error && data.totp && data.totp[0] ? data.totp[0].id : null;
+  if (!mfaFactor) { try { await sb.auth.signOut(); } catch (e) {} return showLogin('تعذّر التحقق. حاول مرة أخرى'); }
+  document.body.classList.add('auth-pending'); byId('loginOverlay').classList.add('show');
+  byId('loginForm').hidden = true; byId('mfaForm').hidden = false;
+  byId('mfaCode').value = ''; byId('mfaError').textContent = ''; byId('mfaCode').focus();
+}
+async function doMfa(e) {
+  e.preventDefault();
+  const code = mfaDigits(byId('mfaCode').value), err = m => { byId('mfaError').textContent = m ? tr(m) : ''; };
+  if (!mfaCodeOk(code)) return err('أدخل الرمز المكوّن من 6 أرقام');
+  const btn = byId('mfaBtn'); btn.disabled = true; err('');
+  try {
+    const {error} = await sb.auth.mfa.challengeAndVerify({factorId: mfaFactor, code});
+    if (error) { byId('mfaCode').value = ''; byId('mfaCode').focus(); return err(mfaErrorText(error.message)); }
+    const {data: {user}} = await sb.auth.getUser();
+    await startSession(user);
+  } catch (x) { err('تعذّر التحقق. حاول مرة أخرى'); }
+  finally { btn.disabled = false; }
+}
+async function mfaOpen() {
+  if (S.demo) { toast('غير متاح في النسخة التجريبية'); return; }
+  const {data, error} = await sb.auth.mfa.listFactors();
+  if (error) { toast('تعذّر التحقق. حاول مرة أخرى', 'err'); return; }
+  const on = data.totp && data.totp[0];
+  if (on) {
+    mfaFactor = on.id; mfaEnroll = null;
+    byId('mfaBox').innerHTML = `<p><b>${esc(tr('التحقق بخطوتين مفعّل على حسابك'))}</b></p><p class="muted small">${esc(tr('يُطلب رمز من هاتفك عند كل تسجيل دخول. لا تعطّله إلا إذا أردت نقله إلى هاتف جديد.'))}</p>`;
+    byId('mfaFoot').innerHTML = `<button type="button" class="btn btn-ghost" data-action="closeMfa">${esc(tr('إغلاق'))}</button><button type="button" class="btn btn-danger" data-action="mfaOff">${esc(tr('إيقاف'))}</button>`;
+    return openModal('mfaModal');
+  }
+  /* محاولات تفعيل سابقة لم تكتمل */
+  for (const f of (data.all || []).filter(f => f.status !== 'verified')) { try { await sb.auth.mfa.unenroll({factorId: f.id}); } catch (e) {} }
+  const r = await sb.auth.mfa.enroll({factorType: 'totp', issuer: 'AskON OS', friendlyName: 'AskON OS'});
+  if (r.error) { toast('تعذّر بدء التفعيل. حاول مرة أخرى', 'err'); return; }
+  mfaEnroll = r.data;
+  byId('mfaBox').innerHTML = `<p>${esc(tr('1. افتح تطبيق مصادقة على هاتفك، مثل Google Authenticator، وامسح هذا الرمز:'))}</p>
+    <div class="mfa-qr"><img alt="QR" id="mfaQr"></div>
+    <p class="muted small">${esc(tr('أو أدخل هذا المفتاح يدوياً في التطبيق:'))}</p><p class="mfa-key ltr">${esc(r.data.totp.secret)}</p>
+    <label class="field"><span>${esc(tr('2. أدخل الرمز الظاهر في التطبيق'))}</span><input type="text" id="mfaNew" class="input mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr"></label>
+    <p class="muted small">${esc(tr('احتفظ بالمفتاح في مكان آمن. إذا فقدت هاتفك تحتاجه لإضافة الحساب إلى هاتف جديد.'))}</p>`;
+  /* المكتبة ترجع SVG غير مرمّز داخل data: فنرمّزه لتقبله كل المتصفحات */
+  byId('mfaQr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(r.data.totp.qr_code).replace(/^data:image\/svg\+xml;[^,]*,/, ''));
+  byId('mfaFoot').innerHTML = `<button type="button" class="btn btn-primary" data-action="mfaConfirm">${esc(tr('تفعيل'))}</button><button type="button" class="btn btn-ghost" data-action="closeMfa">${esc(tr('إلغاء'))}</button>`;
+  openModal('mfaModal');
+}
+async function mfaConfirm() {
+  if (!mfaEnroll) return;
+  const code = mfaDigits(byId('mfaNew').value);
+  if (!mfaCodeOk(code)) { toast('أدخل الرمز المكوّن من 6 أرقام', 'err'); return; }
+  const {error} = await sb.auth.mfa.challengeAndVerify({factorId: mfaEnroll.id, code});
+  if (error) { toast(mfaErrorText(error.message), 'err'); return; }
+  mfaEnroll = null; closeModal('mfaModal'); byId('mfaBox').innerHTML = ''; toast('تم تفعيل التحقق بخطوتين', 'ok');
+}
+function closeMfa() {
+  closeModal('mfaModal'); byId('mfaBox').innerHTML = '';
+  if (mfaEnroll) { const id = mfaEnroll.id; mfaEnroll = null; sb.auth.mfa.unenroll({factorId: id}).catch(() => {}); }
+}
+function mfaOff() {
+  confirmBox('إيقاف التحقق بخطوتين', 'ستكفي كلمة المرور وحدها لدخول حسابك. هل تريد المتابعة؟', async () => {
+    const {error} = await sb.auth.mfa.unenroll({factorId: mfaFactor});
+    if (error) { toast('تعذّر الإيقاف. حاول مرة أخرى', 'err'); return; }
+    try { await sb.auth.refreshSession(); } catch (e) {}
+    closeModal('mfaModal'); toast('تم إيقاف التحقق بخطوتين');
+  }, 'إيقاف');
+}
 async function startSession(user) {
   try {
+    if (await mfaNeeded()) return showMfa();
     renderSkeleton(); hideLogin();
     let {data:prof, error} = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     if (error) throw error;
     if (!prof) {
       const ins = await sb.from('profiles').insert({id:user.id, name:(user.email||'عضو').split('@')[0], role:'', unit:'operations', is_admin:false}).select().maybeSingle();
-      if (ins.error || !ins.data) { await sb.auth.signOut(); return showLogin('حسابك غير مفعّل بعد. تواصل مع المدير.'); }
+      /* الحساب الجديد يبدأ موقوفاً حتى يفعّله المدير من صفحة الأعضاء */
+      if (ins.error || !ins.data || ins.data.active === false) { await sb.auth.signOut(); return showLogin('حسابك غير مفعّل بعد. تواصل مع المدير.'); }
     }
     if (prof && prof.active === false) { await sb.auth.signOut(); return showLogin('حسابك موقوف. تواصل مع المدير.'); }
     S.me = user.id; initSeen();
@@ -1038,23 +1124,22 @@ async function saveMember() {
   if (id === S.me && (!P.is_admin || !P.active)) { toast('لا يمكنك سحب صلاحياتك من حسابك', 'err'); return; }
   if (await run(sb.from('profiles').update(P).eq('id', m.id))) { closeModal('memberModal'); toast('تم تحديث بيانات العضو', 'ok'); await refresh(); }
 }
-/* إنشاء حساب: عميل منفصل بدون حفظ جلسة حتى لا يخرج المدير من حسابه، ثم ملف العضو بصلاحياته */
+/* إنشاء حساب: عبر دالة add-member على الخادم (للمدير فقط)، ثم ملف العضو بصلاحياته. التسجيل العام غير مطلوب */
 async function createMember(P) {
   const email = byId('mEmail').value.trim().toLowerCase(), pass = byId('mPass').value;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('البريد الإلكتروني غير صحيح', 'err'); return; }
   if (pass.length < 8) { toast('كلمة المرور 8 أحرف على الأقل', 'err'); return; }
   const btn = byId('mSave'); btn.disabled = true;
   try {
-    const tmp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth: {persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'askon-invite'}});
-    const {data, error} = await tmp.auth.signUp({email, password: pass, options: {emailRedirectTo: location.origin + location.pathname}});
-    if (error) throw error;
-    const u = data && data.user;
-    if (!u || (Array.isArray(u.identities) && u.identities.length === 0)) throw new Error(tr('هذا البريد مسجّل مسبقاً'));
-    try { await tmp.auth.signOut(); } catch(e){}
-    const {error: e2} = await sb.from('profiles').upsert(Object.assign({id: u.id, active: true}, P));
+    const {data, error} = await sb.functions.invoke('add-member', {body: {email, password: pass}});
+    if (error) throw new Error(tr('تعذّر الاتصال بالخادم'));
+    if (data.error === 'exists') throw new Error(tr('هذا البريد مسجّل مسبقاً'));
+    if (data.error === 'weak') throw new Error(tr('كلمة المرور ضعيفة، اختر كلمة أقوى'));
+    if (!data.id) throw new Error(tr('هذه العملية للمدير فقط'));
+    const {error: e2} = await sb.from('profiles').upsert(Object.assign({id: data.id, active: true}, P));
     if (e2) throw e2;
     closeModal('memberModal'); await refresh();
-    toast(data.session ? 'تمت إضافة العضو، ويمكنه تسجيل الدخول الآن' : 'تمت إضافة العضو، ويجب عليه تأكيد بريده من الرسالة المرسلة إليه', 'ok');
+    toast('تمت إضافة العضو، ويمكنه تسجيل الدخول الآن', 'ok');
   } catch (err) { toast(tr('تعذّرت الإضافة: ') + (err.message || ''), 'err'); }
   finally { btn.disabled = false; }
 }
@@ -3852,6 +3937,9 @@ async function startUpload() {
   const fr = byId('upReview').files[0], fo = byId('upOrig').files[0], note = byId('upNote').value.trim().slice(0, 400);
   if (!fr) { toast('اختر نسخة المراجعة (MP4)', 'err'); return; }
   if (!/mp4|quicktime|webm/i.test(fr.type) && !/\.(mp4|m4v|mov|webm)$/i.test(fr.name)) { toast('يجب أن تكون نسخة المراجعة بصيغة MP4', 'err'); return; }
+  if (fr.size > 5 * 1024 ** 3) { toast('حجم نسخة المراجعة أكبر من 5 غيغابايت', 'err'); return; }
+  if (fo && !/\.(mp4|m4v|mov|webm|mxf|mkv|avi|wav|mp3|m4a|jpe?g|png|tiff?|webp|pdf|zip)$/i.test(fo.name)) { toast('نوع النسخة الأصلية غير مدعوم. اضغط الملف بصيغة ZIP ثم ارفعه', 'err'); return; }
+  if (fo && fo.size > 50 * 1024 ** 3) { toast('حجم النسخة الأصلية أكبر من 50 غيغابايت', 'err'); return; }
   if (RV.up) { toast('يوجد رفع قيد التنفيذ', 'err'); return; }
   const a = S.rAssets.find(x => x.id === RV.id); if (!a) return;
   closeModal('uploadModal');
@@ -4000,7 +4088,7 @@ const A = {
   msToggle: el => msToggle(el.dataset.id), msDel: el => msDel(el.dataset.id), msAdd: () => msAdd(), editBrief: () => { S.briefEdit = true; renderProjects(); icons(); }, saveBrief, cancelBrief: () => { S.briefEdit = false; renderProjects(); icons(); },
   toggleBlocked: el => toggleBlocked(el.dataset.id), showAllDone: () => { S.showAllDone = !S.showAllDone; renderProjects(); icons(); },
   weekOff: el => { S.weekOff = +el.dataset.o; renderAdmin(); icons(); }, printWeekly: () => { printDoc('print-weekly', tr('AskON — التقرير الأسبوعي')); },
-  pushToggle,
+  pushToggle, mfaOpen, mfaConfirm, mfaOff, closeMfa,
   closeProject: () => { const p = curProject(); S.projKey = null; if (p && p.clientId) S.clientKey = p.clientId; renderProjects(); icons(); window.scrollTo({top: 0}); },
   cmpKindSw: el => { const t = byId('cmpInput').value; C.dirty = false; openComposer(el.dataset.k, {switch: true, text: t, title: t, name: t}); },
   cmpGear: el => { const id = el.dataset.id, v = C.v; v.gear = v.gear.includes(id) ? v.gear.filter(x => x !== id) : [...v.gear, id]; C.dirty = true; cmpRenderAll(); },
@@ -4317,7 +4405,7 @@ async function init() {
   const saved = store.get('askon_theme');
   document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
   LANG = store.get('askon_lang') === 'en' ? 'en' : 'ar'; applyLangStatic(); themeIcon(); populateUnitSelects();
-  byId('loginForm').addEventListener('submit', doLogin);
+  byId('loginForm').addEventListener('submit', doLogin); byId('mfaForm').addEventListener('submit', doMfa);
   setView('studio'); icons();
   const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length >= 20 && !/PASTE/i.test(SUPABASE_ANON_KEY);
   // demo: a local copy with sample data, for previews. Never touches the real database.

@@ -7,6 +7,12 @@
  * المفاتيح السرية بيولّدها الـWorker بنفسه وبيخزّنها بـ R2 (_sys/keys.json) — ما حدا بيكتبها بإيده.
  */
 const PART = 50 * 1024 * 1024;
+/* حدود الرفع: نسخة المراجعة فيديو فقط حتى 5GB، والأصلية فيديو/صوت/صور/PDF/ZIP حتى 50GB */
+const MAX = {review: 5 * 1024 ** 3, orig: 50 * 1024 ** 3};
+const VIDEO = {mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm'};
+const TYPES = {review: VIDEO, orig: {...VIDEO, mxf: 'application/mxf', mkv: 'video/x-matroska', avi: 'video/x-msvideo', wav: 'audio/wav', mp3: 'audio/mpeg', m4a: 'audio/mp4',
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', tif: 'image/tiff', tiff: 'image/tiff', webp: 'image/webp', pdf: 'application/pdf', zip: 'application/zip'}};
+const extOf = n => (String(n || '').toLowerCase().match(/\.([a-z0-9]{2,5})$/) || [])[1] || '';
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -66,6 +72,13 @@ async function versionFor(env, u, v) {
   return rows[0];
 }
 const prefixOf = ver => `v/${ver.asset_id}/${ver.id}/`;
+/* مفتاح الرفع لازم يكون لنفس النسخة، والعضو مسموح له يكتب */
+async function uploadKey(env, u, key) {
+  key = String(key || ''); const ver = await versionFor(env, u, key.split('/')[2] || ''), m = key.slice(prefixOf(ver).length).match(/^(review|orig)-/);
+  if (!key.startsWith(prefixOf(ver)) || !m) throw new HttpError(400, 'key');
+  if (!(await canWrite(env, u))) throw new HttpError(403, 'not allowed');
+  return {key, kind: m[1]};
+}
 async function canWrite(env, u) { return (await rpc(env, 'askon_can', {kind: 'tasks_write'}, u.jwt)) === true; }
 async function isAdmin(env, u) { return (await rpc(env, 'askon_admin', {}, u.jwt)) === true; }
 
@@ -85,7 +98,7 @@ async function serveMedia(env, req, url, k) {
   const h = new Headers();
   obj.writeHttpMetadata(h);
   h.set('etag', obj.httpEtag); h.set('accept-ranges', 'bytes'); h.set('cache-control', 'private, max-age=3600');
-  h.set('access-control-allow-origin', '*');
+  h.set('access-control-allow-origin', '*'); h.set('x-content-type-options', 'nosniff');
   if (d) { const fn = (n ? strUnb64u(n) : key.split('/').pop()).replace(/["\\\r\n]/g, ''); h.set('content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(fn)}`); }
   if (!('body' in obj)) return new Response(null, {status: 304, headers: h});
   let status = 200;
@@ -166,7 +179,7 @@ async function cron(env, when) {
 
 /* ---------- HTTP ---------- */
 class HttpError extends Error { constructor(s, m) { super(m); this.status = s; } }
-const ALLOWED = env => [OS(env), 'http://localhost:8765', 'http://127.0.0.1:8765'];
+const ALLOWED = env => [OS(env)];
 function cors(env, req, h = new Headers()) {
   const o = req.headers.get('origin');
   if (o && ALLOWED(env).includes(o)) { h.set('access-control-allow-origin', o); h.set('vary', 'origin'); h.set('access-control-allow-headers', 'authorization, content-type'); h.set('access-control-allow-methods', 'GET, POST, PUT, OPTIONS'); h.set('access-control-max-age', '86400'); }
@@ -216,24 +229,27 @@ async function route(req, env, ctx) {
       const b = await body(req), ver = await versionFor(env, u, b.v);
       if (!(await canWrite(env, u))) throw new HttpError(403, 'not allowed');
       const kind = b.kind === 'orig' ? 'orig' : 'review', key = `${prefixOf(ver)}${kind}-${safeName(b.name)}`;
-      const mp = await env.BUCKET.createMultipartUpload(key, {httpMetadata: {contentType: String(b.type || 'application/octet-stream').slice(0, 100)}, customMetadata: {by: u.id, name: String(b.name || '').slice(0, 200)}});
+      const type = TYPES[kind][extOf(b.name)];
+      if (!type) throw new HttpError(415, 'type');
+      if (!(+b.size > 0) || +b.size > MAX[kind]) throw new HttpError(413, 'size');
+      const mp = await env.BUCKET.createMultipartUpload(key, {httpMetadata: {contentType: type}, customMetadata: {by: u.id, name: String(b.name || '').slice(0, 200)}});
       return json(env, req, {key, id: mp.uploadId, part: PART});
     }
     if (p === '/api/up/part' && m === 'PUT') {
-      const key = url.searchParams.get('key') || '', id = url.searchParams.get('id') || '', n = +url.searchParams.get('n');
-      const vid = (key.split('/')[2] || ''); await versionFor(env, u, vid);
-      if (!key.startsWith('v/') || !(n >= 1 && n <= 10000) || !req.body) throw new HttpError(400, 'part');
+      const {key, kind} = await uploadKey(env, u, url.searchParams.get('key')), id = url.searchParams.get('id') || '', n = +url.searchParams.get('n');
+      if (!(Number.isInteger(n) && n >= 1 && n <= Math.ceil(MAX[kind] / PART)) || !req.body || +(req.headers.get('content-length') || 0) > PART) throw new HttpError(400, 'part');
       const part = await env.BUCKET.resumeMultipartUpload(key, id).uploadPart(n, req.body);
       return json(env, req, {n: part.partNumber, etag: part.etag});
     }
     if (p === '/api/up/done' && m === 'POST') {
-      const b = await body(req), vid = (String(b.key || '').split('/')[2] || ''); await versionFor(env, u, vid);
+      const b = await body(req), {key, kind} = await uploadKey(env, u, b.key);
       const parts = (b.parts || []).map(x => ({partNumber: +x.n, etag: String(x.etag)})).sort((a, c) => a.partNumber - c.partNumber);
-      const obj = await env.BUCKET.resumeMultipartUpload(b.key, b.id).complete(parts);
+      const obj = await env.BUCKET.resumeMultipartUpload(key, b.id).complete(parts);
+      if (obj.size > MAX[kind]) { await env.BUCKET.delete(key); throw new HttpError(413, 'size'); }
       return json(env, req, {key: obj.key, size: obj.size});
     }
     if (p === '/api/up/abort' && m === 'POST') {
-      const b = await body(req); try { await env.BUCKET.resumeMultipartUpload(b.key, b.id).abort(); } catch (e) {}
+      const b = await body(req), {key} = await uploadKey(env, u, b.key); try { await env.BUCKET.resumeMultipartUpload(key, b.id).abort(); } catch (e) {}
       return json(env, req, {ok: true});
     }
     if (p === '/api/del' && m === 'POST') {

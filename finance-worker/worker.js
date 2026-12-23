@@ -93,7 +93,14 @@ async function caller(req, env) {
   const res = await fetch(env.SUPABASE_URL.replace(/\/+$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_ANON_KEY || req.headers.get('apikey') || '', authorization: auth } });
   if (!res.ok) return null;
   const u = await res.json();
-  return u && u.email ? { id: u.id, email: lc(u.email) } : null;
+  if (!u || !u.email) return null;
+  // two-step login: if the member has a verified second factor, a password-only session is not enough
+  // (the token was just validated by Supabase above, so its claims can be read directly)
+  if ((u.factors || []).some(f => f.status === 'verified')) {
+    let aal = ''; try { aal = JSON.parse(atob(auth.slice(7).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal; } catch (e) {}
+    if (aal !== 'aal2') return null;
+  }
+  return { id: u.id, email: lc(u.email) };
 }
 function parsePerms(rows) {
   return rows.filter(r => str(r[0])).map((r, i) => ({
